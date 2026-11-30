@@ -1,0 +1,123 @@
+.department-management-page { max-width: 1000px; margin: 0 auto; padding: 24px 0; }
+.department-management-page h1 { margin: 8px 0 4px; font-family: var(--serif); font-size: 27px; font-weight: 500; }
+.department-management-page .eyebrow { margin-bottom: 8px; }
+
+.department-toolbar { display: flex; gap: 12px; margin: 20px 0; align-items: center; flex-wrap: wrap; }
+
+.department-list { display: flex; flex-direction: column; gap: 14px; }
+
+.department-card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.department-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.department-card-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.department-card-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dept-status {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.dept-status.active { background: #eef7ee; color: #15803d; }
+.dept-status.inactive { background: #fbeeec; color: #b91c1c; }
+
+.dept-order {
+  font-size: 11px;
+  color: var(--muted);
+  background: #f1f5f9;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.department-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.department-actions .button {
+  font-size: 11px;
+  padding: 6px 12px;
+}
+
+.dept-description {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.dept-contact {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.dept-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.edit-form {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 12px;
+}
+
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.form-field { display: flex; flex-direction: column; gap: 6px; }
+.form-field label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); }
+.edit-input {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--paper);
+  font-size: 13px;
+  font-family: inherit;
+}
+.edit-input:focus { outline: 2px solid var(--teal); border-color: transparent; }
+
+.text-link-danger { color: #dc2626; }
+.text-link-danger:hover { color: #b91c1c; text-decoration: underline; }
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+}

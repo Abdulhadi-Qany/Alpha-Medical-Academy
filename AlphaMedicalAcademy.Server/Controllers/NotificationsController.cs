@@ -1,0 +1,146 @@
+using System.Security.Claims;
+using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services.Notifications;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace AlphaMedicalAcademy.Server.Controllers;
+
+[ApiController]
+[Route("api/v1/notifications")]
+[Authorize]
+public sealed class NotificationsController(
+    ApplicationDbContext dbContext,
+    NotificationPreferenceService preferenceService) : ControllerBase
+{
+    [HttpGet]
+    public async Task<IActionResult> GetMine([FromQuery] int page = 1, [FromQuery] int pageSize = 20,
+        [FromQuery] string? category = null, [FromQuery] bool includeArchived = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (page < 1 || pageSize is < 1 or > 50 || page > int.MaxValue / pageSize)
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Page must be positive and pageSize must be between 1 and 50."
+            });
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var query = dbContext.InAppNotifications.AsNoTracking()
+            .Where(notification => notification.RecipientUserId == userId);
+        if (!includeArchived) query = query.Where(notification => !notification.IsArchived);
+        if (!string.IsNullOrWhiteSpace(category))
+            query = query.Where(notification => notification.Category == category);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var unreadCount = await query.CountAsync(notification => notification.ReadAtUtc == null, cancellationToken);
+        var items = await query.OrderByDescending(notification => notification.CreatedAtUtc)
+            .ThenByDescending(notification => notification.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(notification => new NotificationResponse(notification.Id, notification.Type,
+                notification.Title, notification.Message, notification.Link, notification.Category,
+                notification.Priority, notification.IsArchived, notification.CreatedAtUtc, notification.ReadAtUtc))
+            .ToListAsync(cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new NotificationPageResponse(items, page, pageSize, totalCount, unreadCount));
+    }
+
+    [HttpGet("unread-count")]
+    public async Task<IActionResult> GetUnreadCount(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var count = await dbContext.InAppNotifications.AsNoTracking()
+            .CountAsync(notification => notification.RecipientUserId == userId
+                && notification.ReadAtUtc == null && !notification.IsArchived, cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new UnreadCountResponse(count));
+    }
+
+    [HttpGet("preferences")]
+    public async Task<IActionResult> GetPreferences(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var preferences = await preferenceService.GetAsync(userId, cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(preferences);
+    }
+
+    [HttpPut("preferences")]
+    public async Task<IActionResult> SavePreferences(
+        [FromBody] IReadOnlyList<NotificationPreferenceDto> preferences,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (preferences is null || preferences.Count == 0)
+            return BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "At least one category preference is required."
+            });
+        await preferenceService.SaveAsync(userId, preferences, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{notificationId:guid}/read")]
+    public async Task<IActionResult> MarkRead(Guid notificationId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var notification = await dbContext.InAppNotifications.SingleOrDefaultAsync(
+            item => item.Id == notificationId && item.RecipientUserId == userId, cancellationToken);
+        if (notification is null) return NotFound();
+        notification.ReadAtUtc ??= DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("read-all")]
+    public async Task<IActionResult> MarkAllRead(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var unread = await dbContext.InAppNotifications
+            .Where(item => item.RecipientUserId == userId && item.ReadAtUtc == null && !item.IsArchived)
+            .ToListAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        foreach (var notification in unread) notification.ReadAtUtc = now;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{notificationId:guid}/archive")]
+    public async Task<IActionResult> Archive(Guid notificationId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var notification = await dbContext.InAppNotifications.SingleOrDefaultAsync(
+            item => item.Id == notificationId && item.RecipientUserId == userId, cancellationToken);
+        if (notification is null) return NotFound();
+        notification.IsArchived = true;
+        notification.ArchivedAtUtc ??= DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
+    [HttpDelete("{notificationId:guid}")]
+    public async Task<IActionResult> Delete(Guid notificationId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var notification = await dbContext.InAppNotifications.SingleOrDefaultAsync(
+            item => item.Id == notificationId && item.RecipientUserId == userId, cancellationToken);
+        if (notification is null) return NotFound();
+        dbContext.InAppNotifications.Remove(notification);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
+    private bool TryGetUserId(out Guid userId) =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out userId);
+
+    public sealed record NotificationResponse(Guid Id, string Type, string Title, string Message,
+        string? Link, string Category, string Priority, bool IsArchived,
+        DateTimeOffset CreatedAtUtc, DateTimeOffset? ReadAtUtc);
+
+    public sealed record NotificationPageResponse(IReadOnlyCollection<NotificationResponse> Items,
+        int Page, int PageSize, int TotalCount, int UnreadCount);
+
+    public sealed record UnreadCountResponse(int Count);
+}

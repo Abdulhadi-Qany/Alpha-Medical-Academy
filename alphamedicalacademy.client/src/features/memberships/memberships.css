@@ -1,0 +1,228 @@
+.memberships-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.memberships-page h1 {
+  margin: 0.25rem 0 0;
+}
+
+.membership-notice {
+  background: #eef7ee;
+  border: 1px solid #cfe6cf;
+  color: #1f5c1f;
+  padding: 0.65rem 0.9rem;
+  border-radius: 8px;
+  margin: 0;
+}
+
+.membership-warn {
+  background: #fdf3e3;
+  border: 1px solid #f0d9a8;
+  color: #7a4a05;
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  margin: 0.5rem 0 0;
+}
+
+.membership-current {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 1rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.membership-current > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.membership-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #667);
+}
+
+.membership-badge {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #eceff3;
+  color: #334;
+}
+
+.membership-badge.tone-ok { background: #e3f5e3; color: #1f5c1f; }
+.membership-badge.tone-warn { background: #fdf3e3; color: #7a4a05; }
+.membership-badge.tone-muted { background: #eceff3; color: #556; }
+
+.membership-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  font-size: 0.9rem;
+  color: var(--muted, #556);
+  margin: 0.5rem 0;
+}
+
+.membership-features {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.membership-features li::before {
+  content: "✓";
+  margin-right: 0.5rem;
+  color: #2e7d32;
+}
+
+.membership-actions,
+.membership-change,
+.membership-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.membership-section-head {
+  justify-content: space-between;
+}
+
+.membership-change .field {
+  flex: 1 1 220px;
+}
+
+.membership-cancel-toggle {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.membership-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.membership-plan-card {
+  border: 1px solid var(--border, #dfe3e8);
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: #fff;
+}
+
+.membership-plan-card.is-featured {
+  border-color: #2e7d32;
+  box-shadow: 0 6px 20px rgba(46, 125, 50, 0.12);
+}
+
+.membership-plan-card h3 {
+  margin: 0;
+}
+
+.membership-price {
+  font-size: 1.4rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.membership-tagline,
+.membership-small {
+  margin: 0;
+  color: var(--muted, #556);
+  font-size: 0.9rem;
+}
+
+.membership-plan-card .button {
+  margin-top: auto;
+}
+
+.membership-pending {
+  border-left: 4px solid #2e7d32;
+}
+
+.admin-memberships-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.admin-membership-reports {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.admin-report-card {
+  border: 1px solid var(--border, #dfe3e8);
+  border-radius: 12px;
+  padding: 1rem;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.admin-report-card strong {
+  font-size: 1.6rem;
+}
+
+.admin-membership-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.admin-membership-toolbar .field {
+  flex: 1 1 180px;
+}
+
+.admin-plan-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-plan-form .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.admin-plan-form textarea {
+  min-height: 70px;
+}
+
+.admin-user-lookup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.admin-user-lookup .field {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}

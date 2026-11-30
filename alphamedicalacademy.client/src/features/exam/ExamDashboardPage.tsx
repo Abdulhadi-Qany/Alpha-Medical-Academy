@@ -1,0 +1,147 @@
+import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { useSeo } from '../public/useSeo';
+import { getMyExamAttempts, type ExamAttemptHistoryResponse } from './examApi';
+import './exam.css';
+
+export function ExamDashboardPage() {
+  useSeo({
+    title: 'My Exams — Alpha Medical Academy',
+    description: 'View your exam attempts, track progress, and review results.',
+    canonicalPath: '/student/exams',
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filters, setFilters] = useState({ status: '', page: 1, pageSize: 20 });
+  const [data, setData] = useState<{ items: ExamAttemptHistoryResponse[]; page: number; pageSize: number; totalCount: number } | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await getMyExamAttempts(filters);
+      setData(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load exam attempts');
+    } finally {
+      setLoading(false);
+    }
+  }, [filters]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const handleFilterChange = (key: string, value: string) => {
+    setFilters((prev) => ({ ...prev, [key]: value, page: 1 }));
+  };
+
+  const handlePageChange = (page: number) => setFilters((prev) => ({ ...prev, page }));
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'Graded': return 'status-completed';
+      case 'Submitted': return 'status-pending';
+      case 'InProgress': return 'status-active';
+      case 'Expired': return 'status-expired';
+      case 'Abandoned': return 'status-cancelled';
+      default: return '';
+    }
+  };
+
+  const formatDate = (dateStr: string) => new Date(dateStr).toLocaleString();
+
+  if (loading && !data) return <div className="dashboard-loading" role="status">Loading your exams…</div>;
+  if (error) return <div className="dashboard-error" role="alert">{error}</div>;
+
+  return (
+    <section className="exam-dashboard-page">
+      <header className="dashboard-header">
+        <h1>My Exams</h1>
+        <p>Track your exam attempts, review results, and monitor your progress.</p>
+      </header>
+
+      <div className="dashboard-toolbar">
+        <div className="toolbar-filters">
+          <select value={filters.status} onChange={(e) => handleFilterChange('status', e.target.value)} className="filter-select">
+            <option value="">All Statuses</option>
+            <option value="Graded">Graded</option>
+            <option value="Submitted">Submitted</option>
+            <option value="InProgress">In Progress</option>
+            <option value="Expired">Expired</option>
+            <option value="Abandoned">Abandoned</option>
+          </select>
+        </div>
+      </div>
+
+      {loading && !data ? (
+        <div className="dashboard-loading" role="status">Loading your exam history…</div>
+      ) : data ? (
+        <>
+          <div className="results-header">
+            <span>{data.totalCount} {data.totalCount === 1 ? 'attempt' : 'attempts'}</span>
+            <span>Page {data.page} of {Math.max(1, Math.ceil(data.totalCount / data.pageSize))}</span>
+          </div>
+
+          <div className="table-container">
+            <table className="dashboard-table">
+              <thead>
+                <tr>
+                  <th>Exam</th>
+                  <th>Attempt</th>
+                  <th>Status</th>
+                  <th>Score</th>
+                  <th>Started</th>
+                  <th>Submitted</th>
+                  <th>Time</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((attempt) => (
+                  <tr key={attempt.id}>
+                    <td><strong>{attempt.examTitle || 'Exam'}</strong></td>
+                    <td>#{attempt.attemptNumber}</td>
+                    <td><span className={`status-badge ${getStatusColor(attempt.status)}`}>{attempt.status}</span></td>
+                    <td>
+                      {attempt.scorePercent !== undefined ? (
+                        <span className={`score-display ${attempt.passed ? 'passed' : 'failed'}`}>{attempt.scorePercent}%</span>
+                      ) : (
+                        <span className="text-muted">—</span>
+                      )}
+                    </td>
+                    <td>{formatDate(attempt.startedAtUtc)}</td>
+                    <td>{attempt.submittedAtUtc ? formatDate(attempt.submittedAtUtc) : '—'}</td>
+                    <td>{attempt.timeSpentSeconds ? `${Math.floor(attempt.timeSpentSeconds / 60)}m ${attempt.timeSpentSeconds % 60}s` : '—'}</td>
+                    <td>
+                      {attempt.status === 'InProgress' && (
+                        <Link className="action-btn" to={`/student/exam/${attempt.examId}/attempt/${attempt.id}`}>Resume</Link>
+                      )}
+                      {(attempt.status === 'Graded' || attempt.status === 'Submitted') && (
+                        <Link className="action-btn" to={`/student/exam/${attempt.examId}/result/${attempt.id}`}>View Result</Link>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="pagination">
+            <button className="button button-outline" onClick={() => handlePageChange(data.page - 1)} disabled={data.page <= 1 || loading}>Previous</button>
+            <span>Page {data.page} of {Math.max(1, Math.ceil(data.totalCount / data.pageSize))}</span>
+            <button className="button button-outline" onClick={() => handlePageChange(data.page + 1)} disabled={(data.page * data.pageSize) >= data.totalCount || loading}>Next</button>
+          </div>
+        </>
+      ) : (
+        <div className="dashboard-empty">
+          <span className="empty-icon" aria-hidden="true">📝</span>
+          <h2>No exam attempts yet</h2>
+          <p>Start taking exams to see your progress here.</p>
+          <Link className="button button-primary" to="/courses/discover">Discover Courses</Link>
+        </div>
+      )}
+    </section>
+  );
+}

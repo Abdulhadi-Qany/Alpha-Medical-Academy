@@ -1,0 +1,154 @@
+.achievements-page {
+  padding: 40px 20px 60px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: 32px;
+}
+
+.page-header h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--blue-deep);
+}
+
+.page-header > p {
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+
+.achievements-stats {
+  display: flex;
+  gap: 24px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.stat span {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--blue-deep);
+}
+
+.stat.xp span {
+  color: #d4a843;
+}
+
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.achievement-card {
+  position: relative;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.achievement-card:hover {
+  box-shadow: 0 8px 24px rgba(18, 59, 99, 0.08);
+  transform: translateY(-2px);
+}
+
+.achievement-card.locked {
+  opacity: 0.6;
+  background: var(--bg);
+}
+
+.achievement-icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--teal), var(--blue-deep));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.achievement-content h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--blue-deep);
+}
+
+.achievement-description {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.achievement-meta {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+}
+
+.category {
+  background: var(--bg);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.xp {
+  color: #d4a843;
+  font-weight: 700;
+}
+
+.earned-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  font-size: 11px;
+  color: #2e7d32;
+}
+
+.earned-badge time {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.achievements-loading,
+.achievements-error {
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.achievements-error {
+  color: var(--error);
+}
+
+@media (max-width: 640px) {
+  .achievements-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .achievements-stats {
+    flex-direction: column;
+    gap: 8px;
+  }
+}

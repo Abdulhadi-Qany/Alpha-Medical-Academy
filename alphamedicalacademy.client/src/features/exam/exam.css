@@ -1,0 +1,131 @@
+.exam-management .page-header,
+.exam-dashboard-page .dashboard-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.exam-management .page-header .button,
+.exam-dashboard-page .dashboard-header .button {
+  align-self: flex-start;
+}
+
+.exam-dashboard-page {
+  padding: 1.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.exam-management .add-question-form {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+}
+
+.exam-management .add-question-form h5 {
+  margin: 0 0 0.75rem;
+}
+
+.exam-management .detail-actions {
+  margin-top: 1rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Pre-start screen */
+.exam-prestart {
+  padding: 2rem 1rem;
+  display: flex;
+  justify-content: center;
+}
+
+.exam-prestart-card {
+  max-width: 760px;
+  width: 100%;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+.exam-prestart-header h1 {
+  margin: 0 0 0.5rem;
+}
+
+.exam-description {
+  color: #475569;
+  margin: 0 0 1rem;
+}
+
+.exam-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.exam-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.exam-meta-item span {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+}
+
+.exam-meta-item strong {
+  font-size: 1.1rem;
+}
+
+.exam-instructions,
+.exam-proctoring-consent {
+  margin-bottom: 1.5rem;
+  padding: 1rem 1.25rem;
+  background: #f1f5f9;
+  border-left: 4px solid #2563eb;
+  border-radius: 6px;
+  white-space: pre-wrap;
+}
+
+.exam-proctoring-consent {
+  border-left-color: #d97706;
+  background: #fffbeb;
+}
+
+.exam-prestart-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+/* Connection status banner */
+.connection-banner {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin: 0.5rem 1rem;
+  text-align: center;
+  font-weight: 600;
+}
+
+.case-based-container .case-scenario {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  white-space: pre-wrap;
+}

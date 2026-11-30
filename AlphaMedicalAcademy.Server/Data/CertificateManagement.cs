@@ -1,0 +1,164 @@
+namespace AlphaMedicalAcademy.Server.Data;
+
+public enum CertificateStatus
+{
+    Issued,
+    Revoked
+}
+
+public enum CertificateEligibilityType
+{
+    CourseCompletion,
+    LessonCompletion,
+    MinimumExaminationScore,
+    AssignmentCompletion,
+    Attendance,
+    AdministrativeApproval
+}
+
+public enum CertificateVerificationResult
+{
+    Valid,
+    Revoked,
+    NotFound
+}
+
+public enum CertificateVerificationMethod
+{
+    QrCode,
+    VerificationCode,
+    PublicLink,
+    Administration
+}
+
+// Reusable certificate design. Placement fields are free-form layout hints consumed by the PDF renderer.
+public sealed class CertificateTemplate
+{
+    public Guid Id { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    // Academy logo as a validated image data URL (png/jpeg/webp) or an absolute URL.
+    public string? AcademyLogo { get; set; }
+
+    public string Heading { get; set; } = "Certificate of Completion";
+
+    public string? Subheading { get; set; }
+
+    // JSON blob describing the visual design (colors, fonts, layout regions).
+    public string TemplateDesignJson { get; set; } = "{}";
+
+    public string StudentNamePlacement { get; set; } = "center";
+
+    public string CourseTitlePlacement { get; set; } = "center";
+
+    public string? InstructorDetails { get; set; }
+
+    public string CompletionDatePlacement { get; set; } = "bottom";
+
+    public string CertificateNumberPlacement { get; set; } = "bottom-right";
+
+    // JSON array of signature blocks: [{ "name": "...", "title": "...", "image": "data:..." }].
+    public string SignatureFieldsJson { get; set; } = "[]";
+
+    public string QrPlacement { get; set; } = "bottom-right";
+
+    public string? BackgroundColor { get; set; } = "#ffffff";
+
+    public string? BorderColor { get; set; } = "#0b3d91";
+
+    public int BorderWidth { get; set; } = 2;
+
+    public bool IsDefault { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public ICollection<CourseCertificate> Certificates { get; set; } = new List<CourseCertificate>();
+}
+
+// Configurable eligibility requirement. CourseId null = global default applied to every course.
+public sealed class CertificateEligibilityRule
+{
+    public Guid Id { get; set; }
+
+    public Guid? CourseId { get; set; }
+
+    public CertificateEligibilityType RequirementType { get; set; }
+
+    // Meaning depends on the type: minimum exam score %, attendance %, required lesson/assignment count, etc.
+    public decimal Threshold { get; set; }
+
+    public bool IsRequired { get; set; } = true;
+
+    public bool IsActive { get; set; } = true;
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course? Course { get; set; }
+}
+
+// Immutable audit trail of every verification attempt (public or administrative).
+public sealed class CertificateVerificationLog
+{
+    public Guid Id { get; set; }
+
+    public Guid? CertificateId { get; set; }
+
+    public string CertificateNumber { get; set; } = string.Empty;
+
+    public CertificateVerificationResult Result { get; set; }
+
+    public CertificateVerificationMethod Method { get; set; }
+
+    public string? IpAddress { get; set; }
+
+    public string? UserAgent { get; set; }
+
+    public DateTimeOffset VerifiedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public CourseCertificate? Certificate { get; set; }
+}
+
+public enum AttendanceStatus
+{
+    Present,
+    Absent,
+    Excused,
+    Late
+}
+
+// Per-session attendance. Used by the "attendance" eligibility rule where applicable.
+public sealed class AttendanceRecord
+{
+    public Guid Id { get; set; }
+
+    public Guid EnrollmentId { get; set; }
+
+    public DateTimeOffset SessionDateUtc { get; set; }
+
+    public AttendanceStatus Status { get; set; }
+
+    public string? Notes { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Enrollment Enrollment { get; set; } = null!;
+}
+
+// Explicit administrative approval required by the "administrative approval" eligibility rule.
+public sealed class CertificateApproval
+{
+    public Guid Id { get; set; }
+
+    public Guid EnrollmentId { get; set; }
+
+    public Guid ApprovedByUserId { get; set; }
+
+    public string? Notes { get; set; }
+
+    public DateTimeOffset ApprovedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Enrollment Enrollment { get; set; } = null!;
+}

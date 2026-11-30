@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="alphamedicalacademy.client/alphamedicalacademy.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="AlphaMedicalAcademy.Server.Tests/AlphaMedicalAcademy.Server.Tests.csproj" />
+  <Project Path="AlphaMedicalAcademy.Server/AlphaMedicalAcademy.Server.csproj" />
+</Solution>

@@ -1,0 +1,51 @@
+## .NET
+bin/
+obj/
+*.user
+*.csproj.user
+*.suo
+Publish/
+publish/
+artifacts/
+[Oo]bj/
+[Bb]in/
+!**/bin/Release/**
+!**/obj/Release/**
+
+## Visual Studio
+.vs/
+.idea/
+*.cache
+*.dotcover
+*.nupkg
+*.snupkg
+!**/packages/lib/*.nupkg
+
+## Node / frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.build
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Logs
+*.log
+
+## Test results
+TestResults/
+**/TestResults/
+
+## Temporary / local
+*.tmp
+*.temp
+local.settings.json
+secrets.json

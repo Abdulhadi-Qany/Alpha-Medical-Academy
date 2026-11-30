@@ -1,0 +1,187 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { subscribeToNewsletter } from './api';
+import { errorMessage, formatPlanPrice } from './utils';
+import type { BlogPostSummary, MembershipPlan } from './types';
+
+export function StateSection({
+  state,
+  message,
+  onRetry,
+  children,
+}: {
+  state: 'loading' | 'error' | 'empty';
+  message?: string;
+  onRetry?: () => void;
+  children?: ReactNode;
+}) {
+  if (state === 'loading') {
+    return (
+      <div className="pub-state" role="status" aria-live="polite">
+        <span className="pub-spinner" aria-hidden="true" />
+        <p>Loading…</p>
+      </div>
+    );
+  }
+  if (state === 'error') {
+    return (
+      <div className="pub-state pub-state-error" role="alert">
+        <span className="pub-state-icon" aria-hidden="true">!</span>
+        <p>{message ?? 'Something went wrong while loading this content.'}</p>
+        {onRetry && (
+          <button className="button button-outline" onClick={onRetry} type="button">
+            Try again
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="pub-state pub-state-empty">
+      <span className="pub-state-icon" aria-hidden="true">✦</span>
+      {children ?? <p>Nothing to show here yet. Please check back soon.</p>}
+    </div>
+  );
+}
+
+export function SectionHeading({
+  eyebrow,
+  title,
+  action,
+}: {
+  eyebrow?: string;
+  title: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="pub-section-heading">
+      <div>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        <h2>{title}</h2>
+      </div>
+      {action}
+    </div>
+  );
+}
+
+export function Stars({ rating }: { rating: number }) {
+  return (
+    <span className="pub-stars" aria-label={`${rating} out of 5 stars`}>
+      {Array.from({ length: 5 }, (_, index) => (
+        <span aria-hidden="true" className={index < rating ? 'is-filled' : ''} key={index}>
+          ★
+        </span>
+      ))}
+    </span>
+  );
+}
+
+export function NewsletterForm() {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [message, setMessage] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = email.trim();
+    if (!value) return;
+    setStatus('loading');
+    setMessage(null);
+    try {
+      const result = await subscribeToNewsletter(value);
+      setStatus('success');
+      setMessage(result.message);
+      setEmail('');
+    } catch (error) {
+      setStatus('error');
+      setMessage(errorMessage(error, 'Subscription could not be completed.'));
+    }
+  }
+
+  return (
+    <form className="pub-newsletter-form" onSubmit={handleSubmit}>
+      <label className="sr-only" htmlFor="newsletter-email">
+        Email address
+      </label>
+      <div className="pub-newsletter-row">
+        <input
+          id="newsletter-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="you@example.com"
+          required
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+        />
+        <button className="button button-primary" disabled={status === 'loading'} type="submit">
+          {status === 'loading' ? 'Subscribing…' : 'Subscribe'}
+        </button>
+      </div>
+      {message && (
+        <p className={status === 'error' ? 'pub-form-error' : 'pub-form-success'} role={status === 'error' ? 'alert' : 'status'}>
+          {message}
+        </p>
+      )}
+    </form>
+  );
+}
+
+export function ArticleCard({ post }: { post: BlogPostSummary }) {
+  const date = new Date(post.publishedAtUtc);
+  return (
+    <article className="pub-article-card">
+      <Link className="pub-article-image" to={`/blog/${encodeURIComponent(post.slug)}`} aria-label={`Read ${post.title}`}>
+        {post.coverImageUrl ? (
+          <img src={post.coverImageUrl} alt="" loading="lazy" />
+        ) : (
+          <span className="pub-article-placeholder" aria-hidden="true">
+            ✦
+          </span>
+        )}
+        <span className="pub-article-category">{post.category}</span>
+      </Link>
+      <div className="pub-article-body">
+        <div className="pub-article-meta">
+          <span>{post.authorName}</span>
+          <time dateTime={post.publishedAtUtc}>{date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</time>
+        </div>
+        <h3>
+          <Link to={`/blog/${encodeURIComponent(post.slug)}`}>{post.title}</Link>
+        </h3>
+        <p>{post.excerpt}</p>
+        <Link className="text-link" to={`/blog/${encodeURIComponent(post.slug)}`}>
+          Read article <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+    </article>
+  );
+}
+
+export function PlanCard({ plan, to = '/register' }: { plan: MembershipPlan; to?: string }) {
+  return (
+    <article className={`pub-plan-card${plan.isFeatured ? ' is-featured' : ''}`}>
+      {plan.isFeatured && <span className="pub-plan-badge">Most popular</span>}
+      <h3>{plan.name}</h3>
+      <p className="pub-plan-tagline">{plan.tagline}</p>
+      <div className="pub-plan-price">
+        <strong>{formatPlanPrice(plan.monthlyPrice, plan.currency)}</strong>
+        {plan.monthlyPrice > 0 && <span>/ month</span>}
+      </div>
+      {plan.yearlyPrice !== null && plan.yearlyPrice > 0 && (
+        <p className="pub-plan-yearly">or {formatPlanPrice(plan.yearlyPrice, plan.currency)} billed yearly</p>
+      )}
+      <ul className="pub-plan-features">
+        {plan.features.map((feature) => (
+          <li key={feature}>
+            <span aria-hidden="true">✓</span>
+            {feature}
+          </li>
+        ))}
+      </ul>
+      <Link className={`button ${plan.isFeatured ? 'button-primary' : 'button-outline'} button-large`} to={to}>
+        {plan.ctaLabel}
+      </Link>
+    </article>
+  );
+}

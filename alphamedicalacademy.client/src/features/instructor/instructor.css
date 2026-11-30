@@ -1,0 +1,193 @@
+.instructor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.instructor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.instructor-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 0.85rem;
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.06));
+}
+
+.instructor-card .label {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #64748b);
+  margin-bottom: 0.25rem;
+}
+
+.instructor-card .value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text, #0f172a);
+}
+
+.instructor-card .value.positive { color: #15803d; }
+.instructor-card .value.warning { color: #92400e; }
+
+.instructor-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.instructor-table th,
+.instructor-table td {
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  vertical-align: top;
+}
+
+.instructor-table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #64748b);
+}
+
+.instructor-table .status-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
+.instructor-table .status-published { background: #dcfce7; color: #166534; }
+.instructor-table .status-draft { background: #f1f5f9; color: #475569; }
+.instructor-table .status-pending { background: #fef3c7; color: #92400e; }
+.instructor-table .status-active { background: #dcfce7; color: #166534; }
+.instructor-table .status-completed { background: #eef2ff; color: #3730a3; }
+.instructor-table .status-scheduled { background: #eef2ff; color: #3730a3; }
+.instructor-table .status-live { background: #dcfce7; color: #15803d; }
+.instructor-table .status-cancelled { background: #f1f5f9; color: #475569; }
+
+.instructor-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.instructor-form .full-width {
+  grid-column: 1 / -1;
+}
+
+.instructor-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  padding-bottom: 0.5rem;
+}
+
+.instructor-tabs button {
+  background: transparent;
+  border: none;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: inherit;
+}
+
+.instructor-tabs button.active {
+  background: var(--accent-soft, #eef2ff);
+  color: var(--accent-strong, #3730a3);
+}
+
+.instructor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.course-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 0.85rem;
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.06));
+}
+
+.course-card h3 { margin: 0 0 0.35rem; font-size: 1.05rem; }
+
+.course-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.55rem 0;
+}
+
+.course-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-soft, #eef2ff);
+  color: var(--accent-strong, #3730a3);
+}
+
+.course-badge.published { background: #dcfce7; color: #166534; }
+.course-badge.draft { background: #f1f5f9; color: #475569; }
+.course-badge.pending { background: #fef3c7; color: #92400e; }
+
+.student-row:hover { background: var(--surface-hover, #f8fafc); }
+
+.progress-bar {
+  height: 6px;
+  background: var(--border, #e2e8f0);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.progress-bar-fill {
+  height: 100%;
+  background: var(--accent, #2563eb);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal {
+  background: white;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal h3 { margin-top: 0; }
+.modal .field { margin-bottom: 1rem; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1.5rem; }

@@ -1,0 +1,17 @@
+# gitleaks configuration for Alpha Medical Academy.
+# Allowlists known, non-secret test fixtures (seeded demo credentials) so the
+# secret scanner only fails on real committed secrets.
+[allowlist]
+description = "Known test fixtures and documentation placeholders"
+paths = [
+  '''e2e/''',
+  '''playwright.config.ts''',
+  '''PRODUCTION_READINESS.md''',
+  '''DEPLOYMENT.md''',
+  '''SECURITY_REPORT.md''',
+]
+regexes = [
+  '''Password123!''',
+  '''student@test.com''',
+  '''admin@test.com''',
+]

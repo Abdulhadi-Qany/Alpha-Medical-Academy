@@ -1,0 +1,455 @@
+using System.Text;
+using AlphaMedicalAcademy.Server.Auth;
+using AlphaMedicalAcademy.Server.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Threading.RateLimiting;
+using AlphaMedicalAcademy.Server.Media;
+using AlphaMedicalAcademy.Server.Configuration;
+using AlphaMedicalAcademy.Server.Recommendations;
+using AlphaMedicalAcademy.Server.Services;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.OpenApi;
+using Serilog;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Structured application logging (console + rolling file). Errors are captured via
+// UseExceptionHandler + Serilog request logging below. Secrets are never logged.
+var logDirectory = Path.Combine(builder.Environment.ContentRootPath, "logs");
+Directory.CreateDirectory(logDirectory);
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File(Path.Combine(logDirectory, "academy-.log"), rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14));
+
+builder.Services.AddOptions<ApplicationFoundationOptions>()
+    .Bind(builder.Configuration.GetSection(ApplicationFoundationOptions.SectionName))
+    .Validate(options => string.IsNullOrWhiteSpace(options.ClientBaseUrl)
+        || Uri.TryCreate(options.ClientBaseUrl, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttps || uri.Host == "localhost" || uri.Host == "127.0.0.1"),
+        "Foundation:ClientBaseUrl must be an absolute HTTPS URL or a loopback HTTP URL.")
+    .ValidateOnStart();
+var connectionString = builder.Configuration.GetConnectionString("Academy")
+    ?? throw new InvalidOperationException("Configure the ConnectionStrings:Academy database connection.");
+var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
+if (Encoding.UTF8.GetByteCount(jwtSettings.SigningKey) < 32)
+{
+    throw new InvalidOperationException("Configure Authentication:Jwt:SigningKey with at least 32 bytes using user-secrets or a deployment secret store.");
+}
+if (string.IsNullOrWhiteSpace(jwtSettings.Issuer) || string.IsNullOrWhiteSpace(jwtSettings.Audience)
+    || jwtSettings.AccessTokenMinutes is < 1 or > 60 || jwtSettings.RefreshTokenDays is < 1 or > 90)
+{
+    throw new InvalidOperationException("Configure a JWT issuer and audience, an access-token lifetime between 1 and 60 minutes, and a refresh-token lifetime between 1 and 90 days.");
+}
+
+builder.Services.AddDbContext<ApplicationDbContext>(options => options
+    .UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null)));
+builder.Services.AddScoped<DatabaseHealthCheck>();
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Unhealthy, ["ready"]);
+builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordValidator<ApplicationUser>, AlphaMedicalAcademy.Server.Auth.PasswordHistoryValidator>();
+builder.Services.AddScoped<SuspiciousLoginDetector>();
+builder.Services.AddIdentityCore<ApplicationUser>(options =>
+    {
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 12;
+        options.Password.RequireDigit = true;
+        options.Password.RequireLowercase = true;
+        options.Password.RequireUppercase = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.Lockout.AllowedForNewUsers = true;
+    })
+    .AddRoles<IdentityRole<Guid>>()
+    .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+builder.Services.Configure<EmailDeliveryOptions>(builder.Configuration.GetSection(EmailDeliveryOptions.SectionName));
+builder.Services.Configure<VideoProviderOptions>(builder.Configuration.GetSection(VideoProviderOptions.SectionName));
+builder.Services.AddHttpClient("Mux", client => client.BaseAddress = new Uri("https://api.mux.com"));
+builder.Services.AddHttpClient("CloudflareStream", client => client.BaseAddress = new Uri("https://api.cloudflare.com"));
+builder.Services.AddHttpClient("BunnyStream", client => client.BaseAddress = new Uri("https://video.bunnycdn.com"));
+builder.Services.AddSingleton<IVideoProvider, MuxVideoProvider>();
+builder.Services.AddSingleton<IVideoProvider, CloudflareStreamVideoProvider>();
+builder.Services.AddSingleton<IVideoProvider, BunnyStreamVideoProvider>();
+builder.Services.AddSingleton<VideoProviderFactory>();
+builder.Services.AddAntiforgery(options =>
+{
+    options.HeaderName = "X-CSRF-TOKEN";
+    options.Cookie.Name = "alpha_csrf";
+    options.Cookie.HttpOnly = false;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+});
+builder.Services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
+builder.Services.Configure<TransactionalEmailOptions>(builder.Configuration.GetSection(TransactionalEmailOptions.SectionName));
+builder.Services.AddHttpClient("transactional-email", client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<IEmailSender>(provider =>
+{
+    var transactional = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<TransactionalEmailOptions>>().Value;
+    if (transactional.IsConfigured)
+    {
+        return new HttpTransactionalEmailSender(
+            provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<TransactionalEmailOptions>>(),
+            provider.GetRequiredService<IHttpClientFactory>(),
+            provider.GetRequiredService<ILogger<HttpTransactionalEmailSender>>());
+    }
+
+    var emailOptions = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<EmailDeliveryOptions>>().Value;
+    if (emailOptions.IsConfigured)
+    {
+        return new SmtpEmailSender(
+            provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<EmailDeliveryOptions>>(),
+            provider.GetRequiredService<ILogger<SmtpEmailSender>>());
+    }
+    return new LoggingEmailSender(
+        provider.GetRequiredService<ILogger<LoggingEmailSender>>(),
+        provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<EmailDeliveryOptions>>());
+});
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.Events ??= new JwtBearerEvents();
+        options.Events.OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/messaging"))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        };
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtSettings.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtSettings.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SigningKey)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+    });
+builder.Services.AddAuthorization(options =>
+{
+    foreach (var permission in PermissionCatalog.All)
+    {
+        options.AddPolicy(permission, policy => policy.RequireClaim(PermissionCatalog.ClaimType, permission));
+    }
+});
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    // Global per-IP fixed window protects every endpoint from abuse.
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            "global:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 200,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+    // Stricter per-IP window for authentication endpoints (applied via [EnableRateLimiting("auth")]).
+    options.AddPolicy("auth", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+});
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+        context.ProblemDetails.Extensions.Remove("exception");
+    };
+});
+
+var foundation = builder.Configuration.GetSection(ApplicationFoundationOptions.SectionName).Get<ApplicationFoundationOptions>()
+    ?? new ApplicationFoundationOptions();
+var corsOrigins = foundation.CorsOrigins.Where(origin => Uri.TryCreate(origin, UriKind.Absolute, out _)).Distinct().ToArray();
+builder.Services.AddCors(options => options.AddPolicy("academy", policy =>
+{
+    if (corsOrigins.Length > 0)
+    {
+        policy.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+    }
+    else
+    {
+        policy.SetIsOriginAllowed(origin =>
+        {
+            if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
+            return builder.Environment.IsDevelopment()
+                && (uri.Host == "localhost" || uri.Host == "127.0.0.1" || uri.Host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase));
+        }).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+    }
+}));
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    });
+builder.Services.AddOpenApi();
+builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<IRecommendationProvider, RuleBasedRecommendationProvider>();
+builder.Services.AddScoped<IEnrollmentAccessService, EnrollmentAccessService>();
+builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+builder.Services.AddScoped<IBookmarkService, BookmarkService>();
+builder.Services.AddScoped<IAchievementService, AchievementService>();
+builder.Services.AddScoped<IGradeCalculationService, GradeCalculationService>();
+builder.Services.AddScoped<CertificateEligibilityService>();
+builder.Services.AddScoped<CertificatePdfService>();
+builder.Services.AddScoped<CertificateIssuanceService>();
+builder.Services.AddScoped<AutomaticCertificateIssuanceService>();
+
+builder.Services.AddOptions<AlphaMedicalAcademy.Server.Configuration.PaymentOptions>()
+    .Bind(builder.Configuration.GetSection("Payments"));
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Payments.IPaymentGateway, AlphaMedicalAcademy.Server.Services.Payments.ManualPaymentGateway>();
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Payments.IPaymentGateway, AlphaMedicalAcademy.Server.Services.Payments.StripePaymentGateway>();
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Payments.IPaymentGateway, AlphaMedicalAcademy.Server.Services.Payments.PayPalPaymentGateway>();
+builder.Services.AddHttpClient("HesabPay", client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Payments.IPaymentGateway, AlphaMedicalAcademy.Server.Services.Payments.HesabPayPaymentGateway>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Payments.PricingService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Payments.PaymentGatewayFactory>();
+
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Promotions.DiscountService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Promotions.ScholarshipService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Promotions.OrganizationService>();
+
+builder.Services.Configure<AlphaMedicalAcademy.Server.Configuration.SubscriptionOptions>(
+    builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Configuration.SubscriptionOptions.SectionName));
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Subscriptions.SubscriptionService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Subscriptions.IPaymentIntegration>(
+    provider => provider.GetRequiredService<AlphaMedicalAcademy.Server.Services.Subscriptions.SubscriptionService>());
+builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.Subscriptions.SubscriptionBackgroundService>();
+
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Payments.PaymentProcessingService>();
+
+builder.Services.Configure<AlphaMedicalAcademy.Server.Configuration.FinancialOptions>(
+    builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Configuration.FinancialOptions.SectionName));
+builder.Services.Configure<AlphaMedicalAcademy.Server.Configuration.RefundPolicyOptions>(
+    builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Configuration.RefundPolicyOptions.SectionName));
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Financial.InvoiceService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Financial.ReceiptService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Financial.RefundService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Financial.FinancialDashboardService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Financial.FinancialReportsService>();
+
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorApplicationService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorDashboardService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorCourseService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorStudentService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.AnnouncementService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.LiveClassService>();
+
+// Module 27 — live class meeting providers.
+builder.Services.Configure<AlphaMedicalAcademy.Server.Configuration.LiveProvidersOptions>(
+    builder.Configuration.GetSection("LiveProviders"));
+builder.Services.AddSingleton(sp => sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AlphaMedicalAcademy.Server.Configuration.LiveProvidersOptions>>().Value);
+builder.Services.AddHttpClient("zoom", client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHttpClient("teams", client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHttpClient("google", client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Live.Providers.IMeetingProviderAdapter, AlphaMedicalAcademy.Server.Services.Live.Providers.ZoomMeetingProviderAdapter>();
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Live.Providers.IMeetingProviderAdapter, AlphaMedicalAcademy.Server.Services.Live.Providers.MicrosoftTeamsMeetingProviderAdapter>();
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Live.Providers.IMeetingProviderAdapter, AlphaMedicalAcademy.Server.Services.Live.Providers.GoogleMeetMeetingProviderAdapter>();
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Live.Providers.IMeetingProviderAdapter, AlphaMedicalAcademy.Server.Services.Live.Providers.WebRtcMeetingProviderAdapter>();
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Live.Providers.MeetingProviderFactory>();
+builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.Live.LiveClassReminderBackgroundService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorResourceService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorProfileService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.EarningsService>();
+
+// Module 28 — discussion forum and learning community.
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Community.ForumAccessService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Community.ForumSpamGuard>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Community.ForumNotificationService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Community.ForumService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Community.ForumModerationService>();
+
+// Module 29 — internal messaging system.
+builder.Services.Configure<AlphaMedicalAcademy.Server.Configuration.MessagingOptions>(
+    builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Configuration.MessagingOptions.SectionName));
+builder.Services.AddSignalR();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Messaging.MessagingAccessService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Messaging.MessagingService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Messaging.MessagingAdministrationService>();
+builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.Messaging.MessageRetentionBackgroundService>();
+
+// Module 30 — notification and communication management.
+builder.Services.Configure<AlphaMedicalAcademy.Server.Configuration.NotificationOptions>(
+    builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Configuration.NotificationOptions.SectionName));
+builder.Services.AddHttpClient("sms", client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddHttpClient("webpush", client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Notifications.EmailTemplateService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Notifications.NotificationPreferenceService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Notifications.INotificationChannelProvider, AlphaMedicalAcademy.Server.Services.Notifications.EmailChannelProvider>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Notifications.INotificationChannelProvider, AlphaMedicalAcademy.Server.Services.Notifications.SmsChannelProvider>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Notifications.INotificationChannelProvider, AlphaMedicalAcademy.Server.Services.Notifications.WebPushChannelProvider>();
+builder.Services.AddScoped<IReadOnlyDictionary<AlphaMedicalAcademy.Server.Data.NotificationChannel, AlphaMedicalAcademy.Server.Services.Notifications.INotificationChannelProvider>>(
+    provider => provider.GetServices<AlphaMedicalAcademy.Server.Services.Notifications.INotificationChannelProvider>()
+        .ToDictionary(channel => channel.Channel));
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Notifications.INotificationService, AlphaMedicalAcademy.Server.Services.Notifications.NotificationService>();
+builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.Notifications.NotificationBackgroundService>();
+
+// Module 31 — administrator portal: audit + system/content administration.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.IAuditService, AlphaMedicalAcademy.Server.Services.AuditService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Analytics.AnalyticsService>();
+
+// Module 32 — scheduled content publication (drafts with a past PublishAtUtc auto-publish).
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Content.ScheduledPublishService>();
+builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.Content.ScheduledPublishBackgroundService>();
+
+// Module 32 — AI provider architecture (server-side keys, usage/cost tracking, admin availability).
+builder.Services.Configure<AlphaMedicalAcademy.Server.Configuration.AiOptions>(
+    builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Configuration.AiOptions.SectionName));
+builder.Services.AddHttpClient("ai", client => client.Timeout = TimeSpan.FromSeconds(60));
+// The built-in heuristic provider is always available as a safe fallback. When an external
+// provider id is configured with an endpoint + key (OpenAI, Azure OpenAI, Anthropic, or any
+// OpenAI-compatible endpoint), it is registered as the active provider.
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Ai.HeuristicAiProvider>();
+builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Ai.IAiProvider>(provider =>
+{
+    var options = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<AlphaMedicalAcademy.Server.Configuration.AiOptions>>().Value;
+    if (!string.IsNullOrWhiteSpace(options.Provider)
+        && !string.Equals(options.Provider, "heuristic", StringComparison.OrdinalIgnoreCase)
+        && !string.IsNullOrWhiteSpace(options.ApiKey)
+        && !string.IsNullOrWhiteSpace(options.Endpoint))
+    {
+        return new AlphaMedicalAcademy.Server.Services.Ai.ConfiguredAiProvider(
+            provider.GetRequiredService<IHttpClientFactory>(),
+            provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<AlphaMedicalAcademy.Server.Configuration.AiOptions>>());
+    }
+    return provider.GetRequiredService<AlphaMedicalAcademy.Server.Services.Ai.HeuristicAiProvider>();
+});
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Ai.IAiService, AlphaMedicalAcademy.Server.Services.Ai.AiService>();
+
+var app = builder.Build();
+
+await RoleSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await DepartmentCatalogSeeder.SeedAsync(dbContext);
+    await PublicContentSeeder.SeedAsync(dbContext);
+    await AlphaMedicalAcademy.Server.Auth.AchievementSeeder.SeedAsync(dbContext, app.Logger);
+    await CertificateTemplateSeeder.SeedAsync(dbContext);
+    await AlphaMedicalAcademy.Server.Discovery.FullTextSearchSetup.EnsureAsync(dbContext, app.Logger);
+    await AlphaMedicalAcademy.Server.Services.Community.CommunitySeeder.SeedAsync(dbContext, CancellationToken.None);
+    await AlphaMedicalAcademy.Server.Services.Notifications.NotificationTemplateSeeder.SeedAsync(app.Services, CancellationToken.None);
+}
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
+
+app.UseDefaultFiles();
+app.MapStaticAssets();
+app.UseSerilogRequestLogging(options =>
+{
+    options.GetLevel = (httpContext, elapsed, ex) => ex is not null
+        ? Serilog.Events.LogEventLevel.Error
+        : httpContext.Response.StatusCode >= 500
+            ? Serilog.Events.LogEventLevel.Error
+            : Serilog.Events.LogEventLevel.Information;
+});
+app.UseExceptionHandler();
+app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+// Content-Security-Policy and related hardening headers. In production, terminate TLS at the
+// reverse proxy and keep these headers aligned with the proxy configuration.
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    if (!headers.ContainsKey("Content-Security-Policy"))
+    {
+        headers["Content-Security-Policy"] =
+            "default-src 'self'; " +
+            "script-src 'self'; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "img-src 'self' data: blob: https:; " +
+            "font-src 'self' data:; " +
+            "connect-src 'self' https: wss:; " +
+            "frame-ancestors 'none'; " +
+            "base-uri 'self'; " +
+            "form-action 'self'";
+    }
+    await next();
+});
+app.UseCors("academy");
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
+app.MapControllers();
+app.MapHub<AlphaMedicalAcademy.Server.Hubs.MessagingHub>("/hubs/messaging");
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+    Predicate = _ => false,
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(new { status = "Healthy" });
+    }
+});
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(new
+        {
+            status = report.Status.ToString(),
+            checks = report.Entries.Select(entry => new
+            {
+                name = entry.Key,
+                status = entry.Value.Status.ToString(),
+                description = entry.Value.Description
+            }),
+            durationMilliseconds = report.TotalDuration.TotalMilliseconds
+        });
+    }
+});
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false,
+    ResponseWriter = async (context, report) =>
+    {
+        context.Response.ContentType = "application/json";
+        await context.Response.WriteAsJsonAsync(new { status = "Healthy" });
+    }
+});
+app.MapFallbackToFile("/client/index.html");
+
+app.Run();
+
+public partial class Program { }

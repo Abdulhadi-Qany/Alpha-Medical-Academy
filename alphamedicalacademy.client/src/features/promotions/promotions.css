@@ -1,0 +1,143 @@
+.promotions-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.promo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.promo-card {
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 0.85rem;
+  padding: 1.1rem 1.25rem;
+  box-shadow: var(--shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.06));
+}
+
+.promo-card h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.promo-card .promo-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.55rem 0;
+}
+
+.promo-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-soft, #eef2ff);
+  color: var(--accent-strong, #3730a3);
+}
+
+.promo-badge.badge-active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.promo-badge.badge-draft,
+.promo-badge.badge-closed,
+.promo-badge.badge-revoked {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.promo-badge.badge-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.promo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.promo-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.promo-form .promo-form-wide {
+  grid-column: 1 / -1;
+}
+
+.promo-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  padding-bottom: 0.5rem;
+}
+
+.promo-tabs button {
+  background: transparent;
+  border: none;
+  padding: 0.45rem 0.85rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: inherit;
+}
+
+.promo-tabs button.is-active {
+  background: var(--accent-soft, #eef2ff);
+  color: var(--accent-strong, #3730a3);
+}
+
+.promo-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.75rem;
+}
+
+.promo-table th,
+.promo-table td {
+  text-align: left;
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+  vertical-align: top;
+}
+
+.promo-table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted, #64748b);
+}
+
+.promo-empty {
+  color: var(--muted, #64748b);
+  font-style: italic;
+}
+
+.promo-feedback {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.promo-feedback.is-error {
+  color: #b91c1c;
+}
+
+.promo-feedback.is-success {
+  color: #15803d;
+}

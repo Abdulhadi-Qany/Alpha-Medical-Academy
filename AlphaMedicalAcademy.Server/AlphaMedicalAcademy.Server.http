@@ -1,0 +1,6 @@
+@AlphaMedicalAcademy.Server_HostAddress = http://localhost:5294
+
+GET {{AlphaMedicalAcademy.Server_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

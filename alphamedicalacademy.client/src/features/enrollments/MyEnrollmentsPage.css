@@ -1,0 +1,185 @@
+.enrollments-page {
+  padding: 40px 20px 60px;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: 32px;
+}
+
+.page-header h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--blue-deep);
+}
+
+.page-header p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.enrollments-loading,
+.enrollments-error {
+  padding: 60px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.enrollments-error {
+  color: var(--error);
+}
+
+.enrollments-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.enrollment-card {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.enrollment-card:hover {
+  box-shadow: 0 8px 24px rgba(18, 59, 99, 0.08);
+  transform: translateY(-2px);
+}
+
+.card-header {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.card-thumb {
+  width: 80px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.card-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-meta h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.card-meta a {
+  color: var(--blue-deep);
+  text-decoration: none;
+}
+
+.card-meta a:hover {
+  text-decoration: underline;
+}
+
+.badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.status-badge,
+.method-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.status-active { background: #d1fadf; color: #067840; }
+.status-completed { background: #d6e4ff; color: #1a4aa8; }
+.status-pending { background: #fff3cd; color: #856404; }
+.status-suspended { background: #f8d7da; color: #721c24; }
+.status-cancelled { background: #e2e3e5; color: #383d41; }
+.status-expired { background: #e2e3e5; color: #383d41; }
+.status-refunded { background: #d1ecf1; color: #0c5460; }
+
+.method-free { background: #e7f5ff; color: #004085; }
+.method-paid { background: #f0fff4; color: #1e7e34; }
+.method-subscription { background: #fef3e2; color: #c65700; }
+.method-scholarship { background: #fdf0ff; color: #862e9c; }
+.method-institutionsponsored { background: #e8f5e9; color: #2e7d32; }
+.method-administrator { background: #fce4ec; color: #c62828; }
+.method-invitationonly { background: #f3e5f5; color: #7b1fa2; }
+
+.card-body {
+  padding: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.card-body p {
+  margin: 4px 0;
+}
+
+.enrolled { font-weight: 500; color: var(--blue-deep); }
+.activated { color: #2e7d32; }
+.expires { color: #e65100; }
+.completed { color: #1565c0; }
+.cancelled { color: #616161; }
+.amount { font-weight: 600; color: var(--blue-deep); }
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.card-actions .button {
+  font-size: 12px;
+  padding: 6px 12px;
+}
+
+.button-ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.button-ghost:hover {
+  background: var(--bg);
+  border-color: var(--blue-deep);
+  color: var(--blue-deep);
+}
+
+.text-muted {
+  color: var(--muted);
+  font-size: 13px;
+  margin: auto 0;
+}
+
+@media (max-width: 640px) {
+  .enrollments-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .card-thumb {
+    width: 100%;
+    height: 160px;
+  }
+}

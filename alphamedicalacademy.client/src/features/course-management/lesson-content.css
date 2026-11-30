@@ -1,0 +1,37 @@
+.lesson-content-editor-page { max-width: 1000px; margin: 0 auto; padding: 24px 0; }
+.lesson-content-editor-page h1 { margin: 8px 0 4px; font-family: var(--serif); font-size: 27px; font-weight: 500; }
+.lesson-editor-toolbar { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0; align-items: center; }
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-right: 8px;
+}
+.status-badge.Draft { background: #f1f5f9; color: #64748b; }
+.status-badge.PendingReview { background: #fef3c7; color: #92400e; }
+.status-badge.Approved { background: #dcfce7; color: #166534; }
+.status-badge.Rejected { background: #fee2e2; color: #991b1b; }
+.status-badge.Published { background: #e0e7ff; color: #3730a3; }
+
+.lesson-editor-content { margin: 24px 0; }
+.lesson-editor-meta { margin-top: 24px; }
+.lesson-editor-sections { margin-top: 32px; display: flex; flex-direction: column; gap: 24px; }
+.editor-section { padding: 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.editor-section h3 { margin: 0 0 12px; font-size: 17px; font-weight: 600; color: var(--blue-deep); }
+.source-list, .rule-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.source-list li, .rule-list li {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fafafa;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+.source-type { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--teal); margin-left: 6px; }
+.primary-badge { font-size: 10px; font-weight: 700; color: #166534; background: #dcfce7; padding: 2px 8px; border-radius: 12px; margin-left: 6px; }
+.citation { font-size: 12px; color: var(--muted); font-style: italic; margin-top: 4px; }

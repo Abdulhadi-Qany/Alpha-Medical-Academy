@@ -1,0 +1,245 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace AlphaMedicalAcademy.Server.Data;
+
+public enum CourseType
+{
+    SelfPaced,
+    CohortBased,
+    Live,
+    Hybrid
+}
+
+public enum CourseOwnership
+{
+    Individual,
+    Institutional,
+    Collaborative
+}
+
+public sealed class CourseInstructor
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public Guid InstructorUserId { get; set; }
+
+    public InstructorRole Role { get; set; } = InstructorRole.Primary;
+
+    public bool IsCourseOwner { get; set; }
+
+    public DateTimeOffset AssignedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course Course { get; set; } = null!;
+
+    public ApplicationUser Instructor { get; set; } = null!;
+}
+
+public enum InstructorRole
+{
+    Primary,
+    CoInstructor,
+    TeachingAssistant
+}
+
+public sealed class CourseSubcategory
+{
+    public Guid Id { get; set; }
+
+    public Guid CategoryId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    public string Slug { get; set; } = string.Empty;
+
+    public string Description { get; set; } = string.Empty;
+
+    public bool IsActive { get; set; } = true;
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public CourseCategory Category { get; set; } = null!;
+
+    public ICollection<Course> Courses { get; set; } = new List<Course>();
+}
+
+public sealed class CourseAcademicProgram
+{
+    public Guid Id { get; set; }
+
+    public Guid DepartmentId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    public string Slug { get; set; } = string.Empty;
+
+    public string Description { get; set; } = string.Empty;
+
+    public string? ProgramImageUrl { get; set; }
+
+    public int DurationYears { get; set; }
+
+    public int TotalCredits { get; set; }
+
+    public bool IsActive { get; set; } = true;
+
+    public int DisplayOrder { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Department Department { get; set; } = null!;
+
+    public ICollection<Course> Courses { get; set; } = new List<Course>();
+}
+
+public sealed class CoursePrerequisite
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public PrerequisiteType Type { get; set; }
+
+    public Guid? RequiredCourseId { get; set; }
+
+    public string? RequiredCertification { get; set; }
+
+    public string? RequiredKnowledge { get; set; }
+
+    public bool IsMandatory { get; set; } = true;
+
+    public Course Course { get; set; } = null!;
+
+    public Course? RequiredCourse { get; set; }
+}
+
+public enum PrerequisiteType
+{
+    Course,
+    Certification,
+    Knowledge
+}
+
+public sealed class CourseReview
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public Guid StudentUserId { get; set; }
+
+    public int Rating { get; set; }
+
+    public string? Title { get; set; }
+
+    public string? Comment { get; set; }
+
+    public bool IsVerifiedPurchase { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset? UpdatedAtUtc { get; set; }
+
+    public Course Course { get; set; } = null!;
+
+    public ApplicationUser Student { get; set; } = null!;
+}
+
+public sealed class CourseStatusHistory
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public CourseStatus FromStatus { get; set; }
+
+    public CourseStatus ToStatus { get; set; }
+
+    public string? Reason { get; set; }
+
+    public Guid? ChangedByUserId { get; set; }
+
+    public DateTimeOffset ChangedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course Course { get; set; } = null!;
+
+    public ApplicationUser? ChangedBy { get; set; }
+}
+
+public sealed class CourseCompletionSettings
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public bool RequireAllLessons { get; set; } = true;
+
+    public bool RequireAllAssessments { get; set; } = true;
+
+    public int PassingScorePercent { get; set; } = 70;
+
+    public bool RequireAttendance { get; set; }
+
+    public int MinimumAttendancePercent { get; set; } = 80;
+
+    public bool CertificateEligible { get; set; } = true;
+
+    public string? CertificateTemplateId { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course Course { get; set; } = null!;
+}
+
+public sealed class CourseCurriculumItem
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public CurriculumItemType Type { get; set; }
+
+    public Guid? SectionId { get; set; }
+
+    public Guid? LessonId { get; set; }
+
+    public Guid? AssessmentId { get; set; }
+
+    public Guid? AssignmentId { get; set; }
+
+    public int Position { get; set; }
+
+    public bool IsRequired { get; set; } = true;
+
+    public int EstimatedMinutes { get; set; }
+
+    public Course Course { get; set; } = null!;
+
+    // Navigation properties loaded manually to avoid FK cascade cycles
+    [NotMapped]
+    public CourseSection? Section { get; set; }
+
+    [NotMapped]
+    public CourseLesson? Lesson { get; set; }
+
+    [NotMapped]
+    public LessonAssessment? Assessment { get; set; }
+
+    [NotMapped]
+    public CourseAssignment? Assignment { get; set; }
+}
+
+public enum CurriculumItemType
+{
+    Lesson,
+    Assessment,
+    Assignment,
+    PracticalActivity
+}

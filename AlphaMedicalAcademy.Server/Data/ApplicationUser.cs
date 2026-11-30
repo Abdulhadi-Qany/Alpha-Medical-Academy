@@ -1,0 +1,87 @@
+using Microsoft.AspNetCore.Identity;
+
+namespace AlphaMedicalAcademy.Server.Data;
+
+public sealed class ApplicationUser : IdentityUser<Guid>
+{
+    public string FirstName { get; set; } = string.Empty;
+
+    public string LastName { get; set; } = string.Empty;
+
+    public string? PhoneNumberNormalized { get; set; }
+
+    public bool TermsAccepted { get; set; }
+
+    public DateTimeOffset? TermsAcceptedAtUtc { get; set; }
+
+    public bool IsSuspended { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    // General profile
+    public string? ProfileImageUrl { get; set; }
+
+    public string? Country { get; set; }
+
+    public string? Address { get; set; }
+
+    public DateTime? DateOfBirth { get; set; }
+
+    public string? Biography { get; set; }
+
+    public string? PreferredLanguage { get; set; } = "en";
+
+    public string? TimeZone { get; set; }
+
+    // Student profile
+    public string? EducationBackground { get; set; }
+
+    public string? Institution { get; set; }
+
+    public string? AcademicLevel { get; set; }
+
+    public string? AreasOfInterest { get; set; }
+
+    public string? SpecializationInterests { get; set; }
+
+    public string? LearningGoals { get; set; }
+
+    // Instructor profile
+    public string? ProfessionalBiography { get; set; }
+
+    public string? Qualifications { get; set; }
+
+    public string? Degrees { get; set; }
+
+    public string? TeachingExperience { get; set; }
+
+    public string? MedicalSpecialization { get; set; }
+
+    public string? ProfessionalCredentials { get; set; }
+
+    public string? IntroductoryVideoUrl { get; set; }
+
+    public string? SocialLinksJson { get; set; }
+
+    public bool InstructorVerified { get; set; }
+
+    public DateTimeOffset? InstructorVerifiedAtUtc { get; set; }
+
+    public string? InstructorVerificationNotes { get; set; }
+
+    // Preferences
+    public string? NotificationPreferencesJson { get; set; }
+
+    public string? DashboardPreferencesJson { get; set; }
+
+    public string? PreferredTheme { get; set; } = "system";
+
+    // Account lifecycle
+    public bool IsDeactivated { get; set; }
+
+    public DateTimeOffset? DeactivatedAtUtc { get; set; }
+
+    public DateTimeOffset? DeletionRequestedAtUtc { get; set; }
+
+    public DateTimeOffset? DeletionScheduledForUtc { get; set; }
+}
