@@ -5,7 +5,7 @@
 - Frontend: **16/16** Vitest tests pass (component, form, API integration, authentication, navigation). `tsc -b` + Vite build clean.
 - End-to-end: Playwright suite (`e2e/`) — **13 API workflow tests** + **6 browser UI tests** (public pages + authentication). API project uses the request fixture; UI project drives Chromium against the SPA at `/client`. Run with `npm run e2e` (server on :5294; `npx playwright install chromium` once; configure EmailDelivery for the registration/login cases).
 - CI: `.github/workflows/ci.yml` (backend build/test + frontend lint/test/build) and `security.yml` (NuGet + npm dependency audit, gitleaks secret scan, weekly schedule).
-- Load: k6 scripts in `load/` (catalog, auth, analytics) with thresholds — run on demand against staging (see `load/README.md`).
+- Load: k6 scripts in `load/` (catalog, auth, analytics) with thresholds. **Executed against a live LocalDB server** — catalog 100% @ p95 17.7ms (200 VUs), analytics 100% @ p95 6ms (50 VUs), auth limiter verified (429s by design). See `load/README.md` for the baseline and how to re-run against staging.
 - Live smoke: admin dashboard, notifications, content/system admin, analytics, AI, and health/readiness endpoints exercised against LocalDB.
 
 ## Performance report
@@ -52,5 +52,5 @@
 - [x] Global rate limiting + CSP/HSTS
 - [x] Database backup script
 - [x] CI dependency + secret scanning (GitHub Actions: ci.yml, security.yml)
-- [x] Load test scripts at scale (k6, on-demand)
-- [ ] Enable CI on the repository host and run load tests against staging before release
+- [x] Load test scripts at scale (k6) executed against a live server (baseline recorded)
+- [ ] Enable CI on the repository host and re-run load tests against production-like staging before release

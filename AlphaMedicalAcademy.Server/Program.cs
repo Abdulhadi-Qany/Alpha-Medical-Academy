@@ -28,6 +28,21 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
     .WriteTo.Console()
     .WriteTo.File(Path.Combine(logDirectory, "academy-.log"), rollingInterval: RollingInterval.Day, retainedFileCountLimit: 14));
 
+// Honor X-Forwarded-* from a trusted reverse proxy so per-IP rate limiting and
+// audit IP capture reflect the real client instead of the proxy.
+builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders =
+        Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
+        | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+    // Trust only the local reverse proxy (see DEPLOYMENT.md). Add the real proxy
+    // address/network here when deploying behind a remote load balancer.
+    options.KnownProxies.Clear();
+    options.KnownProxies.Add(new System.Net.IPAddress(new byte[] { 127, 0, 0, 1 }));
+    options.KnownProxies.Add(System.Net.IPAddress.IPv6Loopback);
+    options.KnownNetworks.Clear();
+});
+
 builder.Services.AddOptions<ApplicationFoundationOptions>()
     .Bind(builder.Configuration.GetSection(ApplicationFoundationOptions.SectionName))
     .Validate(options => string.IsNullOrWhiteSpace(options.ClientBaseUrl)
@@ -151,6 +166,9 @@ builder.Services.AddAuthorization(options =>
         options.AddPolicy(permission, policy => policy.RequireClaim(PermissionCatalog.ClaimType, permission));
     }
 });
+var rateLimitOptions = builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Configuration.RateLimitOptions.SectionName)
+    .Get<AlphaMedicalAcademy.Server.Configuration.RateLimitOptions>()
+    ?? new AlphaMedicalAcademy.Server.Configuration.RateLimitOptions();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -160,7 +178,7 @@ builder.Services.AddRateLimiter(options =>
             "global:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 200,
+                PermitLimit = Math.Max(1, rateLimitOptions.GlobalPermitPerMinute),
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true
@@ -170,7 +188,7 @@ builder.Services.AddRateLimiter(options =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = 10,
+            PermitLimit = Math.Max(1, rateLimitOptions.AuthPermitPerMinute),
             Window = TimeSpan.FromMinutes(1),
             QueueLimit = 0,
             AutoReplenishment = true
@@ -365,6 +383,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseForwardedHeaders();
 app.UseDefaultFiles();
 app.MapStaticAssets();
 app.UseSerilogRequestLogging(options =>

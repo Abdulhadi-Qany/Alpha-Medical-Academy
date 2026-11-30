@@ -15,6 +15,7 @@ Key sections:
 - `TransactionalEmail` — optional HTTP provider (SendGrid/Resend/SES-compatible): `Provider=http`, `HttpEndpoint`, `ApiKey`, `FromAddress`.
 - `Ai` — `Enabled` (default false), `Provider` (`heuristic` default; or `openai` / `azure` / `anthropic` / any OpenAI-compatible id), `Endpoint`, `ApiKey`, `Model`, `ApiVersion` (Azure only), `MaxRequestsPerUserPerDay`, `MaxCostPerDayUsd`, `InputCostPer1kTokensUsd`/`OutputCostPer1kTokensUsd` (cost estimation), per-feature toggles. Keys stay server-side; request/response shapes are validated per provider family.
 - `Notifications` — SMS/web-push providers (default `log`).
+- `RateLimit` — `GlobalPermitPerMinute` (default 600) and `AuthPermitPerMinute` (default 10). Behind a reverse proxy, `UseForwardedHeaders` trusts the loopback proxy so limits/audit IPs use the real client; add your proxy address to `KnownProxies` when the proxy is remote.
 - `Payments:LiveProviders` — live-class adapters (empty = inert).
 
 Secrets (DB password, SMTP password, AI keys) MUST be supplied via environment variables or a secret store, never committed.

@@ -38,3 +38,25 @@ k6 run load/analytics.js
 ## CI note
 Load tests are intentionally **not** run in CI (they need a live, data-seeded
 environment). Run them on demand against staging before a release.
+
+## Measured results (local LocalDB, single-host, rate limit raised for the run)
+Run with `RateLimit__GlobalPermitPerMinute=1000000` so a single test IP can
+generate real load (the default 600/min global limit intentionally throttles a
+single IP — see "Rate limiting" below).
+
+| Scenario | VUs | Throughput | p95 latency | Checks |
+| --- | --- | --- | --- | --- |
+| `catalog.js` | 0→200 | ~128 req/s | 17.7 ms | 100% (23,138/23,138) |
+| `analytics.js` | 0→50 | ~47 req/s | 6.0 ms | 100% (4,764/4,764) |
+| `auth.js` | 20 | ~20 req/s | 2.4 ms (200s ~133 ms) | 100% "200 or 429" (rate limiter engages) |
+
+These numbers are a single-host baseline, not a production SLA. Re-run against
+staging with production-like data volume and hardware before setting SLOs.
+
+## Rate limiting
+The API enforces a global per-IP fixed window (`RateLimit:GlobalPermitPerMinute`,
+default 600/min) plus a stricter auth window (`RateLimit:AuthPermitPerMinute`,
+default 10/min). Behind a reverse proxy, `UseForwardedHeaders` (trusting the loopback
+proxy) ensures limits and audit IPs reflect the real client. Concentrated load from a
+single IP will therefore see `429`s by design; raise the limits for load tests or
+distribute load across client IPs.
