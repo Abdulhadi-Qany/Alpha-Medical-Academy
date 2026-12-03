@@ -35,6 +35,7 @@ public sealed class CertificateTemplatesController(ApplicationDbContext dbContex
         Apply(template, request);
         if (request.IsDefault) await ClearDefaultAsync(cancellationToken);
         template.IsDefault = request.IsDefault || !await dbContext.CertificateTemplates.AnyAsync(cancellationToken);
+        template.Version = 1;
         dbContext.CertificateTemplates.Add(template);
         await dbContext.SaveChangesAsync(cancellationToken);
         return CreatedAtAction(nameof(Get), new { id = template.Id }, ToResponse(template));
@@ -45,12 +46,72 @@ public sealed class CertificateTemplatesController(ApplicationDbContext dbContex
     {
         var template = await dbContext.CertificateTemplates.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
         if (template is null) return NotFound();
+        
+        // Create new version if significant changes
+        var isSignificantChange = template.Heading != (request.Heading ?? template.Heading) ||
+            template.Subheading != request.Subheading ||
+            template.TemplateDesignJson != (request.TemplateDesignJson ?? template.TemplateDesignJson) ||
+            template.BackgroundColor != (request.BackgroundColor ?? template.BackgroundColor) ||
+            template.BorderColor != (request.BorderColor ?? template.BorderColor) ||
+            template.BorderWidth != (request.BorderWidth is > 0 and <= 20 ? request.BorderWidth : template.BorderWidth);
+
+        if (isSignificantChange)
+        {
+            // Create new version
+            var newTemplate = new CertificateTemplate { Id = Guid.NewGuid() };
+            Apply(newTemplate, request);
+            newTemplate.Version = template.Version + 1;
+            newTemplate.PreviousVersionId = template.Id;
+            newTemplate.IsDefault = request.IsDefault;
+            
+            if (request.IsDefault) await ClearDefaultAsync(cancellationToken);
+            
+            dbContext.CertificateTemplates.Add(newTemplate);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return CreatedAtAction(nameof(Get), new { id = newTemplate.Id }, ToResponse(newTemplate));
+        }
+        
         Apply(template, request);
         if (request.IsDefault) await ClearDefaultAsync(cancellationToken);
         template.IsDefault = request.IsDefault;
         template.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return Ok(ToResponse(template));
+    }
+
+    [HttpGet("{id:guid}/history")]
+    public async Task<IActionResult> GetHistory(Guid id, CancellationToken cancellationToken)
+    {
+        var template = await dbContext.CertificateTemplates.AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+        if (template is null) return NotFound();
+
+        var history = new List<dynamic>();
+        var current = template;
+        while (current != null)
+        {
+            history.Add(new
+            {
+                current.Id,
+                current.Name,
+                current.Version,
+                current.Language,
+                current.IsRtl,
+                current.CreatedAtUtc,
+                current.UpdatedAtUtc,
+                current.IsDefault
+            });
+            if (current.PreviousVersionId is Guid prevId)
+            {
+                current = await dbContext.CertificateTemplates.AsNoTracking()
+                    .FirstOrDefaultAsync(t => t.Id == prevId, cancellationToken);
+            }
+            else
+            {
+                current = null;
+            }
+        }
+        return Ok(history.OrderByDescending(h => h.Version).ToList());
     }
 
     [HttpDelete("{id:guid}")]
@@ -93,11 +154,19 @@ public sealed class CertificateTemplatesController(ApplicationDbContext dbContex
         template.Name = request.Name.Trim();
         template.AcademyLogo = request.AcademyLogo;
         template.Heading = string.IsNullOrWhiteSpace(request.Heading) ? "Certificate of Completion" : request.Heading.Trim();
+        template.HeadingFa = request.HeadingFa;
+        template.HeadingPs = request.HeadingPs;
         template.Subheading = request.Subheading;
+        template.SubheadingFa = request.SubheadingFa;
+        template.SubheadingPs = request.SubheadingPs;
+        template.InstructorDetails = request.InstructorDetails;
+        template.InstructorDetailsFa = request.InstructorDetailsFa;
+        template.InstructorDetailsPs = request.InstructorDetailsPs;
+        template.Language = request.Language ?? "en";
+        template.IsRtl = request.IsRtl ?? (request.Language is "fa" or "ps");
         template.TemplateDesignJson = request.TemplateDesignJson ?? "{}";
         template.StudentNamePlacement = request.StudentNamePlacement ?? "center";
         template.CourseTitlePlacement = request.CourseTitlePlacement ?? "center";
-        template.InstructorDetails = request.InstructorDetails;
         template.CompletionDatePlacement = request.CompletionDatePlacement ?? "bottom";
         template.CertificateNumberPlacement = request.CertificateNumberPlacement ?? "bottom-right";
         template.SignatureFieldsJson = request.SignatureFieldsJson ?? "[]";
@@ -113,11 +182,19 @@ public sealed class CertificateTemplatesController(ApplicationDbContext dbContex
         t.Name,
         t.AcademyLogo,
         t.Heading,
+        t.HeadingFa,
+        t.HeadingPs,
         t.Subheading,
+        t.SubheadingFa,
+        t.SubheadingPs,
+        t.InstructorDetails,
+        t.InstructorDetailsFa,
+        t.InstructorDetailsPs,
+        t.Language,
+        t.IsRtl,
         t.TemplateDesignJson,
         t.StudentNamePlacement,
         t.CourseTitlePlacement,
-        t.InstructorDetails,
         t.CompletionDatePlacement,
         t.CertificateNumberPlacement,
         t.SignatureFieldsJson,
@@ -126,6 +203,8 @@ public sealed class CertificateTemplatesController(ApplicationDbContext dbContex
         t.BorderColor,
         t.BorderWidth,
         t.IsDefault,
+        t.Version,
+        t.PreviousVersionId,
         t.CreatedAtUtc,
         t.UpdatedAtUtc
     };
@@ -134,11 +213,19 @@ public sealed class CertificateTemplatesController(ApplicationDbContext dbContex
         string Name,
         string? AcademyLogo,
         string? Heading,
+        string? HeadingFa,
+        string? HeadingPs,
         string? Subheading,
+        string? SubheadingFa,
+        string? SubheadingPs,
+        string? InstructorDetails,
+        string? InstructorDetailsFa,
+        string? InstructorDetailsPs,
+        string? Language,
+        bool? IsRtl,
         string? TemplateDesignJson,
         string? StudentNamePlacement,
         string? CourseTitlePlacement,
-        string? InstructorDetails,
         string? CompletionDatePlacement,
         string? CertificateNumberPlacement,
         string? SignatureFieldsJson,

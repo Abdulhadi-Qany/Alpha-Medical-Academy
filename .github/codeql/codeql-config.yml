@@ -1,0 +1,21 @@
+name: "Alpha Medical Academy CodeQL Config"
+
+queries:
+  - uses: security-extended
+  - uses: security-and-quality
+
+paths-ignore:
+  - "**/bin/**"
+  - "**/obj/**"
+  - "**/wwwroot/**"
+  - "**/dist/**"
+  - "**/node_modules/**"
+  - "**/.github/**"
+  - "**/TestResults/**"
+  - "**/e2e/**"
+  - "**/AlphaMedicalAcademy.Server.Tests/**"
+
+paths:
+  - "AlphaMedicalAcademy.Server/**/*.cs"
+  - "alphamedicalacademy.client/src/**/*.ts"
+  - "alphamedicalacademy.client/src/**/*.tsx"

@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Services;
+using AlphaMedicalAcademy.Server.Services.Learning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [ApiController]
 [Route("api/v1/learning/lessons/{lessonId:guid}/assessment")]
 [Authorize]
-public sealed class AssessmentController(ApplicationDbContext dbContext, AutomaticCertificateIssuanceService autoIssuance) : ControllerBase
+public sealed class AssessmentController(ApplicationDbContext dbContext, AutomaticCertificateIssuanceService autoIssuance, ILearningEligibilityService eligibility) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetAssessment(Guid lessonId, CancellationToken cancellationToken)
@@ -78,6 +79,8 @@ public sealed class AssessmentController(ApplicationDbContext dbContext, Automat
             }).ToArray()
         };
         dbContext.AssessmentAttempts.Add(attempt);
+
+        dbContext.AssessmentAttempts.Add(attempt);
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
@@ -97,17 +100,22 @@ public sealed class AssessmentController(ApplicationDbContext dbContext, Automat
                 answer.Question.Options.Single(option => option.IsCorrect).Id, answer.Option.IsCorrect)).ToArray()));
     }
 
-    private Task<LessonAssessment?> FindEnrolledAssessmentAsync(Guid lessonId, Guid studentId, CancellationToken cancellationToken) =>
-        dbContext.LessonAssessments.AsNoTracking()
-            .Where(assessment => assessment.LessonId == lessonId
-                && assessment.Lesson.Section.Course.Status == CourseStatus.Published
-                && dbContext.Enrollments.Any(enrollment => enrollment.CourseId == assessment.Lesson.Section.CourseId
-                    && enrollment.StudentUserId == studentId
-                    && (enrollment.Status == EnrollmentStatus.Active || enrollment.Status == EnrollmentStatus.Completed)
-                    && (enrollment.ExpiresAtUtc == null || enrollment.ExpiresAtUtc > DateTimeOffset.UtcNow)))
+    private async Task<LessonAssessment?> FindEnrolledAssessmentAsync(Guid lessonId, Guid studentId, CancellationToken cancellationToken)
+    {
+        var lesson = await dbContext.CourseLessons.AsNoTracking()
+            .Include(l => l.Section).ThenInclude(s => s.Course)
+            .SingleOrDefaultAsync(l => l.Id == lessonId && l.Section.Course.Status == CourseStatus.Published, cancellationToken);
+        if (lesson is null) return null;
+
+        var result = await eligibility.CheckContentAccessAsync(studentId, lesson.Section.CourseId, cancellationToken);
+        if (!result.CanAccessContent) return null;
+
+        return await dbContext.LessonAssessments.AsNoTracking()
+            .Where(assessment => assessment.LessonId == lessonId)
             .Include(assessment => assessment.Questions.OrderBy(question => question.Position))
                 .ThenInclude(question => question.Options.OrderBy(option => option.Position))
             .SingleOrDefaultAsync(cancellationToken);
+    }
 
     private bool TryGetStudentId(out Guid studentId) =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out studentId);

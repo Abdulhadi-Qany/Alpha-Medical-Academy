@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ApiError, apiRequest } from '../../services/api';
+import { PasswordField } from './PasswordField';
 
 interface MessageResponse {
   message: string;
@@ -146,8 +147,8 @@ export function ResetPasswordPage() {
   return (
     <AccountActionFrame eyebrow="Account recovery" title="Choose a new password.">
       <form className="auth-form account-action-form" onSubmit={submit}>
-        <label className="form-field"><span>New password</span><input autoComplete="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} required type="password" value={newPassword} /><small>Use 12 or more characters, including upper- and lowercase letters, a number, and a symbol.</small></label>
-        <label className="form-field"><span>Confirm new password</span><input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} required type="password" value={confirmPassword} /></label>
+        <PasswordField label="New password" showStrength autoComplete="new-password" minLength={12} onChange={(event) => setNewPassword(event.target.value)} required value={newPassword} />
+        <PasswordField label="Confirm new password" autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} required value={confirmPassword} />
         {(!email || !token) && <div className="form-error" role="alert">The password-reset link is incomplete. Request a new link and try again.</div>}
         {error && <div className="form-error" role="alert">{error}</div>}
         {message && <div className="account-action-result is-success" role="status">{message} <Link to="/login">Sign in</Link></div>}

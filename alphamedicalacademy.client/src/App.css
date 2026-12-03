@@ -112,6 +112,18 @@
 .form-field input { width: 100%; height: 46px; padding: 0 13px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: var(--paper); font-size: 13px; }
 .form-field input:focus { border-color: var(--teal); }
 .form-field small { color: var(--muted); font-size: 10px; font-weight: 400; line-height: 1.5; }
+
+.password-field { position: relative; }
+.password-input-wrapper { position: relative; display: flex; align-items: center; }
+.password-input-wrapper input { padding-right: 48px; }
+.password-toggle { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); cursor: pointer; transition: color .2s ease, background .2s ease; }
+.password-toggle:hover { color: var(--ink); background: var(--line); }
+.password-toggle:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.password-strength { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 10px; }
+.strength-bar { flex: 1; max-width: 180px; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.strength-fill { height: 100%; width: 0; border-radius: inherit; transition: width .2s ease, background-color .2s ease; }
+.strength-label { min-width: 48px; font-weight: 650; }
+
 .form-error { padding: 11px 13px; border: 1px solid #efc1bd; border-radius: 4px; color: #8f3028; background: #fff4f2; font-size: 11px; line-height: 1.5; }
 .auth-submit { width: 100%; margin-top: 3px; }
 .auth-switch { margin-top: 22px; color: var(--muted); font-size: 11px; text-align: center; }
@@ -263,6 +275,42 @@
 .course-enroll-panel > small { display: block; margin-top: 10px; color: var(--muted); font-size: 9px; line-height: 1.5; text-align: center; }
 .enroll-includes { margin-top: 16px; padding-top: 14px; display: grid; gap: 10px; border-top: 1px solid var(--line); }
 .enroll-includes span { color: var(--muted); font-size: 9px; }
+
+/* Capacity Info */
+.course-capacity-info { margin: 12px 0; }
+.capacity-badge { display: inline-block; padding: 4px 10px; border-radius: 4px; background: var(--teal-light, #e3f2f0); color: var(--teal); font-size: 10px; font-weight: 600; }
+.capacity-full { margin: 8px 0 0; color: var(--red, #c0392b); font-size: 10px; font-weight: 600; }
+
+/* Enrollment Window */
+.enrollment-window-info,
+.course-access-window-info { margin: 12px 0; padding: 12px; border-radius: 4px; background: var(--bg-secondary, #f8fafc); border: 1px solid var(--line); }
+.enrollment-window-info h4,
+.course-access-window-info h4 { margin: 0 0 8px; color: var(--blue-deep); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.enrollment-window-info p,
+.course-access-window-info p { margin: 4px 0; color: var(--ink); font-size: 10px; line-height: 1.5; }
+.enrollment-window-info p:last-child,
+.course-access-window-info p:last-child { margin-bottom: 0; }
+
+/* Waitlist Section */
+.waitlist-section { margin: 12px 0; padding: 12px; border-radius: 4px; background: var(--gold-light, #fdf6e3); border: 1px solid var(--gold-border, #e7b65b); }
+.waitlist-section p { margin: 0 0 8px; color: var(--ink); font-size: 10px; line-height: 1.5; }
+.waitlist-section p:last-child { margin-bottom: 0; }
+.waitlist-section .button { margin-top: 4px; }
+.waitlist-active { background: var(--teal-light, #e3f2f0); border-color: var(--teal); }
+.waitlist-notified { margin: 8px 0 0; color: var(--teal); font-size: 10px; font-weight: 600; }
+.waitlist-notified .button-small { margin-left: 8px; }
+
+/* Enrollment Success */
+.enrollment-success { margin: 8px 0; color: var(--green, #27ae60); font-size: 10px; font-weight: 600; }
+
+/* Terms Acceptance */
+.terms-acceptance { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.terms-acceptance input[type="checkbox"] { margin-top: 3px; accent-color: var(--teal); }
+.terms-acceptance a { color: var(--teal); }
+.terms-acceptance a:hover { text-decoration: underline; }
+
+/* Button Small */
+.button-small { min-height: 34px; padding: 0 12px; font-size: 10px; }
 .course-detail-state { min-height: 58vh; padding: 80px 24px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: var(--muted); font-size: 12px; text-align: center; }
 .course-detail-state h1 { margin: 0; color: var(--blue-deep); font-family: var(--serif); font-size: 38px; font-weight: 500; }
 .course-detail-state .eyebrow { justify-content: center; }

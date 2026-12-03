@@ -1,11 +1,12 @@
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services.Learning;
 using AlphaMedicalAcademy.Server.Services.Live;
 using AlphaMedicalAcademy.Server.Services.Live.Providers;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Services.Instructor;
 
-public sealed class LiveClassService(ApplicationDbContext dbContext, MeetingProviderFactory providerFactory)
+public sealed class LiveClassService(ApplicationDbContext dbContext, MeetingProviderFactory providerFactory, ILearningEligibilityService eligibility)
 {
     public async Task<LiveClass> CreateAsync(Guid instructorProfileId, InstructorLiveClassInput input, CancellationToken cancellationToken)
     {
@@ -459,9 +460,8 @@ public sealed class LiveClassService(ApplicationDbContext dbContext, MeetingProv
         if (liveClass.AccessPolicy == LiveClassAccessPolicy.Public) return true;
         if (liveClass.AccessPolicy == LiveClassAccessPolicy.InviteOnly)
             return await dbContext.LiveClassRegistrations.AnyAsync(r => r.LiveClassId == liveClass.Id && r.StudentUserId == studentUserId, cancellationToken);
-        return await dbContext.Enrollments.AnyAsync(
-            e => e.CourseId == liveClass.CourseId && e.StudentUserId == studentUserId && e.Status == EnrollmentStatus.Active,
-            cancellationToken);
+        var result = await eligibility.CheckContentAccessAsync(studentUserId, liveClass.CourseId, cancellationToken);
+        return result.CanAccessContent;
     }
 
     private static MeetingProvider ParseProvider(string? value) =>

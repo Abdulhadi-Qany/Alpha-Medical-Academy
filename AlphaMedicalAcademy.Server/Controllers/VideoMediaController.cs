@@ -5,6 +5,7 @@ using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Media;
 using AlphaMedicalAcademy.Server.Services;
+using AlphaMedicalAcademy.Server.Services.Learning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,8 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoProviderFactory providerFactory,
-    IOptions<VideoProviderOptions> providerOptions, IEnrollmentAccessService access) : ControllerBase
+    IOptions<VideoProviderOptions> providerOptions, ILearningEligibilityService eligibility,
+    IWebHostEnvironment env) : ControllerBase
 {
     [HttpPost("api/v1/admin/catalog/courses/{courseId:guid}/sections/{sectionId:guid}/lessons/{lessonId:guid}/video/uploads")]
     [Authorize(Policy = PermissionCatalog.CoursesManage)]
@@ -30,6 +32,9 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Video uploads can only be changed while the course is a draft or has been rejected for revision." });
 
         var provider = providerFactory.Get(request.Provider);
+        if (!providerFactory.IsProviderConfigured(request.Provider) && request.Provider != VideoProviderType.Mux)
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = $"Video provider {request.Provider} is not configured. Configure VideoProviders:{request.Provider} in appsettings.json or use LocalDev for development." });
+
         var upload = await provider.CreateUploadAsync(request.Title, request.Description, cancellationToken);
         var asset = new VideoAsset
         {
@@ -78,6 +83,9 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
         if (asset is null || !await dbContext.LessonVideoMappings.AnyAsync(item => item.LessonId == lessonId && item.VideoAssetId == assetId,
             cancellationToken)) return NotFound();
 
+        if (!providerFactory.IsProviderConfigured(asset.Provider) && asset.Provider != VideoProviderType.Mux)
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = $"Video provider {asset.Provider} is not configured." });
+
         var status = await providerFactory.Get(asset.Provider).GetAssetStatusAsync(asset.ProviderAssetId, cancellationToken);
         asset.Status = status.Status;
         asset.PlaybackId = status.PlaybackId ?? asset.PlaybackId;
@@ -121,7 +129,8 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
         var mapping = await dbContext.LessonVideoMappings.Include(item => item.VideoAsset)
             .SingleOrDefaultAsync(item => item.LessonId == lessonId && item.VideoAssetId == assetId, cancellationToken);
         if (mapping is null) return NotFound();
-        await providerFactory.Get(mapping.VideoAsset.Provider).DeleteAssetAsync(mapping.VideoAsset.ProviderAssetId, cancellationToken);
+        if (providerFactory.IsProviderConfigured(mapping.VideoAsset.Provider))
+            await providerFactory.Get(mapping.VideoAsset.Provider).DeleteAssetAsync(mapping.VideoAsset.ProviderAssetId, cancellationToken);
         dbContext.LessonVideoMappings.Remove(mapping);
         dbContext.VideoAssets.Remove(mapping.VideoAsset);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -180,7 +189,7 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
         return Ok(new TranscriptResponse(transcript.Id, transcript.LanguageCode, transcript.Label, transcript.Content));
     }
 
-    [HttpGet("api/v1/learning/lessons/{lessonId:guid}/video")]
+[HttpGet("api/v1/learning/lessons/{lessonId:guid}/video")]
     [Authorize]
     public async Task<IActionResult> GetPlayback(Guid lessonId, CancellationToken cancellationToken)
     {
@@ -190,9 +199,10 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
             .SingleOrDefaultAsync(item => item.LessonId == lessonId && item.IsPrimary, cancellationToken);
         if (mapping is null) return NotFound();
         var courseId = mapping.Lesson.Section.CourseId;
-        if (!await access.IsEntitledAsync(studentId, courseId, cancellationToken)) return NotFound();
+        var result = await eligibility.CheckContentAccessAsync(studentId, courseId, cancellationToken);
+        if (!result.CanAccessContent) return NotFound();
         if (mapping.VideoAsset.Status != VideoProcessingStatus.Ready)
-            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "This video is still processing." });
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "This video is still processing.", Detail = mapping.VideoAsset.ProcessingError });
 
         var provider = providerFactory.Get(mapping.VideoAsset.Provider);
         var playback = await provider.GetPlaybackInformationAsync(mapping.VideoAsset.ProviderAssetId,
@@ -221,6 +231,49 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
             mapping.VideoAsset.DurationSeconds, mapping.VideoAsset.ThumbnailUrl, progress, subtitles, transcripts));
     }
 
+    [HttpPost("api/v1/learning/lessons/{lessonId:guid}/video/token/renew")]
+    [Authorize]
+    public async Task<IActionResult> RenewPlaybackToken(Guid lessonId, CancellationToken cancellationToken)
+    {
+        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+        var mapping = await dbContext.LessonVideoMappings.AsNoTracking()
+            .Include(item => item.VideoAsset).Include(item => item.Lesson).ThenInclude(lesson => lesson.Section)
+            .SingleOrDefaultAsync(item => item.LessonId == lessonId && item.IsPrimary, cancellationToken);
+        if (mapping is null) return NotFound();
+        var courseId = mapping.Lesson.Section.CourseId;
+        var result = await eligibility.CheckContentAccessAsync(studentId, courseId, cancellationToken);
+        if (!result.CanAccessContent) return NotFound();
+        if (mapping.VideoAsset.Status != VideoProcessingStatus.Ready)
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "This video is still processing." });
+
+        var provider = providerFactory.Get(mapping.VideoAsset.Provider);
+        var token = await provider.GenerateSecurePlaybackTokenAsync(mapping.VideoAsset.ProviderAssetId,
+            mapping.VideoAsset.PlaybackId, TimeSpan.FromMinutes(30), cancellationToken);
+        
+        var expires = DateTimeOffset.UtcNow.AddMinutes(30);
+        var session = await dbContext.VideoPlaybackSessions
+            .Where(s => s.StudentUserId == studentId && s.VideoAssetId == mapping.VideoAssetId && s.LessonId == lessonId)
+            .OrderByDescending(s => s.IssuedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+        
+        if (session is not null)
+        {
+            session.SignedPlaybackReference = token;
+            session.ExpiresAtUtc = expires;
+        }
+        else
+        {
+            dbContext.VideoPlaybackSessions.Add(new VideoPlaybackSession
+            {
+                Id = Guid.NewGuid(), StudentUserId = studentId, VideoAssetId = mapping.VideoAssetId,
+                LessonId = lessonId, SignedPlaybackReference = token, IssuedAtUtc = DateTimeOffset.UtcNow,
+                ExpiresAtUtc = expires
+            });
+        }
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { token, expires });
+    }
+
     [HttpPost("api/v1/learning/lessons/{lessonId:guid}/video/progress")]
     [Authorize]
     public async Task<IActionResult> SaveProgress(Guid lessonId, SaveVideoProgressRequest request,
@@ -233,7 +286,9 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
             .Include(item => item.Lesson).ThenInclude(lesson => lesson.Section)
             .SingleOrDefaultAsync(item => item.LessonId == lessonId && item.IsPrimary, cancellationToken);
         if (mapping is null) return NotFound();
-        if (!await access.IsEntitledAsync(studentId, mapping.Lesson.Section.CourseId, cancellationToken)) return NotFound();
+        var courseId = mapping.Lesson.Section.CourseId;
+        var result = await eligibility.CheckContentAccessAsync(studentId, courseId, cancellationToken);
+        if (!result.CanAccessContent) return NotFound();
 
         var duration = request.DurationSeconds;
         var position = Math.Min(request.PositionSeconds, duration);
@@ -252,13 +307,21 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
         progress.TotalDurationSeconds = duration;
         progress.WatchedPercent = percent;
         progress.LastPlaybackAtUtc = DateTimeOffset.UtcNow;
-        if (completed) progress.CompletedAtUtc = progress.CompletedAtUtc == default ? progress.LastPlaybackAtUtc.Value : progress.CompletedAtUtc;
+        progress.LastAccessedAtUtc = DateTimeOffset.UtcNow;
+        progress.AccessCount++;
+        if (completed) 
+        {
+            progress.CompletedAtUtc = progress.CompletedAtUtc == default ? progress.LastPlaybackAtUtc.Value : progress.CompletedAtUtc;
+            if (progress.TotalWatchTimeSeconds < duration)
+                progress.TotalWatchTimeSeconds = duration;
+        }
         await dbContext.SaveChangesAsync(cancellationToken);
         return Ok(new SavedProgressResponse(position, duration, percent, completed));
     }
 
     [HttpPost("api/v1/webhooks/video/{provider}")]
     [AllowAnonymous]
+    [DisableRequestSizeLimit]
     public async Task<IActionResult> ProcessWebhook(string provider, CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<VideoProviderType>(provider, true, out var providerType)) return NotFound();
@@ -327,6 +390,108 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
         return Ok(new { received = true, duplicate = false });
     }
 
+    // Local development endpoints - only available when using LocalVideoProvider
+    [HttpPost("api/v1/local/video/upload/{uploadId}")]
+    [AllowAnonymous]
+    [DisableRequestSizeLimit]
+    public async Task<IActionResult> LocalVideoUpload(string uploadId, CancellationToken cancellationToken)
+    {
+        if (!providerFactory.IsProviderConfigured(VideoProviderType.Mux) && providerFactory.GetDefault().ProviderType != VideoProviderType.Mux)
+        {
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Local video upload is only available in development mode with LocalVideoProvider." });
+        }
+
+        var options = providerOptions.Value;
+        var storagePath = Path.Combine(env.ContentRootPath, options.LocalDev.StoragePath);
+        Directory.CreateDirectory(storagePath);
+        
+        var filePath = Path.Combine(storagePath, $"{uploadId}.mp4");
+        using var fileStream = System.IO.File.Create(filePath);
+        await Request.Body.CopyToAsync(fileStream, cancellationToken);
+        
+        return Ok(new { uploadId, filePath, status = "uploaded" });
+    }
+
+    [HttpGet("api/v1/local/video/playback/{assetId}.m3u8")]
+    [AllowAnonymous]
+    public async Task<IActionResult> LocalVideoPlayback(string assetId, CancellationToken cancellationToken)
+    {
+        var options = providerOptions.Value;
+        var storagePath = Path.Combine(env.ContentRootPath, options.LocalDev.StoragePath);
+        var filePath = Path.Combine(storagePath, $"{assetId}.mp4");
+        
+        if (!System.IO.File.Exists(filePath))
+            return NotFound();
+
+        // Serve a simple HLS manifest pointing to the MP4 file
+        var manifest = $"""
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-TARGETDURATION:10
+#EXT-X-MEDIA-SEQUENCE:0
+#EXTINF:10.0,
+{Request.Scheme}://{Request.Host}/api/v1/local/video/segment/{assetId}/0.ts
+#EXT-X-ENDLIST
+""";
+        
+        Response.ContentType = "application/vnd.apple.mpegurl";
+        return Content(manifest);
+    }
+
+    [HttpGet("api/v1/local/video/segment/{assetId}/{segment:int}.ts")]
+    [AllowAnonymous]
+    public async Task<IActionResult> LocalVideoSegment(string assetId, int segment, CancellationToken cancellationToken)
+    {
+        var options = providerOptions.Value;
+        var storagePath = Path.Combine(env.ContentRootPath, options.LocalDev.StoragePath);
+        var filePath = Path.Combine(storagePath, $"{assetId}.mp4");
+        
+        if (!System.IO.File.Exists(filePath))
+            return NotFound();
+
+        // For local development, serve the MP4 file directly (simplified)
+        var fileInfo = new FileInfo(filePath);
+        return PhysicalFile(filePath, "video/mp2t", enableRangeProcessing: true);
+    }
+
+    [HttpGet("api/v1/local/video/thumbnail/{assetId}.jpg")]
+    [AllowAnonymous]
+    public async Task<IActionResult> LocalVideoThumbnail(string assetId, CancellationToken cancellationToken)
+    {
+        var options = providerOptions.Value;
+        var storagePath = Path.Combine(env.ContentRootPath, options.LocalDev.StoragePath);
+        var thumbPath = Path.Combine(storagePath, $"{assetId}.jpg");
+        
+        if (!System.IO.File.Exists(thumbPath))
+        {
+            // Return a placeholder
+            return NotFound();
+        }
+
+        return PhysicalFile(thumbPath, "image/jpeg");
+    }
+
+    [HttpGet("api/v1/admin/video/providers/status")]
+    [Authorize(Policy = PermissionCatalog.CoursesManage)]
+    public IActionResult GetProviderStatus()
+    {
+        var availableProviders = new List<ProviderConfigResponse>();
+        foreach (var providerType in Enum.GetValues<VideoProviderType>())
+        {
+            if (providerType == VideoProviderType.Mux) continue; // Mux is the default
+            var configured = providerFactory.IsProviderConfigured(providerType);
+            var requiresConfig = providerType switch
+            {
+                VideoProviderType.Mux => new[] { "TokenId", "TokenSecret" },
+                VideoProviderType.CloudflareStream => new[] { "AccountId", "ApiToken" },
+                VideoProviderType.BunnyStream => new[] { "LibraryId", "ApiKey" },
+                _ => Array.Empty<string>()
+            };
+            availableProviders.Add(new ProviderConfigResponse(providerType.ToString(), configured, requiresConfig));
+        }
+        return Ok(availableProviders);
+    }
+
     private bool CanManageCourse(Course course) =>
         User.HasClaim(PermissionCatalog.ClaimType, PermissionCatalog.CoursesReview)
         || (Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out var userId)
@@ -370,4 +535,5 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
     public sealed record PlaybackResponse(Guid AssetId, string? PlaybackUrl, string? SignedPlaybackReference,
         DateTimeOffset ExpiresAtUtc, int? DurationSeconds, string? ThumbnailUrl, ResumeResponse? Resume,
         IReadOnlyCollection<SubtitleResponse> Subtitles, IReadOnlyCollection<TranscriptResponse> Transcripts);
+    public sealed record ProviderConfigResponse(string Provider, bool Configured, string[] RequiresConfig);
 }

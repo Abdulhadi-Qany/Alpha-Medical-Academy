@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   bulkIssue,
+  correctCertificate,
   downloadCertificate,
   getCertificateHistory,
   issueCertificate,
@@ -15,6 +16,7 @@ import type {
   CertificateStatus,
   CertificateTemplate,
   CourseLookup,
+  CorrectionRequest,
   VerificationHistoryEntry
 } from './certificateApi';
 
@@ -68,6 +70,29 @@ export function CertificateAdministrationPage() {
     }
   }
 
+  async function handleCorrect(certificate: AdminCertificate) {
+    const reason = window.prompt(`Correct certificate ${certificate.certificateNumber}? Enter a reason (required):`);
+    if (!reason) return;
+    const recipientName = window.prompt('New recipient name (optional):');
+    const courseTitle = window.prompt('New course title (optional):');
+    const instructorName = window.prompt('New instructor name (optional):');
+    const completionDate = window.prompt('New completion date (ISO format, optional):');
+    
+    const request: CorrectionRequest = {
+      reason,
+      recipientName: recipientName || undefined,
+      courseTitle: courseTitle || undefined,
+      instructorName: instructorName || undefined,
+      completionDateUtc: completionDate || undefined,
+    };
+    try {
+      await correctCertificate(certificate.id, request);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Certificate could not be corrected.');
+    }
+  }
+
   async function handleHistory(certificate: AdminCertificate) {
     try {
       setHistory(await getCertificateHistory(certificate.id));
@@ -100,7 +125,7 @@ export function CertificateAdministrationPage() {
       {loading ? <div className="catalog-loading" role="status">Loading certificates…</div> : (
         <table className="gradebook-table">
           <thead>
-            <tr><th>Recipient</th><th>Course</th><th>Certificate no.</th><th>Issued</th><th>Status</th><th>Actions</th></tr>
+            <tr><th>Recipient</th><th>Course</th><th>Certificate no.</th><th>Type</th><th>Learning Hours</th><th>Issued</th><th>Status</th><th>Actions</th></tr>
           </thead>
           <tbody>
             {items.map((certificate) => (
@@ -108,20 +133,25 @@ export function CertificateAdministrationPage() {
                 <td>{certificate.recipientName}</td>
                 <td>{certificate.courseTitle}</td>
                 <td>{certificate.certificateNumber}</td>
+                <td>{certificate.certificateType}</td>
+                <td>{certificate.learningHours > 0 ? certificate.learningHours : '—'}</td>
                 <td>{formatDate(certificate.issuedAtUtc)}</td>
                 <td><span className={certificate.status === 'Revoked' ? 'status-badge status-revoked' : 'status-badge status-valid'}>{certificate.status}</span></td>
-                <td>
-                  <div className="grade-actions">
-                    <button className="action-btn" type="button" onClick={() => downloadCertificate(certificate.id).catch((err) => setError(err instanceof Error ? err.message : 'Download failed.'))}>Download</button>
-                    <button className="action-btn" type="button" onClick={() => handleHistory(certificate)}>History</button>
-                    {certificate.status === 'Issued'
-                      ? <button className="action-btn" type="button" onClick={() => handleRevoke(certificate)}>Revoke</button>
-                      : <button className="action-btn" type="button" onClick={() => handleReissue(certificate)}>Reissue</button>}
-                  </div>
-                </td>
+                  <td>
+                    <div className="grade-actions">
+                      <button className="action-btn" type="button" onClick={() => downloadCertificate(certificate.id).catch((err) => setError(err instanceof Error ? err.message : 'Download failed.'))}>Download</button>
+                      <button className="action-btn" type="button" onClick={() => handleHistory(certificate)}>History</button>
+                      {certificate.status === 'Issued'
+                        ? <>
+                            <button className="action-btn" type="button" onClick={() => handleCorrect(certificate)}>Correct</button>
+                            <button className="action-btn" type="button" onClick={() => handleRevoke(certificate)}>Revoke</button>
+                          </>
+                        : <button className="action-btn" type="button" onClick={() => handleReissue(certificate)}>Reissue</button>}
+                    </div>
+                  </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan={6}>No certificates found.</td></tr>}
+            {items.length === 0 && <tr><td colSpan={8}>No certificates found.</td></tr>}
           </tbody>
         </table>
       )}

@@ -14,6 +14,12 @@ public sealed record MeetingProvisionResult(
     string JoinUrl,
     string? Password);
 
+public sealed record WebhookVerificationResult(
+    bool IsValid,
+    string? EventType,
+    string? MeetingId,
+    string? Payload);
+
 public interface IMeetingProviderAdapter
 {
     MeetingProvider Provider { get; }
@@ -21,4 +27,6 @@ public interface IMeetingProviderAdapter
     bool IsConfigured { get; }
 
     Task<MeetingProvisionResult?> CreateMeetingAsync(MeetingProvisionRequest request, CancellationToken cancellationToken);
+
+    Task<WebhookVerificationResult> VerifyWebhookAsync(HttpRequest request, string? signingSecret, CancellationToken cancellationToken);
 }

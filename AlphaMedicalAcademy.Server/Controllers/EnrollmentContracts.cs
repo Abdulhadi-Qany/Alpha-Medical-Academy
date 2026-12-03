@@ -15,7 +15,11 @@ public sealed record StudentEnrollmentResponse(
     DateTimeOffset? CancelledAtUtc,
     decimal AmountPaid,
     string Currency,
-    bool CanAccess);
+    bool CanAccess,
+    string? CourseVersion,
+    bool TermsAccepted,
+    DateTimeOffset? TermsAcceptedAtUtc,
+    string? TransactionReference);
 
 public sealed record EnrollmentHistoryEntryResponse(
     Guid Id,
@@ -40,7 +44,11 @@ public sealed record AdminEnrollmentResponse(
     string Currency,
     string? SponsorName,
     string? ScholarshipReference,
-    string? SubscriptionId);
+    string? SubscriptionId,
+    string? CourseVersion,
+    bool TermsAccepted,
+    DateTimeOffset? TermsAcceptedAtUtc,
+    string? TransactionReference);
 
 public sealed record PagedEnrollmentsResponse(
     IReadOnlyCollection<AdminEnrollmentResponse> Items,
@@ -55,7 +63,9 @@ public sealed record EnrollRequest(
     string? InvitationToken,
     string? ScholarshipReference,
     Guid? SponsorUserId,
-    DateTimeOffset? ExpiresAtUtc);
+    DateTimeOffset? ExpiresAtUtc,
+    bool TermsAccepted,
+    string? TransactionReference);
 
 public sealed record BulkEnrollRequest(
     Guid CourseId,

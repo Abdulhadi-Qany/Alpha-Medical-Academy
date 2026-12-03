@@ -12,6 +12,8 @@ export interface CertificateTemplate {
   studentNamePlacement: string;
   courseTitlePlacement: string;
   instructorDetails: string | null;
+  instructorDetailsFa: string | null;
+  instructorDetailsPs: string | null;
   completionDatePlacement: string;
   certificateNumberPlacement: string;
   signatureFieldsJson: string;
@@ -22,6 +24,10 @@ export interface CertificateTemplate {
   isDefault: boolean;
   createdAtUtc: string;
   updatedAtUtc: string;
+  version: number;
+  previousVersionId: string | null;
+  language: string;
+  isRtl: boolean;
 }
 
 export interface TemplateRequest {
@@ -33,6 +39,8 @@ export interface TemplateRequest {
   studentNamePlacement?: string | null;
   courseTitlePlacement?: string | null;
   instructorDetails?: string | null;
+  instructorDetailsFa?: string | null;
+  instructorDetailsPs?: string | null;
   completionDatePlacement?: string | null;
   certificateNumberPlacement?: string | null;
   signatureFieldsJson?: string | null;
@@ -41,7 +49,22 @@ export interface TemplateRequest {
   borderColor?: string | null;
   borderWidth?: number;
   isDefault?: boolean;
+  language?: string;
+  isRtl?: boolean;
 }
+
+export interface TemplateHistoryEntry {
+  id: string;
+  name: string;
+  version: number;
+  language: string;
+  isRtl: boolean;
+  heading: string;
+  subheading: string | null;
+  createdAtUtc: string;
+}
+
+export type CertificateType = 'Completion' | 'Achievement' | 'Mastery' | 'Participation' | 'ProfessionalDevelopment';
 
 export interface AdminCertificate {
   id: string;
@@ -60,6 +83,8 @@ export interface AdminCertificate {
   verificationCount: number;
   lastVerifiedAtUtc: string | null;
   isReissued: boolean;
+  certificateType: CertificateType;
+  learningHours: number;
   studentUserId: string;
   courseId: string;
 }
@@ -89,6 +114,14 @@ export interface StudentLookup {
 export interface CourseLookup {
   id: string;
   title: string;
+}
+
+export interface CorrectionRequest {
+  recipientName?: string | null;
+  courseTitle?: string | null;
+  instructorName?: string | null;
+  completionDateUtc?: string | null;
+  reason: string;
 }
 
 export interface CertificateListParams {
@@ -160,8 +193,16 @@ export async function reissueCertificate(id: string): Promise<AdminCertificate> 
   return apiRequest<AdminCertificate>(`${adminBase}/${id}/reissue`, { method: 'POST' });
 }
 
+export async function correctCertificate(id: string, request: CorrectionRequest): Promise<AdminCertificate> {
+  return apiRequest<AdminCertificate>(`${adminBase}/${id}/correct`, { method: 'POST', body: JSON.stringify(request) });
+}
+
 export async function getCertificateHistory(id: string): Promise<VerificationHistoryEntry[]> {
   return apiRequest<VerificationHistoryEntry[]>(`${adminBase}/${id}/history`);
+}
+
+export async function getTemplateHistory(id: string): Promise<TemplateHistoryEntry[]> {
+  return apiRequest<TemplateHistoryEntry[]>(`${templateBase}/${id}/history`);
 }
 
 export async function downloadCertificate(id: string): Promise<void> {

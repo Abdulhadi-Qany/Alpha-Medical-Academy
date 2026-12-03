@@ -9,7 +9,7 @@ export interface AuthContextValue {
   completeMfaLogin: (email: string, password: string, code: string, rememberMe?: boolean) => Promise<void>;
   updateProfile: (firstName: string, lastName: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
-  register: (firstName: string, lastName: string, email: string, phoneNumber: string, password: string, confirmPassword: string, termsAccepted: boolean) => Promise<void>;
+  register: (firstName: string, lastName: string, email: string, phoneNumber: string | null, password: string, confirmPassword: string, termsAccepted: boolean, country?: string | null, timeZone?: string | null, preferredLanguage?: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 

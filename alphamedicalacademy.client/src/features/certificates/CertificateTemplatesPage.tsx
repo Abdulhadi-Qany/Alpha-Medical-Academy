@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   createTemplate,
   deleteTemplate,
+  getTemplateHistory,
   listTemplates,
   setDefaultTemplate,
   updateTemplate
@@ -22,7 +23,9 @@ const emptyForm: TemplateRequest = {
   qrPlacement: 'bottom-right',
   signatureFieldsJson: '[]',
   templateDesignJson: '{}',
-  isDefault: false
+  isDefault: false,
+  language: 'en',
+  isRtl: false
 };
 
 export function CertificateTemplatesPage() {
@@ -68,7 +71,7 @@ export function CertificateTemplatesPage() {
     <main className="admin-page certificate-admin-page">
       <div className="eyebrow">Certificates</div>
       <h1>Certificate templates</h1>
-      <p className="admin-lead">Design the academy logo, heading, placements, signatures, QR code, background and borders used on issued certificates.</p>
+      <p className="admin-lead">Design the academy logo, heading, placements, signatures, QR code, background and borders used on issued certificates. Templates support versioning and multi-language (English, Dari, Pashto) with RTL layout.</p>
 
       {error && <p className="catalog-error" role="alert">{error}</p>}
 
@@ -79,24 +82,27 @@ export function CertificateTemplatesPage() {
       {loading ? <div className="catalog-loading" role="status">Loading templates…</div> : (
         <table className="gradebook-table">
           <thead>
-            <tr><th>Name</th><th>Heading</th><th>Default</th><th>Actions</th></tr>
+            <tr><th>Name</th><th>Heading</th><th>Version</th><th>Language</th><th>Default</th><th>Actions</th></tr>
           </thead>
           <tbody>
             {templates.map((template) => (
               <tr key={template.id}>
                 <td>{template.name}</td>
                 <td>{template.heading}</td>
+                <td>v{template.version}</td>
+                <td>{template.language}{template.isRtl ? ' (RTL)' : ''}</td>
                 <td>{template.isDefault ? 'Yes' : 'No'}</td>
                 <td>
                   <div className="grade-actions">
                     <button className="action-btn" type="button" onClick={() => setEditing(template)}>Edit</button>
                     {!template.isDefault && <button className="action-btn" type="button" onClick={() => handleSetDefault(template.id)}>Set default</button>}
+                    <button className="action-btn" type="button" onClick={() => handleHistory(template.id)}>History</button>
                     <button className="action-btn" type="button" onClick={() => handleDelete(template.id)}>Delete</button>
                   </div>
                 </td>
               </tr>
             ))}
-            {templates.length === 0 && <tr><td colSpan={4}>No templates yet.</td></tr>}
+            {templates.length === 0 && <tr><td colSpan={6}>No templates yet.</td></tr>}
           </tbody>
         </table>
       )}
@@ -110,6 +116,16 @@ export function CertificateTemplatesPage() {
       )}
     </main>
   );
+}
+
+async function handleHistory(id: string) {
+  try {
+    const history = await getTemplateHistory(id);
+    const lines = history.map(h => `v${h.version} (${h.language}${h.isRtl ? ' RTL' : ''}) - ${h.heading} - ${new Date(h.createdAtUtc).toLocaleString()}`).join('\n');
+    alert(`Template History:\n\n${lines}`);
+  } catch (err) {
+    alert('Failed to load history: ' + (err instanceof Error ? err.message : 'Unknown error'));
+  }
 }
 
 function TemplateEditor({ template, onClose, onSaved }: {
@@ -164,8 +180,25 @@ function TemplateEditor({ template, onClose, onSaved }: {
           <label className="field span-2">Academy logo (image data URL)
             <input value={form.academyLogo ?? ''} onChange={(e) => set('academyLogo', e.target.value)} placeholder="data:image/png;base64,…" />
           </label>
-          <label className="field">Instructor details
+          <label className="field">Instructor details (EN)
             <input value={form.instructorDetails ?? ''} onChange={(e) => set('instructorDetails', e.target.value)} />
+          </label>
+          <label className="field">Instructor details (Dari/FA)
+            <input value={form.instructorDetailsFa ?? ''} onChange={(e) => set('instructorDetailsFa', e.target.value)} />
+          </label>
+          <label className="field">Instructor details (Pashto/PS)
+            <input value={form.instructorDetailsPs ?? ''} onChange={(e) => set('instructorDetailsPs', e.target.value)} />
+          </label>
+          <label className="field">Language
+            <select value={form.language ?? 'en'} onChange={(e) => set('language', e.target.value)}>
+              <option value="en">English</option>
+              <option value="fa">Dari (Persian)</option>
+              <option value="ps">Pashto</option>
+            </select>
+          </label>
+          <label className="checkbox-field">
+            <input type="checkbox" checked={form.isRtl ?? false} onChange={(e) => set('isRtl', e.target.checked)} />
+            RTL layout
           </label>
           <label className="field">Background color
             <input value={form.backgroundColor ?? ''} onChange={(e) => set('backgroundColor', e.target.value)} />

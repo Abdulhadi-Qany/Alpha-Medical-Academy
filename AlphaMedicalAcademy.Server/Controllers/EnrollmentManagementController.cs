@@ -175,6 +175,9 @@ public sealed class EnrollmentManagementController(
                 Status = initialStatus,
                 Method = method,
                 LastModifiedAtUtc = now,
+                CourseVersion = course.Version ?? "1.0",
+                TermsAccepted = true,
+                TermsAcceptedAtUtc = now,
                 ActivatedAtUtc = initialStatus == EnrollmentStatus.Active ? now : null
             };
             dbContext.Enrollments.Add(enrollment);
@@ -235,6 +238,9 @@ public sealed class EnrollmentManagementController(
                 Status = initialStatus,
                 Method = method,
                 LastModifiedAtUtc = now,
+                CourseVersion = course.Version ?? "1.0",
+                TermsAccepted = true,
+                TermsAcceptedAtUtc = now,
                 ActivatedAtUtc = initialStatus == EnrollmentStatus.Active ? now : null
             };
             dbContext.Enrollments.Add(enrollment);
@@ -296,7 +302,11 @@ public sealed class EnrollmentManagementController(
             enrollment.Currency,
             enrollment.Sponsor != null ? enrollment.Sponsor.FirstName + " " + enrollment.Sponsor.LastName : null,
             enrollment.ScholarshipReference,
-            enrollment.SubscriptionId));
+            enrollment.SubscriptionId,
+            enrollment.CourseVersion,
+            enrollment.TermsAccepted,
+            enrollment.TermsAcceptedAtUtc,
+            enrollment.TransactionReference));
     }
 
     private async Task<IActionResult> Transition(Guid id, EnrollmentStatus target, string note, CancellationToken cancellationToken)

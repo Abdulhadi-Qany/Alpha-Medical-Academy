@@ -50,6 +50,8 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
         profile.ResearchGateUrl = input.ResearchGateUrl?.Trim();
         profile.GoogleScholarUrl = input.GoogleScholarUrl?.Trim();
         profile.WebsiteUrl = input.WebsiteUrl?.Trim();
+        profile.LanguagesJson = input.LanguagesJson;
+        profile.OfficeHoursJson = input.OfficeHoursJson;
         profile.Status = input.Status;
         profile.IsPublished = input.IsPublished;
         profile.AcceptsStudents = input.AcceptsStudents;
@@ -88,6 +90,8 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
             ResearchGateUrl = input.ResearchGateUrl?.Trim(),
             GoogleScholarUrl = input.GoogleScholarUrl?.Trim(),
             WebsiteUrl = input.WebsiteUrl?.Trim(),
+            LanguagesJson = input.LanguagesJson,
+            OfficeHoursJson = input.OfficeHoursJson,
             Status = input.Status,
             IsPublished = input.IsPublished,
             AcceptsStudents = input.AcceptsStudents,
@@ -132,6 +136,28 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
             query = query.Where(p => p.Name.Contains(filter.Search!) || p.Headline.Contains(filter.Search!) || p.Department.Contains(filter.Search!));
 
         return await query.CountAsync(cancellationToken);
+    }
+
+    public async Task<List<InstructorCourseAssignmentDto>> GetCourseAssignmentsAsync(Guid courseId, CancellationToken cancellationToken)
+    {
+        return await dbContext.InstructorCourseAssignments
+            .Include(a => a.InstructorProfile)
+                .ThenInclude(p => p.User)
+            .Where(a => a.CourseId == courseId)
+            .Select(a => new InstructorCourseAssignmentDto(
+                a.Id,
+                a.InstructorProfileId,
+                a.InstructorProfile!.Name,
+                a.InstructorProfile.User != null ? a.InstructorProfile.User.Email : string.Empty,
+                a.CourseId,
+                a.Role,
+                a.CanManageContent,
+                a.CanManageStudents,
+                a.CanGrade,
+                a.CanViewAnalytics,
+                a.AssignedAtUtc,
+                a.AssignedByUserId))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task AssignCourseAsync(Guid adminUserId, InstructorCourseAssignmentInput input, CancellationToken cancellationToken)
@@ -212,6 +238,8 @@ public sealed record InstructorProfileInput(
     string? ResearchGateUrl,
     string? GoogleScholarUrl,
     string? WebsiteUrl,
+    string? LanguagesJson,
+    string? OfficeHoursJson,
     InstructorStatus Status,
     bool IsPublished,
     bool AcceptsStudents,
@@ -234,3 +262,17 @@ public sealed record InstructorCourseAssignmentInput(
     bool CanManageStudents,
     bool CanGrade,
     bool CanViewAnalytics);
+
+public sealed record InstructorCourseAssignmentDto(
+    Guid Id,
+    Guid InstructorProfileId,
+    string InstructorName,
+    string InstructorEmail,
+    Guid CourseId,
+    string Role,
+    bool CanManageContent,
+    bool CanManageStudents,
+    bool CanGrade,
+    bool CanViewAnalytics,
+    DateTimeOffset AssignedAtUtc,
+    Guid? AssignedByUserId);

@@ -46,6 +46,22 @@ public sealed class StudentAssignmentDashboardController(ApplicationDbContext db
             .GroupBy(submission => submission.AssignmentId)
             .ToDictionary(group => group.Key, group => group.OrderBy(submission => submission.AttemptNumber).Last());
 
+        // Get student's group memberships for group assignments
+        var groupAssignments = assignments.Where(a => a.GroupMode == AssignmentGroupMode.Group).Select(a => a.Id).ToList();
+        var groupMemberships = new Dictionary<Guid, Guid?>();
+        if (groupAssignments.Count > 0)
+        {
+            var memberships = await dbContext.GroupMemberships.AsNoTracking()
+                .Include(m => m.Group)
+                .Where(m => m.StudentUserId == studentId && groupAssignments.Contains(m.Group.AssignmentId))
+                .Select(m => new { m.Group.AssignmentId, m.GroupId })
+                .ToListAsync(cancellationToken);
+            foreach (var m in memberships)
+            {
+                groupMemberships[m.AssignmentId] = m.GroupId;
+            }
+        }
+
         var now = DateTimeOffset.UtcNow;
         var response = assignments.Select(assignment =>
         {
@@ -58,6 +74,11 @@ public sealed class StudentAssignmentDashboardController(ApplicationDbContext db
                 || assignment.AllowResubmissions && hasCompletedReview;
 
             if (deadlinePassed && !assignment.AllowLateSubmissions)
+                canSubmit = false;
+
+            var groupId = groupMemberships.GetValueOrDefault(assignment.Id);
+            // For group assignments, only allow submit if student has a group
+            if (assignment.GroupMode == AssignmentGroupMode.Group && !groupId.HasValue)
                 canSubmit = false;
 
             return new StudentAssignmentDashboardResponse(
@@ -74,7 +95,9 @@ public sealed class StudentAssignmentDashboardController(ApplicationDbContext db
                 canSubmit,
                 assignment.AllowLateSubmissions,
                 assignment.AllowResubmissions,
-                latest?.SubmittedAtUtc);
+                latest?.SubmittedAtUtc,
+                assignment.GroupMode,
+                groupId);
         })
             .OrderBy(item => item.DueAtUtc == null)
             .ThenBy(item => item.DueAtUtc)
@@ -103,5 +126,7 @@ public sealed class StudentAssignmentDashboardController(ApplicationDbContext db
         bool CanSubmit,
         bool AllowLateSubmissions,
         bool AllowResubmissions,
-        DateTimeOffset? LastSubmittedAtUtc);
+        DateTimeOffset? LastSubmittedAtUtc,
+        AssignmentGroupMode GroupMode,
+        Guid? GroupId);
 }

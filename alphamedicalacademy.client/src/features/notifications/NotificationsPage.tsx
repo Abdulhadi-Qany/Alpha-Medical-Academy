@@ -31,6 +31,14 @@ interface Preference {
   webPush: boolean;
 }
 
+interface ChannelStatus {
+  category: string;
+  channel: string;
+  isEnabled: boolean;
+  isUnsubscribed: boolean;
+  hasConsent: boolean;
+}
+
 export const notificationChangeEvent = 'alpha-medical-academy-notifications-changed';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -41,6 +49,10 @@ const CATEGORY_LABELS: Record<string, string> = {
   Announcement: 'Announcement', Account: 'Account', Other: 'Other'
 };
 
+const CHANNEL_LABELS: Record<string, string> = {
+  InApp: 'In-app', Email: 'Email', Sms: 'SMS', WebPush: 'Push'
+};
+
 export function NotificationsPage() {
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState('');
@@ -49,6 +61,7 @@ export function NotificationsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [preferences, setPreferences] = useState<Preference[] | null>(null);
+  const [channelStatus, setChannelStatus] = useState<ChannelStatus[] | null>(null);
   const [showPreferences, setShowPreferences] = useState(false);
   const currentLoad = load?.page === page ? load : null;
 
@@ -63,13 +76,24 @@ export function NotificationsPage() {
   }, [page, refresh, category]);
 
   useEffect(() => {
-    if (!showPreferences || preferences) return;
+    if (!showPreferences) return;
     let active = true;
-    apiRequest<Preference[]>('/notifications/preferences')
-      .then((result) => { if (active) setPreferences(result); })
-      .catch(() => { if (active) setPreferences([]); });
+    Promise.all([
+      apiRequest<Preference[]>('/notifications/preferences'),
+      apiRequest<ChannelStatus[]>('/notifications/channel-status')
+    ]).then(([prefs, status]) => {
+      if (active) {
+        setPreferences(prefs);
+        setChannelStatus(status);
+      }
+    }).catch(() => {
+      if (active) {
+        setPreferences([]);
+        setChannelStatus([]);
+      }
+    });
     return () => { active = false; };
-  }, [showPreferences, preferences]);
+  }, [showPreferences]);
 
   async function markRead(id: string) {
     setSaving(true);
@@ -146,6 +170,49 @@ export function NotificationsPage() {
     }
   }
 
+  async function toggleUnsubscribe(category: string, channel: string, unsubscribed: boolean) {
+    setSaving(true);
+    setActionError(null);
+    try {
+      if (unsubscribed) {
+        await apiRequest('/notifications/unsubscribe', {
+          method: 'POST',
+          body: JSON.stringify({ category, channel, reason: 'User preference' })
+        });
+      } else {
+        await apiRequest('/notifications/resubscribe', {
+          method: 'POST',
+          body: JSON.stringify({ category, channel })
+        });
+      }
+      setChannelStatus((current) => current?.map((s) => 
+        s.category === category && s.channel === channel ? { ...s, isUnsubscribed: unsubscribed } : s
+      ) ?? []);
+    } catch (requestError) {
+      setActionError(messageFor(requestError));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleConsent(category: string, channel: string, granted: boolean) {
+    setSaving(true);
+    setActionError(null);
+    try {
+      await apiRequest('/notifications/consent', {
+        method: 'POST',
+        body: JSON.stringify({ category, channel, granted, source: 'user' })
+      });
+      setChannelStatus((current) => current?.map((s) => 
+        s.category === category && s.channel === channel ? { ...s, hasConsent: granted } : s
+      ) ?? []);
+    } catch (requestError) {
+      setActionError(messageFor(requestError));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <section className="dashboard-page notifications-page">
       <Link className="back-link" to="/student">← My learning</Link>
@@ -153,7 +220,15 @@ export function NotificationsPage() {
       {actionError && <p className="catalog-error" role="alert">{actionError}</p>}
       {showPreferences && <div className="notification-preferences">
         <h2>Delivery preferences</h2>
-        {preferences === null ? <p className="catalog-loading" role="status">Loading preferences…</p> : <><div className="notification-pref-table"><div className="notification-pref-row notification-pref-head"><span>Category</span><span>In-app</span><span>Email</span><span>SMS</span><span>Push</span></div>{preferences.map((pref, index) => <div className="notification-pref-row" key={pref.category}><span>{CATEGORY_LABELS[pref.category] ?? pref.category}</span>{(['inApp', 'email', 'sms', 'webPush'] as const).map((channel) => <label className="notification-pref-toggle" key={channel}><input type="checkbox" checked={pref[channel]} onChange={(event) => updatePreference(index, channel, event.target.checked)} /><span className="sr-only">{channel}</span></label>)}</div>)}</div><div className="notification-pref-footer"><button className="button button-primary" disabled={saving} onClick={() => void savePreferences()} type="button">Save preferences</button><button className="button button-outline" onClick={() => setShowPreferences(false)} type="button">Cancel</button></div></>}
+        {preferences === null || channelStatus === null ? <p className="catalog-loading" role="status">Loading preferences…</p> : <><div className="notification-pref-table"><div className="notification-pref-row notification-pref-head"><span>Category</span><span>In-app</span><span>Email</span><span>SMS</span><span>Push</span></div>{preferences.map((pref, index) => <div className="notification-pref-row" key={pref.category}><span>{CATEGORY_LABELS[pref.category] ?? pref.category}</span>{(['inApp', 'email', 'sms', 'webPush'] as const).map((channel) => {
+          const status = channelStatus.find(s => s.category === pref.category && s.channel === channel.charAt(0).toUpperCase() + channel.slice(1));
+          const isUnsubscribed = status?.isUnsubscribed ?? false;
+          const hasConsent = status?.hasConsent ?? true;
+          const isEnabled = pref[channel] && !isUnsubscribed && hasConsent;
+          return <label className="notification-pref-toggle" key={channel}><input type="checkbox" checked={isEnabled} onChange={(event) => updatePreference(index, channel, event.target.checked)} disabled={isUnsubscribed || !hasConsent} /><span className="sr-only">{CHANNEL_LABELS[channel.charAt(0).toUpperCase() + channel.slice(1)] ?? channel}</span>{isUnsubscribed && <span className="unsubscribed-badge" title="Unsubscribed">🔕</span>}{!hasConsent && <span className="consent-badge" title="Consent required">⚠</span>}</label>; })}</div>)}</div><div className="notification-pref-footer"><button className="button button-primary" disabled={saving} onClick={() => void savePreferences()} type="button">Save preferences</button><button className="button button-outline" onClick={() => setShowPreferences(false)} type="button">Cancel</button></div></>}
+        <div className="notification-pref-table" style={{ marginTop: 24 }}>
+          <div className="notification-pref-row notification-pref-head"><span>Category</span><span>Unsubscribe</span><span>Consent</span></div>
+          {channelStatus?.map((status) => <div className="notification-pref-row" key={`${status.category}-${status.channel}`}><span>{CATEGORY_LABELS[status.category] ?? status.category} <small>({CHANNEL_LABELS[status.channel] ?? status.channel})</small></span><label className="notification-pref-toggle"><input type="checkbox" checked={status.isUnsubscribed} onChange={(event) => toggleUnsubscribe(status.category, status.channel, event.target.checked)} disabled={!status.hasConsent} /><span className="sr-only">Unsubscribe from {status.channel}</span></label><label className="notification-pref-toggle"><input type="checkbox" checked={status.hasConsent} onChange={(event) => toggleConsent(status.category, status.channel, event.target.checked)} /><span className="sr-only">Consent for {status.channel}</span></label></div>)}</div>
       </div>}
       <div className="notification-filters"><label className="notification-filter">Category
         <select value={category} onChange={(event) => { setCategory(event.target.value); setPage(1); }}>
@@ -161,7 +236,7 @@ export function NotificationsPage() {
           {Object.entries(CATEGORY_LABELS).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select>
       </label></div>
-      {currentLoad === null ? <div className="catalog-loading" role="status">Loading notifications…</div> : currentLoad.error ? <div className="catalog-error catalog-error-panel" role="alert">{currentLoad.error}<button className="text-link" onClick={() => setRefresh((value) => value + 1)} type="button">Try again</button></div> : currentLoad.result?.items.length === 0 ? <div className="empty-panel"><h2>You’re all caught up</h2><p>Important course and account updates will appear here.</p><Link className="button button-primary" to="/courses">Explore courses</Link></div> : <>
+      {currentLoad === null ? <div className="catalog-loading" role="status">Loading notifications…</div> : currentLoad.error ? <div className="catalog-error catalog-error-panel" role="alert">{currentLoad.error}<button className="text-link" onClick={() => setRefresh((value) => value + 1)} type="button">Try again</button></div> : currentLoad.result?.items.length === 0 ? <div className="empty-panel"><h2>You're all caught up</h2><p>Important course and account updates will appear here.</p><Link className="button button-primary" to="/courses">Explore courses</Link></div> : <>
         <p className="notification-count">{currentLoad.result?.unreadCount ?? 0} unread</p>
         <div className="notification-list">{currentLoad.result?.items.map((notification) => <article className={`notification-card${notification.readAtUtc ? '' : ' is-unread'}`} key={notification.id}>
           <div className="notification-copy"><div className="notification-card-heading"><h2>{notification.title}</h2><span className="notification-category">{CATEGORY_LABELS[notification.category] ?? notification.category}</span><time dateTime={notification.createdAtUtc}>{formatDate(notification.createdAtUtc)}</time></div><p>{notification.message}</p><div className="notification-card-actions">{notification.link && <Link className="text-link" to={notification.link}>Open related page →</Link>}{!notification.readAtUtc && <button className="text-link" disabled={saving} onClick={() => void markRead(notification.id)} type="button">Mark read</button>}<button className="text-link" disabled={saving} onClick={() => void archive(notification.id)} type="button">Archive</button><button className="text-link notification-delete" disabled={saving} onClick={() => void remove(notification.id)} type="button">Delete</button></div></div>

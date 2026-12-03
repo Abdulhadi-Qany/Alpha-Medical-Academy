@@ -66,6 +66,15 @@ public sealed class NotificationsController(
         return Ok(preferences);
     }
 
+    [HttpGet("channel-status")]
+    public async Task<IActionResult> GetChannelStatus(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var status = await preferenceService.GetChannelStatusAsync(userId, cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(status);
+    }
+
     [HttpPut("preferences")]
     public async Task<IActionResult> SavePreferences(
         [FromBody] IReadOnlyList<NotificationPreferenceDto> preferences,
@@ -79,6 +88,51 @@ public sealed class NotificationsController(
                 Title = "At least one category preference is required."
             });
         await preferenceService.SaveAsync(userId, preferences, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("unsubscribe")]
+    public async Task<IActionResult> Unsubscribe(
+        [FromBody] UnsubscribeRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (!Enum.TryParse<NotificationCategory>(request.Category, true, out var category) ||
+            !Enum.TryParse<NotificationChannel>(request.Channel, true, out var channel))
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid category or channel." });
+        }
+        await preferenceService.UnsubscribeAsync(userId, category, channel, request.Reason, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("resubscribe")]
+    public async Task<IActionResult> Resubscribe(
+        [FromBody] ResubscribeRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (!Enum.TryParse<NotificationCategory>(request.Category, true, out var category) ||
+            !Enum.TryParse<NotificationChannel>(request.Channel, true, out var channel))
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid category or channel." });
+        }
+        await preferenceService.ResubscribeAsync(userId, category, channel, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("consent")]
+    public async Task<IActionResult> SetConsent(
+        [FromBody] ConsentRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (!Enum.TryParse<NotificationCategory>(request.Category, true, out var category) ||
+            !Enum.TryParse<NotificationChannel>(request.Channel, true, out var channel))
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid category or channel." });
+        }
+        await preferenceService.SetConsentAsync(userId, category, channel, request.Granted, request.Source, cancellationToken);
         return NoContent();
     }
 
@@ -143,4 +197,10 @@ public sealed class NotificationsController(
         int Page, int PageSize, int TotalCount, int UnreadCount);
 
     public sealed record UnreadCountResponse(int Count);
+
+    public sealed record UnsubscribeRequest(string Category, string Channel, string? Reason);
+
+    public sealed record ResubscribeRequest(string Category, string Channel);
+
+    public sealed record ConsentRequest(string Category, string Channel, bool Granted, string? Source);
 }

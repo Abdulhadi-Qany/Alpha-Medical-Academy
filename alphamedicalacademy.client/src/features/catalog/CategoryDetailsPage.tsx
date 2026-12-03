@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { getCategory, type CategoryDetail } from './organizationApi';
+import { getCategoryDetail, type PublicCategoryDetail } from './publicCatalogApi';
 import { errorMessage } from '../public/utils';
 import { useSeo } from '../public/useSeo';
 
 export function CategoryDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [category, setCategory] = useState<CategoryDetail | null>(null);
+  const [category, setCategory] = useState<PublicCategoryDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,7 +24,7 @@ export function CategoryDetailsPage() {
       setLoading(true);
       setError(null);
       try {
-        const data = await getCategory(id);
+        const data = await getCategoryDetail(id);
         if (active) {
           setCategory(data);
         }
@@ -75,13 +75,29 @@ export function CategoryDetailsPage() {
       <div className="pub-page-body">
         {category.childCategories.length > 0 && (
           <>
-            <h2>Subcategories ({category.childCategories.length})</h2>
+            <h2>Child Categories ({category.childCategories.length})</h2>
             <div className="pub-category-list">
               {category.childCategories.map((child) => (
                 <div key={child.id} className="pub-category-item">
                   <Link to={`/categories/${child.id}`}>
                     <h3>{child.name}</h3>
                     {child.description && <p>{child.description}</p>}
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {category.subcategories.length > 0 && (
+          <>
+            <h2>Subcategories ({category.subcategories.length})</h2>
+            <div className="pub-category-list">
+              {category.subcategories.map((sub) => (
+                <div key={sub.id} className="pub-category-item">
+                  <Link to={`/subcategories/${sub.id}`}>
+                    <h3>{sub.name}</h3>
+                    {sub.description && <p>{sub.description}</p>}
                   </Link>
                 </div>
               ))}
@@ -98,7 +114,7 @@ export function CategoryDetailsPage() {
                   <Link to={`/courses/${course.slug}`} className="pub-department-card-link">
                     <h3>{course.title}</h3>
                     <span className="pub-department-count">{course.department}</span>
-                    <span className="pub-department-count">{course.status}</span>
+                    <span className="pub-department-count">{course.difficulty}</span>
                   </Link>
                 </div>
               ))}
@@ -106,7 +122,7 @@ export function CategoryDetailsPage() {
           </>
         )}
 
-        {!category.childCategories.length && !category.courses.length && (
+        {!category.childCategories.length && !category.subcategories.length && !category.courses.length && (
           <p>No subcategories or courses are currently available in this category.</p>
         )}
 

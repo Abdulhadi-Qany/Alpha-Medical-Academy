@@ -184,6 +184,33 @@ public static class PublicContentSeeder
                 MetaTitle = "Refund Policy — Alpha Medical Academy",
                 MetaDescription = "Alpha Medical Academy's refund and cancellation policy for paid courses.",
                 SortOrder = 4
+            },
+            new ContentPage
+            {
+                Slug = "accessibility", Title = "Accessibility statement",
+                Subtitle = "Our commitment to making Alpha Medical Academy accessible to everyone.",
+                Body = "Alpha Medical Academy is committed to ensuring digital accessibility for people with disabilities. We are continually improving the user experience for everyone and applying the relevant accessibility standards.\n\nMeasures to support accessibility: Alpha Medical Academy includes accessibility as part of our mission statement; accessibility is part of our internal policies; accessibility is integrated into our procurement practices; we provide continual accessibility training for our staff.\n\nConformance status: The Web Content Accessibility Guidelines (WCAG) defines requirements for designers and developers to improve accessibility for people with disabilities. It defines three levels of conformance: Level A, Level AA, and Level AAA. Alpha Medical Academy is partially conformant with WCAG 2.1 Level AA. Partially conformant means that some parts of the content do not fully conform to the accessibility standard.\n\nFeedback: We welcome your feedback on the accessibility of Alpha Medical Academy. Please let us know if you encounter accessibility barriers.\n\nPhone: +1 (555) 000-0000\nEmail: accessibility@alphamedicalacademy.example\nWe try to respond to feedback within five business days.\n\nTechnical specifications: Accessibility of Alpha Medical Academy relies on the following technologies: HTML, WAI-ARIA, CSS, JavaScript.\n\nAssessment approach: Alpha Medical Academy assessed the accessibility of the platform by self-evaluation and external evaluation.",
+                MetaTitle = "Accessibility Statement — Alpha Medical Academy",
+                MetaDescription = "Alpha Medical Academy's commitment to digital accessibility and conformance with WCAG 2.1 Level AA.",
+                SortOrder = 5
+            },
+            new ContentPage
+            {
+                Slug = "learning-pathways", Title = "Learning pathways",
+                Subtitle = "Structured routes to build expertise in your field.",
+                Body = "Learning pathways guide you through a curated sequence of courses designed to build deep expertise in a specific clinical or professional area. Each pathway combines foundational knowledge with advanced practice, helping you progress systematically from core concepts to specialised application.\n\nHow pathways work: A pathway consists of three to six courses that build on each other. Complete them in order, or focus on the modules most relevant to your current role. Track your progress, earn certificates for each course, and receive a pathway completion badge when you finish the full sequence.\n\nAvailable pathways:\n\nClinical Foundations — Core medical sciences, clinical reasoning, and diagnostic skills for early-career clinicians.\nNursing Leadership — Ward management, mentorship, quality improvement, and education for nurses advancing into leadership roles.\nPharmacy Practice — Prescribing safety, antimicrobial stewardship, and medicines optimisation for pharmacists and prescribers.\nPublic Health Essentials — Epidemiology, health promotion, evidence translation, and community health for public health practitioners.\nMidwifery & Maternal Health — Antenatal, intrapartum, and postnatal care pathways for midwives and obstetric teams.\nAllied Health Professions — Cross-disciplinary pathways for physiotherapists, radiographers, and allied health professionals.\n\nEach pathway is designed by expert educators and reviewed through our academic quality process. Courses within a pathway can be taken individually, but completing the full pathway demonstrates sustained commitment to a specialty area.",
+                MetaTitle = "Learning Pathways — Alpha Medical Academy",
+                MetaDescription = "Structured learning pathways for clinical and professional development in healthcare. Build expertise with curated course sequences.",
+                SortOrder = 6
+            },
+            new ContentPage
+            {
+                Slug = "admissions", Title = "Admissions and how it works",
+                Subtitle = "Simple steps to start learning with Alpha Medical Academy.",
+                Body = "Getting started with Alpha Medical Academy is straightforward. Whether you are a student, a practising clinician, or an institution, the process is designed to get you learning quickly.\n\nCreate your account — Sign up with your email address and choose a secure password. You will receive a confirmation email to verify your account.\n\nChoose a course or pathway — Browse the catalogue by department, category, or learning pathway. Filter by level, language, duration, and price to find what fits your goals.\n\nEnrol and learn — Free courses are available immediately. Paid courses require a Professional or Institutional membership. Your progress is saved automatically so you can learn at your own pace, on any device.\n\nEarn your certificate — Complete the required lessons and assessments to earn a verifiable completion certificate. Each certificate has a unique number that can be validated on our website.\n\nFor institutions — Team enrolment, cohort reporting, and dedicated support are available through our Institutional membership. Contact our sales team to discuss your organisation's needs.",
+                MetaTitle = "Admissions — Alpha Medical Academy",
+                MetaDescription = "How to enrol in Alpha Medical Academy courses. Simple steps from account creation to certificate completion.",
+                SortOrder = 7
             }
         };
 

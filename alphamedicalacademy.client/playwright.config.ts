@@ -28,6 +28,11 @@ export default defineConfig({
             testMatch: /workflows\.spec\.ts/,
         },
         {
+            name: 'ai-api',
+            use: { ...devices['Desktop Chrome'], baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:5294' },
+            testMatch: /ai-workflows\.spec\.ts/,
+        },
+        {
             name: 'ui',
             use: { ...devices['Desktop Chrome'], baseURL: process.env.E2E_UI_BASE_URL ?? 'http://localhost:5294/client' },
             testMatch: /ui-.*\.spec\.ts/,

@@ -52,6 +52,14 @@ public enum AnnouncementType
     Important
 }
 
+public enum RecordingConsentStatus
+{
+    NotRequested,
+    Pending,
+    Granted,
+    Denied
+}
+
 public sealed class InstructorCourseAssignment
 {
     public Guid Id { get; set; }
@@ -144,6 +152,12 @@ public sealed class LiveClass
     public int? RecordingRetentionDays { get; set; }
     public bool IsProvisioned { get; set; } = false;
 
+    // Recording consent tracking
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public RecordingConsentStatus RecordingConsent { get; set; } = RecordingConsentStatus.NotRequested;
+    public DateTimeOffset? RecordingConsentRequestedAtUtc { get; set; }
+    public DateTimeOffset? RecordingConsentRespondedAtUtc { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
@@ -161,6 +175,11 @@ public sealed class LiveClassRegistration
     public ApplicationUser? Student { get; set; }
     public DateTimeOffset RegisteredAtUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? ReminderSentAtUtc { get; set; }
+
+    // Recording consent for this registration
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public RecordingConsentStatus RecordingConsent { get; set; } = RecordingConsentStatus.NotRequested;
+    public DateTimeOffset? RecordingConsentRespondedAtUtc { get; set; }
 }
 
 public sealed class LiveClassRecording
@@ -189,6 +208,20 @@ public sealed class LiveClassAttendee
 
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public string Status => Completed ? "Completed" : (LeftAtUtc == null ? "Joined" : "Left");
+}
+
+public sealed class MeetingWebhookEvent
+{
+    public Guid Id { get; set; }
+    public MeetingProvider Provider { get; set; }
+    public string EventId { get; set; } = string.Empty; // Provider's unique event ID for idempotency
+    public string EventType { get; set; } = string.Empty;
+    public string? MeetingId { get; set; }
+    public string PayloadJson { get; set; } = string.Empty;
+    public DateTimeOffset ReceivedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? ProcessedAtUtc { get; set; }
+    public bool IsProcessed { get; set; } = false;
+    public string? ErrorMessage { get; set; }
 }
 
 public sealed class Announcement

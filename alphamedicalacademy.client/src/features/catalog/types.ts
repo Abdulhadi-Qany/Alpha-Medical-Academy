@@ -44,10 +44,62 @@ export interface CourseSummary {
   reasons?: string[];
 }
 
+export interface CoursePrerequisite {
+  id: string;
+  title: string;
+  slug: string;
+  shortDescription: string;
+  thumbnailUrl: string | null;
+  isRequired: boolean;
+}
+
+export interface InstructorDetail {
+  id: string;
+  name: string;
+  headline: string;
+  avatarUrl: string | null;
+  role: string;
+  isCourseOwner: boolean;
+}
+
+export interface RelatedCourse {
+  id: string;
+  title: string;
+  slug: string;
+  shortDescription: string;
+  thumbnailUrl: string | null;
+  difficulty: string;
+  durationMinutes: number;
+  price: number;
+  discountPrice: number | null;
+  certificateAvailable: boolean;
+  language: string;
+}
+
+export interface CourseFaq {
+  question: string;
+  answer: string;
+  sortOrder: number;
+}
+
 export interface CourseDetails extends CourseSummary {
   fullDescription: string;
   promotionalVideoUrl: string | null;
   learningObjectives: string[];
+  prerequisites: CoursePrerequisite[];
+  instructors: InstructorDetail[];
+  relatedCourses: RelatedCourse[];
+  metaTitle?: string;
+  metaDescription?: string;
+  targetAudience?: string;
+  faqs: CourseFaq[];
+  maxCapacity?: number | null;
+  enrollmentStartUtc?: string | null;
+  enrollmentEndUtc?: string | null;
+  courseStartUtc?: string | null;
+  courseEndUtc?: string | null;
+  waitlistPosition?: number | null;
+  activeEnrollmentCount?: number;
 }
 
 export interface PagedResult<T> {

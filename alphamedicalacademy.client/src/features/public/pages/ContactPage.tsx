@@ -25,6 +25,7 @@ export function ContactPage() {
         email: String(formData.get('email') ?? '').trim(),
         subject: String(formData.get('subject') ?? '').trim(),
         message: String(formData.get('message') ?? '').trim(),
+        website: String(formData.get('website') ?? '').trim(),
       });
       setStatus('success');
       setMessage(result.message);
@@ -61,6 +62,7 @@ export function ContactPage() {
           </article>
         </div>
         <form className="pub-contact-form" onSubmit={handleSubmit}>
+          <input type="text" name="website" tabIndex={-1} autoComplete="off" style={{ display: 'none' }} aria-hidden="true" />
           <div className="form-row">
             <label className="form-field">
               <span>Name</span>

@@ -8,7 +8,7 @@ export function PortalLayout({ kind, title, children }: { kind: PortalKind; titl
   const links = kind === 'student'
     ? [{ to: '/student', label: 'Dashboard' }, { to: '/student/assignments', label: 'Assignments' }, { to: '/community', label: 'Community' }, { to: '/messages', label: 'Messages' }, { to: '/student/wishlist', label: 'Wishlist' }, { to: '/student/notifications', label: 'Notifications' }]
     : kind === 'instructor'
-      ? [{ to: '/instructor/courses', label: 'Course studio' }, { to: '/community', label: 'Community' }, { to: '/messages', label: 'Messages' }]
+      ? [{ to: '/instructor/courses', label: 'Course studio' }, { to: '/instructor/co-instructors', label: 'Co-Instructors' }, { to: '/community', label: 'Community' }, { to: '/messages', label: 'Messages' }]
       : [{ to: '/admin/users', label: 'Users' }, { to: '/admin/community/moderation', label: 'Moderation' }, { to: '/admin/messaging', label: 'Messaging' }];
 
   return (

@@ -9,6 +9,7 @@ export interface User {
   lastName: string;
   roles: string[];
   permissions: string[];
+  profileImageUrl?: string;
 }
 
 export interface AuthSession {
@@ -16,14 +17,87 @@ export interface AuthSession {
   user: User;
 }
 
+export interface ApiErrorResponse {
+  title: string;
+  status: number;
+  detail?: string;
+  instance?: string;
+  traceId?: string;
+  errors?: Record<string, string[]>;
+}
+
 export class ApiError extends Error {
   readonly status: number;
+  readonly response?: ApiErrorResponse;
+  readonly traceId?: string;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, response?: ApiErrorResponse) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.response = response;
+    this.traceId = response?.traceId;
   }
+
+  static fromResponse(response: Response, errorData: ApiErrorResponse): ApiError {
+    return new ApiError(errorData.title || `Request failed with status ${response.status}`, response.status, errorData);
+  }
+
+  isNetworkError(): boolean {
+    return this.status === 0;
+  }
+
+  isUnauthorized(): boolean {
+    return this.status === 401;
+  }
+
+  isForbidden(): boolean {
+    return this.status === 403;
+  }
+
+  isNotFound(): boolean {
+    return this.status === 404;
+  }
+
+  isValidationError(): boolean {
+    return this.status === 400 && !!this.response?.errors;
+  }
+
+  getValidationErrors(): Record<string, string[]> {
+    return this.response?.errors || {};
+  }
+
+  getFirstValidationError(): string {
+    const errors = this.getValidationErrors();
+    const firstKey = Object.keys(errors)[0];
+    return firstKey ? errors[firstKey][0] : this.message;
+  }
+}
+
+export interface PaginationParams {
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortOrder?: 'asc' | 'desc';
+  search?: string;
+}
+
+export interface PaginatedResponse<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface ApiResponse<T> {
+  data: T;
+  meta?: {
+    traceId: string;
+    timestamp: string;
+  };
 }
 
 export function setAccessToken(token: string | null): void {
@@ -44,7 +118,40 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   return request<T>(path, init, true);
 }
 
+export async function apiRequestRaw(path: string, init: RequestInit = {}): Promise<Response> {
+  return requestRaw(path, init, true);
+}
+
+export async function apiRequestPaginated<T>(
+  path: string,
+  params: PaginationParams = {},
+  init: RequestInit = {}
+): Promise<PaginatedResponse<T>> {
+  const searchParams = new URLSearchParams();
+  if (params.page) searchParams.set('page', params.page.toString());
+  if (params.pageSize) searchParams.set('pageSize', params.pageSize.toString());
+  if (params.sortBy) searchParams.set('sortBy', params.sortBy);
+  if (params.sortOrder) searchParams.set('sortOrder', params.sortOrder);
+  if (params.search) searchParams.set('search', params.search);
+
+  const queryString = searchParams.toString();
+  const fullPath = queryString ? `${path}?${queryString}` : path;
+
+  return apiRequest<PaginatedResponse<T>>(fullPath, init);
+}
+
 async function request<T>(path: string, init: RequestInit, allowRefresh: boolean): Promise<T> {
+  const response = await requestRaw(path, init, allowRefresh);
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const data = await response.json();
+  return data as T;
+}
+
+async function requestRaw(path: string, init: RequestInit, allowRefresh: boolean): Promise<Response> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -52,6 +159,7 @@ async function request<T>(path: string, init: RequestInit, allowRefresh: boolean
   if (accessToken) {
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
+  headers.set('Accept', 'application/json');
 
   let response: Response;
   try {
@@ -60,7 +168,7 @@ async function request<T>(path: string, init: RequestInit, allowRefresh: boolean
       headers,
       credentials: 'include',
     });
-  } catch {
+  } catch (error) {
     throw new ApiError('The academy service could not be reached. Check the server and try again.', 0);
   }
 
@@ -68,18 +176,17 @@ async function request<T>(path: string, init: RequestInit, allowRefresh: boolean
     const session = await getRefreshedSession();
     if (session) {
       setAccessToken(session.accessToken);
-      return request<T>(path, init, false);
+      return requestRaw(path, init, false);
     }
     setAccessToken(null);
   }
 
   if (!response.ok) {
-    throw new ApiError(await readErrorMessage(response), response.status);
+    const errorData = await readErrorResponse(response);
+    throw ApiError.fromResponse(response, errorData);
   }
-  if (response.status === 204) {
-    return undefined as T;
-  }
-  return await response.json() as T;
+
+  return response;
 }
 
 async function getRefreshedSession(): Promise<AuthSession | null> {
@@ -96,20 +203,56 @@ async function getRefreshedSession(): Promise<AuthSession | null> {
   return refreshRequest;
 }
 
-async function readErrorMessage(response: Response): Promise<string> {
+async function readErrorResponse(response: Response): Promise<ApiErrorResponse> {
   try {
-    const body: unknown = await response.json();
-    if (typeof body === 'object' && body !== null && 'title' in body && typeof body.title === 'string') {
-      return body.title;
-    }
-    if (typeof body === 'object' && body !== null && 'errors' in body && typeof body.errors === 'object' && body.errors !== null) {
-      const messages = Object.values(body.errors).flatMap((value) => Array.isArray(value) ? value : []);
-      if (messages.length > 0) {
-        return messages.join(' ');
+    const body = await response.json();
+    return {
+      title: body.title || `Request failed with status ${response.status}`,
+      status: response.status,
+      detail: body.detail,
+      instance: body.instance,
+      traceId: body.traceId,
+      errors: body.errors,
+    };
+  } catch {
+    return {
+      title: `Request failed with status ${response.status}`,
+      status: response.status,
+    };
+  }
+}
+
+// Helper functions for common HTTP methods
+export const api = {
+  get: <T>(path: string, init?: RequestInit) => apiRequest<T>(path, { ...init, method: 'GET' }),
+  post: <T>(path: string, body: unknown, init?: RequestInit) =>
+    apiRequest<T>(path, { ...init, method: 'POST', body: JSON.stringify(body) }),
+  put: <T>(path: string, body: unknown, init?: RequestInit) =>
+    apiRequest<T>(path, { ...init, method: 'PUT', body: JSON.stringify(body) }),
+  patch: <T>(path: string, body: unknown, init?: RequestInit) =>
+    apiRequest<T>(path, { ...init, method: 'PATCH', body: JSON.stringify(body) }),
+  delete: <T>(path: string, init?: RequestInit) => apiRequest<T>(path, { ...init, method: 'DELETE' }),
+
+  getPaginated: <T>(path: string, params?: PaginationParams) => apiRequestPaginated<T>(path, params),
+  postPaginated: <T>(path: string, body: unknown, params?: PaginationParams) =>
+    apiRequestPaginated<T>(path, params, { method: 'POST', body: JSON.stringify(body) }),
+};
+
+export function buildQueryString(params: Record<string, unknown>): string {
+  const searchParams = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      if (Array.isArray(value)) {
+        value.forEach((v) => searchParams.append(key, String(v)));
+      } else {
+        searchParams.set(key, String(value));
       }
     }
-  } catch {
-    return `The request failed (${response.status}).`;
-  }
-  return `The request failed (${response.status}).`;
+  });
+  return searchParams.toString();
+}
+
+export function createApiUrl(path: string, params?: Record<string, unknown>): string {
+  const queryString = params ? buildQueryString(params) : '';
+  return queryString ? `${apiBase}${path}?${queryString}` : `${apiBase}${path}`;
 }

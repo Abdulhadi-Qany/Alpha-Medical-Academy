@@ -238,3 +238,45 @@ export async function exportFinancialReportPdf(filter: FinancialReportFilter): P
   if (!response.ok) throw new Error(`Export failed (${response.status})`);
   return response.blob();
 }
+
+export interface StudentRefundRequest {
+  invoiceId: string;
+  type: RefundType;
+  reason: RefundReason;
+  reasonNotes?: string | null;
+  supportingDocumentsJson?: string | null;
+  amount?: number | null;
+  lineAmounts?: Record<string, number> | null;
+}
+
+export interface StudentRefundResponse {
+  id: string;
+  invoiceId: string;
+  amount: number;
+  currency: string;
+  status: RefundStatus;
+  requestedAtUtc: string;
+}
+
+const studentBase = '/student/refunds';
+
+export async function requestRefund(request: StudentRefundRequest): Promise<StudentRefundResponse> {
+  return apiRequest<StudentRefundResponse>(`${studentBase}/request`, {
+    method: 'POST',
+    body: JSON.stringify(request)
+  });
+}
+
+export async function listMyRefunds(filter: Omit<RefundListFilter, 'studentId' | 'invoiceId'>): Promise<Paged<Refund>> {
+  const params = new URLSearchParams();
+  if (filter.status) params.set('status', filter.status);
+  if (filter.fromDate) params.set('fromDate', filter.fromDate);
+  if (filter.toDate) params.set('toDate', filter.toDate);
+  if (filter.page) params.set('page', String(filter.page));
+  if (filter.pageSize) params.set('pageSize', String(filter.pageSize));
+  return apiRequest<Paged<Refund>>(`${studentBase}?${params.toString()}`);
+}
+
+export async function getMyRefund(id: string): Promise<Refund> {
+  return apiRequest<Refund>(`${studentBase}/${id}`);
+}

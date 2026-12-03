@@ -5,15 +5,20 @@ import { useAuth } from '../auth/authContext';
 import { useTheme } from '../../theme/themeContext';
 import {
   deactivateAccount,
+  exportProfileData,
   getProfile,
   getSecurityHistory,
   requestAccountDeletion,
+  cancelAccountDeletion,
+  confirmAccountDeletion,
   toProfileUpdate,
   updateProfile,
   uploadProfileImage,
   type Profile,
   type ProfileUpdate,
   type SecurityHistoryEntry,
+  type DataExport,
+  type ProfileVisibility,
 } from './profileApi';
 
 interface NotificationPreferences {
@@ -76,6 +81,11 @@ export function ProfilePage() {
   const [lifecycleMessage, setLifecycleMessage] = useState<string | null>(null);
   const [lifecycleError, setLifecycleError] = useState<string | null>(null);
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
+  const [deletionConfirmPassword, setDeletionConfirmPassword] = useState('');
+  const [showConfirmDeletion, setShowConfirmDeletion] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportResult, setExportResult] = useState<DataExport | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -129,6 +139,8 @@ export function ProfilePage() {
         ...form,
         notificationPreferencesJson: JSON.stringify(notifications),
         preferredTheme: form.preferredTheme ?? 'system',
+        profileVisibility: form.profileVisibility ?? 'Private',
+        publicProfileFieldsJson: form.publicProfileFieldsJson ?? null,
       };
       const updated = await updateProfile(payload);
       setProfile(updated);
@@ -228,6 +240,72 @@ export function ProfilePage() {
     } finally {
       setLifecycleBusy(false);
     }
+  }
+
+  async function cancelDeletion() {
+    setLifecycleBusy(true);
+    setLifecycleError(null);
+    setLifecycleMessage(null);
+    try {
+      const result = await cancelAccountDeletion();
+      setLifecycleMessage(result.message);
+      setProfile((current) =>
+        current
+          ? {
+              ...current,
+              deletionRequestedAtUtc: null,
+              deletionScheduledForUtc: null,
+            }
+          : current,
+      );
+    } catch (error: unknown) {
+      setLifecycleError(messageFor(error, 'The deletion request could not be cancelled.'));
+    } finally {
+      setLifecycleBusy(false);
+    }
+  }
+
+  async function confirmDeletion(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setLifecycleBusy(true);
+    setLifecycleError(null);
+    setLifecycleMessage(null);
+    try {
+      const result = await confirmAccountDeletion(deletionConfirmPassword);
+      setLifecycleMessage(result.message);
+      setProfile((current) => (current ? { ...current, isDeactivated: true } : current));
+      setShowConfirmDeletion(false);
+      setDeletionConfirmPassword('');
+    } catch (error: unknown) {
+      setLifecycleError(messageFor(error, 'Account deletion could not be confirmed.'));
+      setLifecycleBusy(false);
+    }
+  }
+
+  async function handleExport() {
+    setExporting(true);
+    setExportError(null);
+    setExportResult(null);
+    try {
+      const data = await exportProfileData();
+      setExportResult(data);
+      setSaveMessage('Your personal data export has been generated. You can download it below.');
+    } catch (error: unknown) {
+      setExportError(messageFor(error, 'Your data export could not be generated.'));
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  function downloadExport() {
+    if (!exportResult) return;
+    const blob = new Blob([JSON.stringify(exportResult, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `alpha-medical-academy-data-export-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   if (loading) {
@@ -361,6 +439,41 @@ export function ProfilePage() {
         </form>
       </section>
 
+      <section className="security-card" aria-labelledby="profile-privacy-heading">
+        <h2 id="profile-privacy-heading">Privacy & Visibility</h2>
+        <p className="profile-section-note">Control who can see your profile information. By default, your profile is private.</p>
+        <form className="security-form" onSubmit={save}>
+          <label className="form-field"><span>Profile visibility</span>
+            <select onChange={(event) => setField('profileVisibility', event.target.value as ProfileVisibility)} value={form.profileVisibility ?? 'Private'}>
+              <option value="Private">Private — Only you and academy staff can see your profile</option>
+              <option value="VisibleToInstructors">Visible to your instructors — Instructors of courses you're enrolled in can see your name, photo, and basic info</option>
+              <option value="VisibleToClassmates">Visible to classmates — Other learners in your courses can see your name and photo</option>
+              <option value="Public">Public — Anyone with the link can view your profile</option>
+            </select>
+          </label>
+          <label className="form-field"><span>Public profile fields (JSON)</span>
+            <textarea maxLength={4000} onChange={(event) => setField('publicProfileFieldsJson', valueOrNull(event.target.value))} placeholder='{"showBiography":true,"showEducation":true}' rows={2} value={form.publicProfileFieldsJson ?? ''} />
+            <small>Optional JSON specifying which fields to show when profile is public. Example: {`{"showBiography":true,"showEducation":true,"showInterests":true}`}</small>
+          </label>
+          <p className="profile-section-note">Your email address is never publicly displayed. Instructors always see your name and enrollment status for courses they teach. Academy administrators have access to all profile data for support and compliance.</p>
+        </form>
+      </section>
+
+      <section className="security-card" aria-labelledby="profile-export-heading">
+        <h2 id="profile-export-heading">Data Export</h2>
+        <p className="profile-section-note">Download a complete copy of your personal data in JSON format (GDPR Article 20 right to data portability).</p>
+        <div className="lifecycle-actions">
+          <button className="button button-outline" disabled={exporting} onClick={handleExport} type="button">{exporting ? 'Generating…' : 'Generate data export'}</button>
+        </div>
+        {exportError && <div className="form-error" role="alert">{exportError}</div>}
+        {exportResult && (
+          <div className="account-action-result is-success" role="status" style={{ marginTop: '1rem' }}>
+            <p>Your data export is ready. It includes your profile, preferences, security history, and enrollment records.</p>
+            <button className="button button-primary" onClick={downloadExport} type="button">Download JSON export</button>
+          </div>
+        )}
+      </section>
+
       <section className="security-card account-password-card" aria-labelledby="password-heading">
         <h2 id="password-heading">Change password</h2>
         <p>Use at least 12 characters. Changing your password signs you out on all devices.</p>
@@ -402,8 +515,27 @@ export function ProfilePage() {
         {lifecycleMessage && <div className="account-action-result is-success" role="status">{lifecycleMessage}</div>}
         <div className="lifecycle-actions">
           <button className="button button-outline" disabled={lifecycleBusy || profile.isDeactivated} onClick={deactivate} type="button">Deactivate account</button>
-          <button className="button button-danger" disabled={lifecycleBusy || profile.deletionRequestedAtUtc !== null} onClick={requestDeletion} type="button">Request account deletion</button>
+          {profile.deletionRequestedAtUtc ? (
+            <>
+              <button className="button button-outline" disabled={lifecycleBusy} onClick={cancelDeletion} type="button">Cancel deletion request</button>
+              <button className="button button-danger" disabled={lifecycleBusy} onClick={() => setShowConfirmDeletion(true)} type="button">Confirm deletion now</button>
+            </>
+          ) : (
+            <button className="button button-danger" disabled={lifecycleBusy} onClick={requestDeletion} type="button">Request account deletion</button>
+          )}
         </div>
+        {showConfirmDeletion && (
+          <form className="security-form" onSubmit={confirmDeletion} style={{ marginTop: '1rem' }}>
+            <h3>Confirm account deletion</h3>
+            <p className="profile-section-note">This action is irreversible. Your account and all data will be permanently deleted.</p>
+            <label className="form-field"><span>Current password</span><input autoComplete="current-password" onChange={(event) => setDeletionConfirmPassword(event.target.value)} required type="password" value={deletionConfirmPassword} /></label>
+            {lifecycleError && <div className="form-error" role="alert">{lifecycleError}</div>}
+            <div className="lifecycle-actions">
+              <button className="button button-outline" disabled={lifecycleBusy} onClick={() => { setShowConfirmDeletion(false); setDeletionConfirmPassword(''); }} type="button">Cancel</button>
+              <button className="button button-danger" disabled={lifecycleBusy || !deletionConfirmPassword} type="submit">{lifecycleBusy ? 'Deleting…' : 'Delete my account permanently'}</button>
+            </div>
+          </form>
+        )}
         <p className="profile-section-note">Deactivating signs you out everywhere. A deletion request enters a 30-day review period before the account is removed.</p>
       </section>
 

@@ -113,6 +113,12 @@ export async function saveLessonProgress(lessonId: string, payload: {
   });
 }
 
+export async function renewPlaybackToken(lessonId: string): Promise<{ token: string; expires: string }> {
+  return apiRequest<{ token: string; expires: string }>(`/learning/lessons/${encodeURIComponent(lessonId)}/video/token/renew`, {
+    method: 'POST',
+  });
+}
+
 export const VIDEO_QUALITY_OPTIONS = [
   { value: 0.5, label: '0.5x' },
   { value: 0.75, label: '0.75x' },

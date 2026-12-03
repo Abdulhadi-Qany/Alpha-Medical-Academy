@@ -16,7 +16,7 @@ public sealed class DashboardController(
     UserManager<ApplicationUser> userManager) : ControllerBase
 {
     private static readonly string[] DefaultWidgets =
-        ["statistics", "learning", "courses", "academic"];
+        ["statistics", "learning", "courses", "academic", "liveClasses", "profile"];
 
     [HttpGet]
     public async Task<IActionResult> GetDashboard(CancellationToken cancellationToken)
@@ -214,15 +214,49 @@ public sealed class DashboardController(
                 .Take(4)
                 .ToListAsync(cancellationToken);
 
+        // Live classes for enrolled courses
+        var liveClasses = await dbContext.LiveClasses.AsNoTracking()
+            .Where(lc => courseIds.Contains(lc.CourseId)
+                && lc.Status != LiveClassStatus.Cancelled
+                && lc.ScheduledAtUtc > now.AddDays(-1))
+            .Include(lc => lc.Course)
+            .Include(lc => lc.InstructorProfile).ThenInclude(ip => ip.User)
+            .OrderBy(lc => lc.ScheduledAtUtc)
+            .Take(5)
+            .Select(lc => new LiveClassRow(lc.Id, lc.CourseId, lc.Course.Title, lc.Title,
+                lc.Description, lc.ScheduledAtUtc, lc.DurationMinutes, lc.Status,
+                lc.MeetingUrl, lc.RecordingUrl, lc.InstructorProfile.User.FirstName + " " + lc.InstructorProfile.User.LastName,
+                lc.AccessPolicy, lc.JoinInstructions))
+            .ToListAsync(cancellationToken);
+
+        // Profile completion
+        var profileCompletion = CalculateProfileCompletion(user);
+
         return Assemble(user, studentId, enrollments, lessons, progress, assessments, attempts,
-            certificates, assignments, submissions, unreadCount, announcements, saved, recommended, now);
+            certificates, assignments, submissions, unreadCount, announcements, saved, recommended,
+            liveClasses, profileCompletion, now);
+    }
+
+    private static int CalculateProfileCompletion(ApplicationUser user)
+    {
+        var fields = new[]
+        {
+            user.FirstName, user.LastName, user.Email, user.PhoneNumber,
+            user.Country, user.TimeZone, user.PreferredLanguage,
+            user.Biography, user.ProfileImageUrl,
+            user.EducationBackground, user.Institution, user.AcademicLevel,
+            user.AreasOfInterest, user.LearningGoals
+        };
+        var filled = fields.Count(f => !string.IsNullOrWhiteSpace(f));
+        return (int)Math.Round(filled * 100.0 / fields.Length);
     }
 
     private static DashboardResponse Assemble(ApplicationUser user, Guid studentId, List<Enrollment> enrollments,
         List<LessonRow> lessons, List<ProgressRow> progress, List<AssessmentRow> assessments,
         List<AttemptRow> attempts, List<CertificateRow> certificates, List<AssignmentRow> assignments,
         List<SubmissionRow> submissions, int unreadCount, List<AnnouncementResponse> announcements,
-        List<CourseWishlistItem> saved, List<Course> recommended, DateTimeOffset now)
+        List<CourseWishlistItem> saved, List<Course> recommended,
+        List<LiveClassRow> liveClasses, int profileCompletion, DateTimeOffset now)
     {
         var lessonsByCourse = lessons.GroupBy(lesson => lesson.CourseId).ToDictionary(group => group.Key, group => group.ToList());
         var completedByCourse = progress.GroupBy(record => record.CourseId)
@@ -354,7 +388,7 @@ public sealed class DashboardController(
 
         return new DashboardResponse(
             new DashboardHeader($"{user.FirstName} {user.LastName}".Trim(), user.ProfileImageUrl,
-                now, unreadCount),
+                now, unreadCount, profileCompletion),
             statistics,
             new LearningOverview(weekly, monthly, courseCards
                 .OrderByDescending(card => card.ProgressPercent)
@@ -373,6 +407,10 @@ public sealed class DashboardController(
                     .Select(certificate => new CertificateSummary(certificate.CertificateNumber,
                         certificate.CourseTitle, certificate.IssuedAtUtc)).ToList(),
                 announcements),
+            new LiveClassWidgets(liveClasses.Select(lc => new LiveClassSummary(
+                lc.Id, lc.CourseId, lc.CourseTitle, lc.Title, lc.Description,
+                lc.ScheduledAtUtc, lc.DurationMinutes, lc.Status, lc.MeetingUrl,
+                lc.RecordingUrl, lc.InstructorName, lc.AccessPolicy, lc.JoinInstructions)).ToList()),
             preferences);
     }
 
@@ -495,16 +533,20 @@ public sealed class DashboardController(
         DateTimeOffset? DueAtUtc, int MaxScore);
     private sealed record SubmissionRow(Guid AssignmentId, int AttemptNumber, AssignmentSubmissionStatus Status,
         int? Score, string? Feedback, DateTimeOffset SubmittedAtUtc);
+    private sealed record LiveClassRow(Guid Id, Guid CourseId, string CourseTitle, string Title, string? Description,
+        DateTimeOffset ScheduledAtUtc, int DurationMinutes, LiveClassStatus Status,
+        string? MeetingUrl, string? RecordingUrl, string InstructorName, LiveClassAccessPolicy AccessPolicy,
+        string? JoinInstructions);
 
     public sealed record DashboardPreferencesRequest(IReadOnlyCollection<string>? Widgets);
     public sealed record DashboardPreferences(IReadOnlyCollection<string> Widgets);
 
     public sealed record DashboardResponse(DashboardHeader Header, DashboardStatistics Statistics,
         LearningOverview Learning, CourseWidgets Courses, AcademicWidgets Academic,
-        DashboardPreferences Preferences);
+        LiveClassWidgets LiveClasses, DashboardPreferences Preferences);
 
     public sealed record DashboardHeader(string FullName, string? ProfileImageUrl, DateTimeOffset Today,
-        int UnreadNotificationCount);
+        int UnreadNotificationCount, int ProfileCompletionPercent);
 
     public sealed record DashboardStatistics(int TotalEnrolled, int ActiveCourses, int CompletedCourses,
         int PendingAssignments, int UpcomingAssessments, int CertificatesEarned, double TotalLearningHours);
@@ -535,6 +577,13 @@ public sealed class DashboardController(
         IReadOnlyCollection<FeedbackResponse> AssignmentFeedback,
         IReadOnlyCollection<CertificateSummary> RecentCertificates,
         IReadOnlyCollection<AnnouncementResponse> Announcements);
+
+    public sealed record LiveClassWidgets(IReadOnlyCollection<LiveClassSummary> Upcoming);
+
+    public sealed record LiveClassSummary(Guid Id, Guid CourseId, string CourseTitle, string Title, string? Description,
+        DateTimeOffset ScheduledAtUtc, int DurationMinutes, LiveClassStatus Status,
+        string? MeetingUrl, string? RecordingUrl, string InstructorName, LiveClassAccessPolicy AccessPolicy,
+        string? JoinInstructions);
 
     public sealed record DeadlineResponse(Guid AssignmentId, Guid CourseId, string CourseTitle, string Title,
         DateTimeOffset DueAtUtc, string Status);

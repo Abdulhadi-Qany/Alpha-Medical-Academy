@@ -13,7 +13,8 @@ public enum CertificateEligibilityType
     MinimumExaminationScore,
     AssignmentCompletion,
     Attendance,
-    AdministrativeApproval
+    AdministrativeApproval,
+    FeePayment
 }
 
 public enum CertificateVerificationResult
@@ -41,9 +42,22 @@ public sealed class CertificateTemplate
     // Academy logo as a validated image data URL (png/jpeg/webp) or an absolute URL.
     public string? AcademyLogo { get; set; }
 
+    // Multi-language support
     public string Heading { get; set; } = "Certificate of Completion";
+    public string? HeadingFa { get; set; }
+    public string? HeadingPs { get; set; }
 
     public string? Subheading { get; set; }
+    public string? SubheadingFa { get; set; }
+    public string? SubheadingPs { get; set; }
+
+    public string? InstructorDetails { get; set; }
+    public string? InstructorDetailsFa { get; set; }
+    public string? InstructorDetailsPs { get; set; }
+
+    // Language and RTL support
+    public string Language { get; set; } = "en"; // en, fa, ps
+    public bool IsRtl { get; set; }
 
     // JSON blob describing the visual design (colors, fonts, layout regions).
     public string TemplateDesignJson { get; set; } = "{}";
@@ -51,8 +65,6 @@ public sealed class CertificateTemplate
     public string StudentNamePlacement { get; set; } = "center";
 
     public string CourseTitlePlacement { get; set; } = "center";
-
-    public string? InstructorDetails { get; set; }
 
     public string CompletionDatePlacement { get; set; } = "bottom";
 
@@ -71,11 +83,17 @@ public sealed class CertificateTemplate
 
     public bool IsDefault { get; set; }
 
+    // Versioning
+    public int Version { get; set; } = 1;
+    public Guid? PreviousVersionId { get; set; }
+    public CertificateTemplate? PreviousVersion { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public ICollection<CourseCertificate> Certificates { get; set; } = new List<CourseCertificate>();
+    public ICollection<CertificateTemplate> Versions { get; set; } = new List<CertificateTemplate>();
 }
 
 // Configurable eligibility requirement. CourseId null = global default applied to every course.
@@ -127,6 +145,40 @@ public enum AttendanceStatus
     Absent,
     Excused,
     Late
+}
+
+public enum FeePaymentStatus
+{
+    Pending,
+    Completed,
+    Failed,
+    Refunded
+}
+
+// Fee payment record for enrollment
+public sealed class FeePayment
+{
+    public Guid Id { get; set; }
+
+    public Guid EnrollmentId { get; set; }
+
+    public decimal Amount { get; set; }
+
+    public string Currency { get; set; } = "USD";
+
+    public FeePaymentStatus Status { get; set; } = FeePaymentStatus.Pending;
+
+    public string? PaymentProvider { get; set; }
+
+    public string? TransactionId { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset? CompletedAtUtc { get; set; }
+
+    public string? Notes { get; set; }
+
+    public Enrollment Enrollment { get; set; } = null!;
 }
 
 // Per-session attendance. Used by the "attendance" eligibility rule where applicable.

@@ -33,6 +33,7 @@ interface StudentSubmission {
   submittedAtUtc: string;
   reviewedAtUtc: string | null;
   attachments: Attachment[];
+  groupId?: string;
 }
 
 interface StudentAssignment {
@@ -55,6 +56,8 @@ interface StudentAssignment {
   referenceAttachments: string | null;
   rubricJson: string | null;
   allowExternalLink: boolean;
+  groupMode: 'Individual' | 'Group';
+  groupId?: string;
   status: string;
   submissionHistory: StudentSubmission[];
   canSubmit: boolean;
@@ -204,7 +207,7 @@ function StudentAssignmentCard({ assignment, courseId, onChanged }: {
   return (
     <article className="student-assignment-card">
       <div className="student-assignment-heading">
-        <div><h3>{assignment.title}</h3><span>{assignment.maxScore} points · Pass {assignment.passingMarks}{assignment.dueAtUtc ? ` · Due ${formatDate(assignment.dueAtUtc)}` : ' · No deadline'}</span></div>
+        <div><h3>{assignment.title}</h3><span>{assignment.maxScore} points · Pass {assignment.passingMarks}{assignment.dueAtUtc ? ` · Due ${formatDate(assignment.dueAtUtc)}` : ' · No deadline'}{assignment.groupMode === 'Group' ? ' · Group Assignment' : ''}</span></div>
         <span className={`assignment-status assignment-status-${assignment.status.toLowerCase()}`}>{formatStatus(assignment.status)}</span>
       </div>
       {assignment.description && <p className="assignment-description">{assignment.description}</p>}
@@ -216,10 +219,17 @@ function StudentAssignmentCard({ assignment, courseId, onChanged }: {
       {rubric.length > 0 && <div className="assignment-rubric-view"><h4>Rubric</h4><ul>{rubric.map((c) => <li key={c.id ?? c.title}><strong>{c.title}</strong> (max {c.maxPoints}){c.description ? ` — ${c.description}` : ''}</li>)}</ul></div>}
       {references.length > 0 && <div className="assignment-references"><h4>Reference materials</h4><ul>{references.map((r, i) => <li key={i}><a href={r.url} rel="noreferrer noopener" target="_blank">{r.name || r.url}</a></li>)}</ul></div>}
 
+      {assignment.groupMode === 'Group' && assignment.groupId && (
+        <div className="assignment-group-info">
+          <h4>Your Group</h4>
+          <p className="assignment-form-hint">You are submitting as part of a group. All group members can view and edit the submission.</p>
+        </div>
+      )}
+
       {assignment.submissionHistory.length > 0 && <div className="student-submissions">
         {assignment.submissionHistory.filter((s) => s.status !== 'Draft').map((submission) => (
           <div className="student-submission" key={submission.id}>
-            <div className="student-submission-heading"><strong>Attempt {submission.attemptNumber}</strong><span>{formatDate(submission.submittedAtUtc)}{submission.isLate ? ' · Submitted late' : ''}</span></div>
+            <div className="student-submission-heading"><strong>Attempt {submission.attemptNumber}</strong><span>{formatDate(submission.submittedAtUtc)}{submission.isLate ? ' · Submitted late' : ''}{submission.groupId ? ' · Group submission' : ''}</span></div>
             <span className={`assignment-status assignment-status-${submission.status.toLowerCase()}`}>{formatStatus(submission.status)}</span>
             {submission.text && <p className="student-submission-text">{submission.text}</p>}
             {submission.externalUrl && <p className="student-submission-text"><a href={submission.externalUrl} rel="noreferrer noopener" target="_blank">{submission.externalUrl}</a></p>}

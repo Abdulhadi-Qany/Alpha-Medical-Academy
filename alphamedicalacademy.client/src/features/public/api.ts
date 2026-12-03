@@ -81,7 +81,7 @@ export function subscribeToNewsletter(email: string) {
   });
 }
 
-export function sendContactMessage(payload: { name: string; email: string; subject: string; message: string }) {
+export function sendContactMessage(payload: { name: string; email: string; subject: string; message: string; website?: string }) {
   return apiRequest<{ message: string }>('/content/contact', {
     method: 'POST',
     body: JSON.stringify(payload),

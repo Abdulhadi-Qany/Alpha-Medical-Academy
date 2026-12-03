@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text;
 using System.Text.Json;
 using AlphaMedicalAcademy.Server.Configuration;
 using AlphaMedicalAcademy.Server.Data;
@@ -17,15 +19,28 @@ public sealed class CertificatePdfService(IOptions<ApplicationFoundationOptions>
     {
         QuestPDF.Settings.License = LicenseType.Community;
 
-        var heading = template?.Heading is { Length: > 0 } ? template.Heading : "Certificate of Completion";
+        var language = template?.Language ?? "en";
+        var isRtl = template?.IsRtl ?? (language is "fa" or "ps");
+        
+        var heading = GetLocalizedText(template?.Heading, template?.HeadingFa, template?.HeadingPs, language, "Certificate of Completion");
+        var subheading = GetLocalizedText(template?.Subheading, template?.SubheadingFa, template?.SubheadingPs, language);
+        var instructor = certificate.InstructorName ?? GetLocalizedText(template?.InstructorDetails, template?.InstructorDetailsFa, template?.InstructorDetailsPs, language);
         var background = SafeColor(template?.BackgroundColor, "#ffffff");
         var border = SafeColor(template?.BorderColor, "#0b3d91");
         var borderWidth = template?.BorderWidth is > 0 and <= 20 ? template!.BorderWidth : 2;
         var recipient = certificate.RecipientName;
         var courseTitle = certificate.CourseTitle;
-        var instructor = certificate.InstructorName ?? template?.InstructorDetails;
         var completionDate = (certificate.CompletionDateUtc ?? certificate.IssuedAtUtc)
-            .ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+            .ToString("dd MMMM yyyy", CultureInfo.InvariantCulture);
+        var certificateTypeText = GetCertificateTypeText(certificate.CertificateType, language);
+        var learningHoursText = certificate.LearningHours > 0 
+            ? (language switch
+            {
+                "fa" => $"ساعات یادگیری: {certificate.LearningHours}",
+                "ps" => $"ساعات یادگیری: {certificate.LearningHours}",
+                _ => $"Learning Hours: {certificate.LearningHours}"
+            })
+            : null;
         var verificationUrl = BuildVerificationUrl(certificate);
         var qrBytes = GenerateQr(verificationUrl);
         var logoBytes = DecodeDataUrl(template?.AcademyLogo);
@@ -38,6 +53,7 @@ public sealed class CertificatePdfService(IOptions<ApplicationFoundationOptions>
                 page.Size(PageSizes.A4.Landscape());
                 page.Margin(24);
                 page.Background().Background(background);
+                page.DefaultTextStyle(x => x.FontFamily(isRtl ? "Noto Sans Arabic" : "Helvetica"));
 
                 page.Content().Border(borderWidth).BorderColor(border).Padding(28).Column(column =>
                 {
@@ -47,18 +63,55 @@ public sealed class CertificatePdfService(IOptions<ApplicationFoundationOptions>
                         column.Item().AlignCenter().Width(120).Image(logoBytes).FitWidth();
 
                     column.Item().AlignCenter().Text(heading).FontSize(30).Bold().FontColor(border);
-                    if (!string.IsNullOrWhiteSpace(template?.Subheading))
-                        column.Item().AlignCenter().Text(template!.Subheading!).FontSize(13).FontColor("#555555");
+                    if (!string.IsNullOrWhiteSpace(subheading))
+                        column.Item().AlignCenter().Text(subheading).FontSize(13).FontColor("#555555");
 
-                    column.Item().AlignCenter().Text("This certificate is proudly presented to").FontSize(12).FontColor("#555555");
+                    var presentedText = language switch
+                    {
+                        "fa" => "این گواهی‌نامه به افتخار تقدیم می‌شود به",
+                        "ps" => "دا گواهینامه با غرور پرisle pära",
+                        _ => "This certificate is proudly presented to"
+                    };
+                    column.Item().AlignCenter().Text(presentedText).FontSize(12).FontColor("#555555");
                     column.Item().AlignCenter().Text(recipient).FontSize(34).Bold().FontColor("#111111");
-                    column.Item().AlignCenter().Text("for successfully completing the course").FontSize(12).FontColor("#555555");
+
+                    var forCourseText = language switch
+                    {
+                        "fa" => "برای موفقیت‌آمیز تکمیل دوره",
+                        "ps" => "له كورس completarولو",
+                        _ => "for successfully completing the course"
+                    };
+                    column.Item().AlignCenter().Text(forCourseText).FontSize(12).FontColor("#555555");
                     column.Item().AlignCenter().Text(courseTitle).FontSize(22).Bold().FontColor(border);
 
-                    if (!string.IsNullOrWhiteSpace(instructor))
-                        column.Item().AlignCenter().Text($"Instructor: {instructor}").FontSize(11).FontColor("#555555");
+                    if (!string.IsNullOrWhiteSpace(certificateTypeText))
+                    {
+                        column.Item().AlignCenter().Text(certificateTypeText).FontSize(12).FontColor("#555555");
+                    }
 
-                    column.Item().AlignCenter().Text($"Completed on {completionDate}").FontSize(11).FontColor("#555555");
+                    if (!string.IsNullOrWhiteSpace(learningHoursText))
+                    {
+                        column.Item().AlignCenter().Text(learningHoursText).FontSize(11).FontColor("#555555");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(instructor))
+                    {
+                        var instructorLabel = language switch
+                        {
+                            "fa" => "مدرس",
+                            "ps" => "مدرس",
+                            _ => "Instructor"
+                        };
+                        column.Item().AlignCenter().Text($"{instructorLabel}: {instructor}").FontSize(11).FontColor("#555555");
+                    }
+
+                    var completedLabel = language switch
+                    {
+                        "fa" => "تکمیل شده در",
+                        "ps" => "تکمیل شوی",
+                        _ => "Completed on"
+                    };
+                    column.Item().AlignCenter().Text($"{completedLabel} {completionDate}").FontSize(11).FontColor("#555555");
 
                     column.Item().Row(row =>
                     {
@@ -88,6 +141,40 @@ public sealed class CertificatePdfService(IOptions<ApplicationFoundationOptions>
                 });
             });
         }).GeneratePdf();
+    }
+
+    private static string GetCertificateTypeText(CertificateType type, string language) => (type, language) switch
+    {
+        (CertificateType.Achievement, "fa") => "گواهی‌نامه دستاورد",
+        (CertificateType.Achievement, "ps") => "دستاورد گواهینامه",
+        (CertificateType.Achievement, _) => "Certificate of Achievement",
+        
+        (CertificateType.Mastery, "fa") => "گواهی‌نامه مهارت",
+        (CertificateType.Mastery, "ps") => "مهارت گواهینامه",
+        (CertificateType.Mastery, _) => "Certificate of Mastery",
+        
+        (CertificateType.Participation, "fa") => "گواهی‌نامه شرکت",
+        (CertificateType.Participation, "ps") => "مشرکت گواهینامه",
+        (CertificateType.Participation, _) => "Certificate of Participation",
+        
+        (CertificateType.ProfessionalDevelopment, "fa") => "گواهی‌نامه توسعه حرفه‌ای",
+        (CertificateType.ProfessionalDevelopment, "ps") => "حرفه‌ای پرمختیا گواهینامه",
+        (CertificateType.ProfessionalDevelopment, _) => "Certificate of Professional Development",
+        
+        _ when language == "fa" => "گواهی‌نامه تکمیل",
+        _ when language == "ps" => "تکمیل گواهینامه",
+        _ => "Certificate of Completion"
+    };
+
+    private static string GetLocalizedText(string? en, string? fa, string? ps, string language, string? fallback = null)
+    {
+        return language switch
+        {
+            "fa" when !string.IsNullOrWhiteSpace(fa) => fa!,
+            "ps" when !string.IsNullOrWhiteSpace(ps) => ps!,
+            _ when !string.IsNullOrWhiteSpace(en) => en!,
+            _ => fallback ?? string.Empty
+        };
     }
 
     private string BuildVerificationUrl(CourseCertificate certificate)
@@ -128,7 +215,7 @@ public sealed class CertificatePdfService(IOptions<ApplicationFoundationOptions>
         {
             return header.Contains(";base64", StringComparison.OrdinalIgnoreCase)
                 ? Convert.FromBase64String(payload)
-                : System.Text.Encoding.UTF8.GetBytes(Uri.UnescapeDataString(payload));
+                : Encoding.UTF8.GetBytes(Uri.UnescapeDataString(payload));
         }
         catch
         {

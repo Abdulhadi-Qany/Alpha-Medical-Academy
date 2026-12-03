@@ -13,6 +13,13 @@ public enum QuestionType
     CaseBased
 }
 
+public enum QuestionDifficulty
+{
+    Easy,
+    Medium,
+    Hard
+}
+
 public enum GradingMode
 {
     Automatic,

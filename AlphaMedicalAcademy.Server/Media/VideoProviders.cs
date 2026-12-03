@@ -7,6 +7,63 @@ using Microsoft.Extensions.Options;
 
 namespace AlphaMedicalAcademy.Server.Media;
 
+public sealed class LocalVideoProvider : IVideoProvider
+{
+    public VideoProviderType ProviderType => VideoProviderType.Mux; // Used as fallback type, but clearly labeled as local dev
+
+    public Task<CreateVideoUploadResult> CreateUploadAsync(string title, string? description, CancellationToken cancellationToken)
+    {
+        var assetId = Guid.NewGuid().ToString("N")[..16];
+        var uploadId = Guid.NewGuid().ToString("N")[..16];
+        var uploadUrl = $"/api/v1/local/video/upload/{uploadId}";
+
+        return Task.FromResult(new CreateVideoUploadResult(
+            assetId,
+            uploadId,
+            uploadUrl,
+            assetId,
+            new Dictionary<string, string>
+            {
+                ["X-Local-Dev"] = "true",
+                ["X-Provider"] = "LocalDevelopment"
+            }));
+    }
+
+    public Task<VideoAssetStatusResult> GetAssetStatusAsync(string providerAssetId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new VideoAssetStatusResult(
+            VideoProcessingStatus.Ready,
+            providerAssetId,
+            $"/api/v1/local/video/playback/{providerAssetId}.m3u8",
+            $"/api/v1/local/video/thumbnail/{providerAssetId}.jpg",
+            3600,
+            "Local development adapter — not a real video provider. Configure Mux, Cloudflare Stream, or Bunny Stream for production use."));
+    }
+
+    public Task<PlaybackInformationResult> GetPlaybackInformationAsync(string providerAssetId, string? playbackId, Guid studentId, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new PlaybackInformationResult(
+            $"/api/v1/local/video/playback/{providerAssetId}.m3u8",
+            "local-dev-token-not-for-production",
+            []));
+    }
+
+    public Task<string?> GenerateSecurePlaybackTokenAsync(string providerAssetId, string? playbackId, TimeSpan lifetime, CancellationToken cancellationToken)
+    {
+        return Task.FromResult<string?>($"local-dev-token-{Guid.NewGuid().ToString("N")[..16]}");
+    }
+
+    public Task DeleteAssetAsync(string providerAssetId, CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> ValidateWebhookAsync(HttpRequest request, string rawBody, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(false);
+    }
+}
+
 public sealed class MuxVideoProvider(IHttpClientFactory httpClientFactory, IOptions<VideoProviderOptions> options) : IVideoProvider
 {
     public VideoProviderType ProviderType => VideoProviderType.Mux;
@@ -75,12 +132,33 @@ public sealed class MuxVideoProvider(IHttpClientFactory httpClientFactory, IOpti
         return new VideoAssetStatusResult(mappedStatus, playbackId, playbackUrl, thumbnail, duration, error);
     }
 
-    public Task<PlaybackInformationResult> GetPlaybackInformationAsync(string providerAssetId, string? playbackId,
-        Guid studentId, CancellationToken cancellationToken) =>
+    public Task<PlaybackInformationResult> GetPlaybackInformationAsync(string providerAssetId, string? playbackId, Guid studentId, CancellationToken cancellationToken) =>
         Task.FromResult(new PlaybackInformationResult(playbackId is null ? null : $"https://stream.mux.com/{playbackId}.m3u8", null, []));
 
-    public Task<string?> GenerateSecurePlaybackTokenAsync(string providerAssetId, string? playbackId,
-        TimeSpan lifetime, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+    public Task<string?> GenerateSecurePlaybackTokenAsync(string providerAssetId, string? playbackId, TimeSpan lifetime, CancellationToken cancellationToken)
+    {
+        var settings = options.Value.Mux;
+        if (string.IsNullOrWhiteSpace(settings.SigningKeyId) || string.IsNullOrWhiteSpace(settings.SigningPrivateKey))
+            return Task.FromResult<string?>(null);
+
+        try
+        {
+            var expiration = DateTimeOffset.UtcNow.Add(lifetime).ToUnixTimeSeconds();
+            var header = Convert.ToBase64String(Encoding.UTF8.GetBytes("{\"alg\":\"RS256\",\"typ\":\"JWT\"}")).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            var payload = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{{\"sub\":\"{playbackId}\",\"exp\":{expiration},\"kid\":\"{settings.SigningKeyId}\"}}")).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            
+            using var rsa = RSA.Create();
+            rsa.ImportFromPem(settings.SigningPrivateKey);
+            var signatureBytes = rsa.SignData(Encoding.UTF8.GetBytes($"{header}.{payload}"), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            var signature = Convert.ToBase64String(signatureBytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+            
+            return Task.FromResult<string?>($"{header}.{payload}.{signature}");
+        }
+        catch
+        {
+            return Task.FromResult<string?>(null);
+        }
+    }
 
     public async Task DeleteAssetAsync(string providerAssetId, CancellationToken cancellationToken)
     {

@@ -80,8 +80,17 @@ export function StudentResultsPage() {
                 <tr key={`${a.sourceType}-${a.sourceId}`}>
                   <td>{a.title}</td>
                   <td>{categoryName(a.categoryId)}</td>
-                  <td>{a.isExempt ? 'Exempt' : a.isMissing ? 'Missing' : `${a.percentage ?? '—'}%`}{a.isLate ? ' (Late)' : ''}{a.isRetake ? ' (Retake)' : ''}</td>
-                  <td>{a.isMissing ? <span className="status-badge status-expired">Missing</span> : a.isExempt ? <span className="status-badge">Exempt</span> : <span className="status-badge status-completed">Graded</span>}</td>
+                  <td>
+                    {a.isExempt ? 'Exempt' : a.isMissing ? 'Missing' : a.percentage === null || a.percentage === undefined ? 'Pending' : `${a.percentage}%`}
+                    {a.isLate && <span className="status-badge status-late">Late</span>}
+                    {a.isRetake && <span className="status-badge status-retake">Retake</span>}
+                  </td>
+                  <td>
+                    {a.isMissing ? <span className="status-badge status-expired">Missing</span> :
+                     a.isExempt ? <span className="status-badge">Exempt</span> :
+                     a.percentage === null || a.percentage === undefined ? <span className="status-badge status-pending">Pending</span> :
+                     <span className="status-badge status-completed">Graded</span>}
+                  </td>
                   <td>{a.feedback ?? '—'}</td>
                 </tr>
               ))}

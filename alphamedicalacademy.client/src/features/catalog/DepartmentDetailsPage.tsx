@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
-import { getDepartment, type DepartmentDetail } from './organizationApi';
+import { getDepartmentDetail, type PublicDepartmentDetail } from './publicCatalogApi';
 import { errorMessage } from '../public/utils';
 import { useSeo } from '../public/useSeo';
 
 export function DepartmentDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [department, setDepartment] = useState<DepartmentDetail | null>(null);
+  const [department, setDepartment] = useState<PublicDepartmentDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,7 +24,7 @@ export function DepartmentDetailsPage() {
       setLoading(true);
       setError(null);
       try {
-        const data = await getDepartment(id);
+        const data = await getDepartmentDetail(id);
         if (active) {
           setDepartment(data);
         }
@@ -63,13 +63,6 @@ export function DepartmentDetailsPage() {
         <div className="eyebrow">{department.name}</div>
         <h1>{department.name}</h1>
         <p className="pub-page-lead">{department.description || 'No description available.'}</p>
-        {department.contactEmail || department.contactPhone || department.officeLocation ? (
-          <div className="department-contact">
-            {department.contactEmail && <span>✉ {department.contactEmail}</span>}
-            {department.contactPhone && <span>📞 {department.contactPhone}</span>}
-            {department.officeLocation && <span>📍 {department.officeLocation}</span>}
-          </div>
-        ) : null}
       </section>
 
       <div className="pub-page-body">
@@ -81,7 +74,7 @@ export function DepartmentDetailsPage() {
                 <div key={course.id} className="pub-department-card">
                   <Link to={`/courses/${course.slug}`} className="pub-department-card-link">
                     <h3>{course.title}</h3>
-                    <span className="pub-department-count">{course.status}</span>
+                    <span className="pub-department-count">{course.difficulty}</span>
                   </Link>
                 </div>
               ))}

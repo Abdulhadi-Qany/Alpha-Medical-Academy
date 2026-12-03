@@ -183,3 +183,68 @@
     height: 160px;
   }
 }
+
+/* Waitlist Info Styles */
+.waitlist-info {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--gold-light, #fdf6e3);
+  border: 1px solid var(--gold-border, #e7b65b);
+}
+
+.waitlist-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.waitlist-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.waitlist-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.waitlist-waiting { background: #fff3cd; color: #856404; }
+.waitlist-notified { background: #d1fadf; color: #067840; }
+.waitlist-enrolled { background: #d6e4ff; color: #1a4aa8; }
+.waitlist-expired { background: #e2e3e5; color: #383d41; }
+.waitlist-cancelled { background: #e2e3e5; color: #383d41; }
+
+.waitlist-position {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--blue-deep);
+}
+
+.waitlist-notified {
+  margin: 0;
+  font-size: 12px;
+  color: #067840;
+  font-weight: 500;
+}
+
+.waitlist-notified a {
+  color: var(--teal);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.waitlist-expires {
+  margin: 8px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}

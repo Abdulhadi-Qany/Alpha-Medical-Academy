@@ -97,4 +97,11 @@ public sealed class AdminInstructorProfileController(InstructorProfileService pr
         await profiles.RemoveCourseAssignmentAsync(instructorProfileId, courseId, cancellationToken);
         return Ok(new { instructorProfileId, courseId });
     }
+
+    [HttpGet("courses/{courseId:guid}/assignments")]
+    public async Task<IActionResult> GetCourseAssignments(Guid courseId, CancellationToken cancellationToken)
+    {
+        var assignments = await profiles.GetCourseAssignmentsAsync(courseId, cancellationToken);
+        return Ok(assignments);
+    }
 }

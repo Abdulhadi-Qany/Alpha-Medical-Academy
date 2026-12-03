@@ -8,6 +8,18 @@ export interface PagedCourses {
   totalCount: number;
 }
 
+export interface RecommendedCourse extends CourseSummary {
+  score: number;
+  reasons: string[];
+}
+
+export interface PagedRecommendations {
+  items: RecommendedCourse[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+}
+
 export interface Specialty {
   id: string;
   name: string;
@@ -108,11 +120,11 @@ export async function getDiscoveryPage(
   tab: Exclude<DiscoveryTab, 'all' | 'specialties'>,
   page: number,
   pageSize: number,
-): Promise<PagedCourses> {
+): Promise<PagedCourses | PagedRecommendations> {
   const params = new URLSearchParams();
   params.set('page', String(page));
   params.set('pageSize', String(pageSize));
-  return apiRequest<PagedCourses>(`${TAB_ENDPOINTS[tab]}?${params.toString()}`);
+  return apiRequest<PagedCourses | PagedRecommendations>(`${TAB_ENDPOINTS[tab]}?${params.toString()}`);
 }
 
 export async function getSpecialties(): Promise<Specialty[]> {

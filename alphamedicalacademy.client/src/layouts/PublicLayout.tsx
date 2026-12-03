@@ -7,11 +7,14 @@ import { ThemeToggle } from '../theme/ThemeToggle';
 import { ToastViewport } from '../components/ToastViewport';
 import { NewsletterForm } from '../features/public/components';
 import type { CourseCategory, CourseSummary, Department, PagedResult } from '../features/catalog/types';
+import { useTranslation } from '../i18n/LanguageContext';
+import { SUPPORTED_LOCALES, LOCALE_INFO, setLanguage } from '../i18n';
 
 export function PublicLayout() {
   const { user, signOut, serviceError } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  useTranslation(); // Initialize i18n for RTL support
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopMenu, setDesktopMenu] = useState<'courses' | 'more' | null>(null);
@@ -21,14 +24,21 @@ export function PublicLayout() {
   const [searchResults, setSearchResults] = useState<CourseSummary[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [langOpen, setLangOpen] = useState(false);
 
   const headerRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
   const accountRef = useRef<HTMLDivElement>(null);
   const desktopRef = useRef<HTMLDivElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
 
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+
+  async function changeLanguage(lng: string) {
+    await setLanguage(lng as 'en' | 'fa' | 'ps');
+    setLangOpen(false);
+  }
 
   useEffect(() => {
     let active = true;
@@ -66,6 +76,7 @@ export function PublicLayout() {
       if (searchRef.current && !searchRef.current.contains(target)) setSearchOpen(false);
       if (accountRef.current && !accountRef.current.contains(target)) setAccountOpen(false);
       if (desktopRef.current && !desktopRef.current.contains(target)) setDesktopMenu(null);
+      if (langRef.current && !langRef.current.contains(target)) setLangOpen(false);
     }
     document.addEventListener('mousedown', handlePointer);
     return () => document.removeEventListener('mousedown', handlePointer);
@@ -237,6 +248,32 @@ export function PublicLayout() {
           </div>
 
           <ThemeToggle />
+          <div className="lang-selector" ref={langRef}>
+            <button
+              aria-expanded={langOpen}
+              aria-label="Select language"
+              className={langOpen ? 'lang-trigger is-active' : 'lang-trigger'}
+              onClick={() => setLangOpen((current) => !current)}
+              type="button"
+            >
+              <span aria-hidden="true">🌐</span>
+            </button>
+            {langOpen && (
+              <div className="lang-dropdown" role="menu">
+                {SUPPORTED_LOCALES.map((lng) => (
+                  <button
+                    key={lng}
+                    className="lang-option"
+                    onClick={() => changeLanguage(lng)}
+                    role="menuitem"
+                    type="button"
+                  >
+                    <span className="lang-flag">{LOCALE_INFO[lng].nativeName}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           {user ? (
             <>
               <NotificationLink />

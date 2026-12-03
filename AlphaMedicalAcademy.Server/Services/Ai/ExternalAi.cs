@@ -177,6 +177,7 @@ public static class ExternalAi
         AiFeatures.Explain => "You explain a question step by step for a medical student. Do not assert unsupported medical claims.",
         AiFeatures.InstructorContent => "You draft teaching outlines for qualified educators to review before publication.",
         AiFeatures.Support => "You provide supportive study guidance and direct the student to instructors for clinical questions.",
+        AiFeatures.CourseQA => "You answer questions about course content for medical students. Only use the provided context from course materials the student has access to. Cite specific lessons/sections. Do not assert unsupported medical claims. If the answer is not in the context, say so.",
         _ => "You are a medical education learning assistant. Be accurate, cite uncertainty, and never assert unsupported medical claims."
     };
 

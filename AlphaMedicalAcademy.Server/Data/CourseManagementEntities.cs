@@ -51,11 +51,25 @@ public sealed class CourseSubcategory
 
     public string Name { get; set; } = string.Empty;
 
+    public string NameFa { get; set; } = string.Empty;
+
+    public string NamePs { get; set; } = string.Empty;
+
     public string Slug { get; set; } = string.Empty;
 
     public string Description { get; set; } = string.Empty;
 
+    public string DescriptionFa { get; set; } = string.Empty;
+
+    public string DescriptionPs { get; set; } = string.Empty;
+
     public bool IsActive { get; set; } = true;
+
+    public bool IsDeleted { get; set; } = false;
+
+    public int DisplayOrder { get; set; }
+
+    public DateTimeOffset? DeletedAtUtc { get; set; }
 
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
@@ -74,9 +88,17 @@ public sealed class CourseAcademicProgram
 
     public string Name { get; set; } = string.Empty;
 
+    public string NameFa { get; set; } = string.Empty;
+
+    public string NamePs { get; set; } = string.Empty;
+
     public string Slug { get; set; } = string.Empty;
 
     public string Description { get; set; } = string.Empty;
+
+    public string DescriptionFa { get; set; } = string.Empty;
+
+    public string DescriptionPs { get; set; } = string.Empty;
 
     public string? ProgramImageUrl { get; set; }
 
@@ -85,6 +107,10 @@ public sealed class CourseAcademicProgram
     public int TotalCredits { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    public bool IsDeleted { get; set; } = false;
+
+    public DateTimeOffset? DeletedAtUtc { get; set; }
 
     public int DisplayOrder { get; set; }
 
@@ -123,6 +149,38 @@ public enum PrerequisiteType
     Course,
     Certification,
     Knowledge
+}
+
+public sealed class CourseWaitlist
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public Guid StudentUserId { get; set; }
+
+    public int Position { get; set; }
+
+    public DateTimeOffset JoinedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset? NotifiedAtUtc { get; set; }
+
+    public DateTimeOffset? ExpiresAtUtc { get; set; }
+
+    public WaitlistStatus Status { get; set; } = WaitlistStatus.Waiting;
+
+    public Course Course { get; set; } = null!;
+
+    public ApplicationUser Student { get; set; } = null!;
+}
+
+public enum WaitlistStatus
+{
+    Waiting,
+    Notified,
+    Enrolled,
+    Expired,
+    Cancelled
 }
 
 public sealed class CourseReview
@@ -242,4 +300,118 @@ public enum CurriculumItemType
     Assessment,
     Assignment,
     PracticalActivity
+}
+
+public sealed class CourseRevision
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public Guid ChangedByUserId { get; set; }
+
+    public DateTimeOffset ChangedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public string ChangeType { get; set; } = string.Empty;
+
+    public string? FieldName { get; set; }
+
+    public string? OldValue { get; set; }
+
+    public string? NewValue { get; set; }
+
+    public string? ChangeSummary { get; set; }
+
+    public Course Course { get; set; } = null!;
+
+    public ApplicationUser ChangedBy { get; set; } = null!;
+}
+
+public sealed class CourseCurriculumTopic
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public Guid? SectionId { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public string? Description { get; set; }
+
+    public int Position { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course Course { get; set; } = null!;
+
+    public CourseSection? Section { get; set; }
+}
+
+public sealed class CourseCurriculumMilestone
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public string? Description { get; set; }
+
+    public MilestoneType Type { get; set; }
+
+    public Guid? RelatedItemId { get; set; }
+
+    public int Position { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course Course { get; set; } = null!;
+}
+
+public enum MilestoneType
+{
+    LearningObjective,
+    Assessment,
+    Project,
+    Certification,
+    LiveSession
+}
+
+public sealed class SearchSynonym
+{
+    public Guid Id { get; set; }
+
+    public string Term { get; set; } = string.Empty;
+
+    public string Synonym { get; set; } = string.Empty;
+
+    public bool IsBidirectional { get; set; } = true;
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public sealed class CourseFaq
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public string Question { get; set; } = string.Empty;
+
+    public string Answer { get; set; } = string.Empty;
+
+    public int SortOrder { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course Course { get; set; } = null!;
 }

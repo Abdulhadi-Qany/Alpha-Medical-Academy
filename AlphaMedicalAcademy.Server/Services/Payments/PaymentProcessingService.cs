@@ -316,6 +316,9 @@ public sealed class PaymentProcessingService(
                 e => e.StudentUserId == order.StudentUserId && e.CourseId == courseId, cancellationToken);
             if (exists) continue;
 
+            var course = await dbContext.Courses.AsNoTracking()
+                .SingleOrDefaultAsync(c => c.Id == courseId, cancellationToken);
+
             var method = item.ItemType switch
             {
                 OrderItemType.Scholarship => EnrollmentMethod.Scholarship,
@@ -332,7 +335,11 @@ public sealed class PaymentProcessingService(
                 AmountPaid = item.LineTotal,
                 Currency = order.Currency,
                 EnrolledAtUtc = now,
-                ActivatedAtUtc = now
+                ActivatedAtUtc = now,
+                CourseVersion = course?.Version ?? "1.0",
+                TermsAccepted = order.TermsAccepted,
+                TermsAcceptedAtUtc = order.TermsAccepted ? now : null,
+                TransactionReference = order.OrderNumber
             });
         }
 

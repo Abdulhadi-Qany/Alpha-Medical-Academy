@@ -35,6 +35,7 @@ public sealed class AdminProfileController(
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded) return IdentityFailure(result);
         Response.Headers.CacheControl = "no-store";
+        await AuditAsync(user.Id, "ProfileUpdatedByAdmin", user.Email, true, "Profile fields updated by administrator.", cancellationToken);
         return Ok(await ProfileController.ToResponseAsync(userManager, user));
     }
 
@@ -68,6 +69,7 @@ public sealed class AdminProfileController(
 
         user.IsDeactivated = true;
         user.DeactivatedAtUtc = DateTimeOffset.UtcNow;
+        user.LifecycleState = AccountLifecycleState.Suspended;
         await userManager.UpdateAsync(user);
         await RevokeActiveTokensAsync(user.Id, cancellationToken);
         await AuditAsync(user.Id, "AccountDeactivated", user.Email, true,
@@ -86,6 +88,7 @@ public sealed class AdminProfileController(
 
         user.IsDeactivated = false;
         user.DeactivatedAtUtc = null;
+        user.LifecycleState = user.EmailConfirmed ? AccountLifecycleState.Active : AccountLifecycleState.PendingVerification;
         await userManager.UpdateAsync(user);
         await AuditAsync(user.Id, "AccountReactivated", user.Email, true,
             "An administrator reactivated the account.", cancellationToken);
@@ -110,6 +113,7 @@ public sealed class AdminProfileController(
 
         await AuditAsync(user.Id, "AccountDeleted", user.Email, true,
             "An administrator permanently deleted the account.", cancellationToken);
+        user.LifecycleState = AccountLifecycleState.Deleted;
         var result = await userManager.DeleteAsync(user);
         if (!result.Succeeded) return IdentityFailure(result);
         return Ok(new AdminProfileMessageResponse("The account has been permanently deleted."));

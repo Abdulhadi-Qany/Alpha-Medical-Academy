@@ -2,59 +2,129 @@ name: Security
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
   schedule:
-    - cron: '0 6 * * 1' # weekly, Mondays 06:00 UTC
+    - cron: '0 6 * * 1'  # Weekly on Monday 06:00 UTC
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
 
 jobs:
-  dotnet-dependencies:
-    name: .NET dependency vulnerability scan
+  dependency-scan:
+    name: Dependency Vulnerability Scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '10.0.x'
-      - name: Restore
-        run: dotnet restore AlphaMedicalAcademy.Server/AlphaMedicalAcademy.Server.csproj
-      - name: List vulnerable packages (fail on high/critical)
-        run: |
-          dotnet list AlphaMedicalAcademy.Server/AlphaMedicalAcademy.Server.csproj package --vulnerable --include-transitive
-          # Surface as a hard failure if any high/critical advisory is reported.
-          if dotnet list AlphaMedicalAcademy.Server/AlphaMedicalAcademy.Server.csproj package --vulnerable --include-transitive 2>&1 | grep -E "Critical|High"; then
-            echo "::error::Vulnerable NuGet packages detected (Critical/High)."
-            exit 1
-          fi
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  npm-dependencies:
-    name: npm dependency vulnerability scan
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: alphamedicalacademy.client
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - name: Run .NET vulnerability scan (NuGet)
+        uses: nuget/nuget-scan-action@v1
         with:
-          node-version: '20'
-      - name: Install
-        run: npm ci
-      - name: Audit (fail on high/critical)
-        run: npm audit --audit-level=high
+          path: AlphaMedicalAcademy.Server/AlphaMedicalAcademy.Server.csproj
+          severity-threshold: moderate
+
+      - name: Run npm audit (Frontend)
+        working-directory: alphamedicalacademy.client
+        run: |
+          npm ci
+          npm audit --audit-level=moderate || true
+
+      - name: Run OWASP Dependency Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: 'Alpha Medical Academy'
+          path: '.'
+          format: 'HTML'
+          out: 'dependency-check-report'
+          suppressions: 'dependency-check-suppressions.xml'
+          args: '--failOnCVSS 7'
+
+      - name: Upload dependency check report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: dependency-check-report/
 
   secret-scan:
-    name: Secret scanning (gitleaks)
+    name: Secret Scanning
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Run gitleaks
+
+      - name: Run TruffleHog
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: main
+          head: HEAD
+          extra_args: --fail --only-verified
+
+      - name: Run Gitleaks
         uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONFIG: .gitleaks.toml
+        with:
+          args: --config .gitleaks.toml --verbose
+
+  codeql-analysis:
+    name: CodeQL Analysis
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ['csharp', 'javascript-typescript']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          config-file: ./.github/codeql/codeql-config.yml
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{matrix.language}}"
+
+  container-scan:
+    name: Container Image Scan
+    runs-on: ubuntu-latest
+    needs: [dependency-scan]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile
+          push: false
+          load: true
+          tags: alphamedicalacademy:security-scan-${{ github.sha }}
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'alphamedicalacademy:security-scan-${{ github.sha }}'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'

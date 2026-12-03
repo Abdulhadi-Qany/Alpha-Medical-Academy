@@ -36,6 +36,14 @@ public sealed class VideoProviderOptions
     public MuxOptions Mux { get; set; } = new();
     public CloudflareStreamOptions CloudflareStream { get; set; } = new();
     public BunnyStreamOptions BunnyStream { get; set; } = new();
+    public LocalDevOptions LocalDev { get; set; } = new();
+}
+
+public sealed class LocalDevOptions
+{
+    public string StoragePath { get; set; } = "LocalVideoStorage";
+    public int MaxFileSizeMB { get; set; } = 500;
+    public string AllowedExtensions { get; set; } = ".mp4,.webm,.mov,.mkv";
 }
 
 public sealed class MuxOptions

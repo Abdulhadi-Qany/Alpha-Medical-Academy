@@ -43,6 +43,10 @@ public sealed class CertificateIssuanceService(
                 .Select(u => (u.FirstName + " " + u.LastName).Trim()).FirstOrDefaultAsync(cancellationToken)
             : null;
 
+        // Determine certificate type based on course settings or default to Completion
+        var certificateType = enrollment.Course.CertificateType > 0 ? enrollment.Course.CertificateType : CertificateType.Completion;
+        var learningHours = enrollment.Course.LearningHours;
+
         // A manual (administrative) issuance records the approval that satisfies the approval rule.
         if (!requireEligibility && approvedByUserId is Guid approver
             && !await dbContext.CertificateApprovals.AnyAsync(a => a.EnrollmentId == enrollmentId, cancellationToken))
@@ -69,6 +73,8 @@ public sealed class CertificateIssuanceService(
             CompletionDateUtc = now,
             IssuedAtUtc = now,
             Status = CertificateStatus.Issued,
+            CertificateType = certificateType,
+            LearningHours = learningHours,
             TemplateId = template?.Id
         };
         dbContext.CourseCertificates.Add(certificate);
@@ -103,12 +109,16 @@ public sealed class CertificateIssuanceService(
     {
         var certificate = await dbContext.CourseCertificates.FirstOrDefaultAsync(c => c.Id == certificateId, cancellationToken)
             ?? throw new InvalidOperationException("Certificate not found.");
+        var originalNumber = certificate.CertificateNumber;
+        var originalCode = certificate.VerificationCode;
+        var originalId = certificate.Id; // Save original ID before any changes
         certificate.CertificateNumber = CertificateCodes.NewNumber();
         certificate.VerificationCode = CertificateCodes.NewVerificationCode();
         certificate.IssuedAtUtc = DateTimeOffset.UtcNow;
         certificate.CompletionDateUtc ??= DateTimeOffset.UtcNow;
         certificate.Status = CertificateStatus.Issued;
         certificate.IsReissued = true;
+        certificate.ReissuedFromCertificateId = originalId;
         certificate.RevokedAtUtc = null;
         certificate.RevocationReason = null;
         certificate.RevokedByUserId = null;

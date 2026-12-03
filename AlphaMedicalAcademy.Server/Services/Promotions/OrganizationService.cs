@@ -164,6 +164,8 @@ public sealed class OrganizationService(ApplicationDbContext dbContext)
         foreach (var courseId in courseIds)
         {
             if (enrolledSet.Contains(courseId)) continue;
+            var course = await dbContext.Courses.AsNoTracking()
+                .SingleOrDefaultAsync(c => c.Id == courseId, cancellationToken);
             dbContext.Enrollments.Add(new Enrollment
             {
                 Id = Guid.NewGuid(),
@@ -173,7 +175,11 @@ public sealed class OrganizationService(ApplicationDbContext dbContext)
                 Method = EnrollmentMethod.InstitutionSponsored,
                 EnrolledAtUtc = now,
                 ActivatedAtUtc = now,
-                AmountPaid = 0m
+                AmountPaid = 0m,
+                CourseVersion = course?.Version ?? "1.0",
+                TermsAccepted = true,
+                TermsAcceptedAtUtc = now,
+                TransactionReference = $"ORG-{studentId}"
             });
         }
     }

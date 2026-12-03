@@ -1,6 +1,9 @@
 using System.Text;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Common;
+using AlphaMedicalAcademy.Server.Middleware;
+using AlphaMedicalAcademy.Server.Services.BackgroundJobs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
@@ -11,8 +14,15 @@ using AlphaMedicalAcademy.Server.Media;
 using AlphaMedicalAcademy.Server.Configuration;
 using AlphaMedicalAcademy.Server.Recommendations;
 using AlphaMedicalAcademy.Server.Services;
+using AlphaMedicalAcademy.Server.Services.Caching;
+using AlphaMedicalAcademy.Server.Services.ContentManagement;
+using AlphaMedicalAcademy.Server.Services.Learning;
+using AlphaMedicalAcademy.Server.Services.Storage;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.AspNetCore.Mvc;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -89,13 +99,23 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
 
 builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
 builder.Services.Configure<EmailDeliveryOptions>(builder.Configuration.GetSection(EmailDeliveryOptions.SectionName));
+builder.Services.Configure<SmsDeliveryOptions>(builder.Configuration.GetSection(SmsDeliveryOptions.SectionName));
 builder.Services.Configure<VideoProviderOptions>(builder.Configuration.GetSection(VideoProviderOptions.SectionName));
+builder.Services.AddMemoryCache();
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddResponseCaching(options =>
+{
+    options.MaximumBodySize = 1024 * 1024; // 1 MB
+    options.SizeLimit = 100 * 1024 * 1024; // 100 MB
+});
+builder.Services.AddSingleton<ICacheInvalidationService, CacheInvalidationService>();
 builder.Services.AddHttpClient("Mux", client => client.BaseAddress = new Uri("https://api.mux.com"));
 builder.Services.AddHttpClient("CloudflareStream", client => client.BaseAddress = new Uri("https://api.cloudflare.com"));
 builder.Services.AddHttpClient("BunnyStream", client => client.BaseAddress = new Uri("https://video.bunnycdn.com"));
 builder.Services.AddSingleton<IVideoProvider, MuxVideoProvider>();
 builder.Services.AddSingleton<IVideoProvider, CloudflareStreamVideoProvider>();
 builder.Services.AddSingleton<IVideoProvider, BunnyStreamVideoProvider>();
+builder.Services.AddSingleton<IVideoProvider, LocalVideoProvider>();
 builder.Services.AddSingleton<VideoProviderFactory>();
 builder.Services.AddAntiforgery(options =>
 {
@@ -129,6 +149,20 @@ builder.Services.AddScoped<IEmailSender>(provider =>
     return new LoggingEmailSender(
         provider.GetRequiredService<ILogger<LoggingEmailSender>>(),
         provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<EmailDeliveryOptions>>());
+});
+
+builder.Services.AddScoped<ISmsSender>(provider =>
+{
+    var smsOptions = provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmsDeliveryOptions>>().Value;
+    if (smsOptions.IsConfigured)
+    {
+        return new TwilioSmsSender(
+            provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmsDeliveryOptions>>(),
+            provider.GetRequiredService<ILogger<TwilioSmsSender>>());
+    }
+    return new LoggingSmsSender(
+        provider.GetRequiredService<ILogger<LoggingSmsSender>>(),
+        provider.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmsDeliveryOptions>>());
 });
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -193,6 +227,30 @@ builder.Services.AddRateLimiter(options =>
             QueueLimit = 0,
             AutoReplenishment = true
         }));
+    // Contact form: 3 submissions per 10 minutes per IP.
+    options.AddPolicy("contact", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 3,
+            Window = TimeSpan.FromMinutes(10),
+            QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    // Instructor announcements: 20 announcements per hour per instructor (identified by user ID).
+    options.AddPolicy("announcements", context =>
+    {
+        var userId = context.User.FindFirst("sub")?.Value ?? context.User.FindFirst("userId")?.Value ?? context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(
+            "announcements:" + userId,
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromHours(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            });
+    });
 });
 builder.Services.AddProblemDetails(options =>
 {
@@ -228,11 +286,18 @@ builder.Services.AddControllers()
     {
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
     });
+
+builder.Services.AddFluentValidationAutoValidation()
+    .AddFluentValidationClientsideAdapters()
+    .AddValidatorsFromAssemblyContaining<Program>();
+
+builder.Services.AddValidationFilter();
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<IRecommendationProvider, RuleBasedRecommendationProvider>();
 builder.Services.AddScoped<IEnrollmentAccessService, EnrollmentAccessService>();
 builder.Services.AddScoped<IEnrollmentService, EnrollmentService>();
+builder.Services.AddScoped<ILearningEligibilityService, LearningEligibilityService>();
 builder.Services.AddScoped<IBookmarkService, BookmarkService>();
 builder.Services.AddScoped<IAchievementService, AchievementService>();
 builder.Services.AddScoped<IGradeCalculationService, GradeCalculationService>();
@@ -335,9 +400,27 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.IAuditService, AlphaMedicalAcademy.Server.Services.AuditService>();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Analytics.AnalyticsService>();
 
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationHandler>();
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationHandler>(sp => sp.GetRequiredService<AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationHandler>());
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("courses.scoped", policy => policy.Requirements.Add(new AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationRequirement("courses.view")))
+    .AddPolicy("lessons.scoped", policy => policy.Requirements.Add(new AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationRequirement("lessons.view")))
+    .AddPolicy("assessments.scoped", policy => policy.Requirements.Add(new AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationRequirement("assessments.view")))
+    .AddPolicy("assignments.scoped", policy => policy.Requirements.Add(new AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationRequirement("assignments.view")))
+    .AddPolicy("enrollments.scoped", policy => policy.Requirements.Add(new AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationRequirement("enrollments.view")));
+
 // Module 32 — scheduled content publication (drafts with a past PublishAtUtc auto-publish).
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Content.ScheduledPublishService>();
 builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.Content.ScheduledPublishBackgroundService>();
+
+// External link validation service
+builder.Services.AddExternalLinkValidation();
+
+// Orphan cleanup background service (Module 12 - storage)
+builder.Services.Configure<AlphaMedicalAcademy.Server.Services.BackgroundJobs.OrphanCleanupOptions>(
+    builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Services.BackgroundJobs.OrphanCleanupOptions.SectionName));
+builder.Services.AddStorageServices(builder.Configuration);
+builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.BackgroundJobs.OrphanCleanupBackgroundService>();
 
 // Module 32 — AI provider architecture (server-side keys, usage/cost tracking, admin availability).
 builder.Services.Configure<AlphaMedicalAcademy.Server.Configuration.AiOptions>(
@@ -362,8 +445,11 @@ builder.Services.AddSingleton<AlphaMedicalAcademy.Server.Services.Ai.IAiProvider
     return provider.GetRequiredService<AlphaMedicalAcademy.Server.Services.Ai.HeuristicAiProvider>();
 });
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Ai.IAiService, AlphaMedicalAcademy.Server.Services.Ai.AiService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Ai.CourseQaService>();
 
 var app = builder.Build();
+
+app.UseCorrelationId();
 
 await RoleSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
 await using (var scope = app.Services.CreateAsyncScope())
@@ -424,6 +510,7 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseCors("academy");
+app.UseResponseCaching();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

@@ -45,6 +45,14 @@ public sealed class CourseAssignment
 
     public bool AllowExternalLink { get; set; }
 
+    public AssignmentGroupMode GroupMode { get; set; } = AssignmentGroupMode.Individual;
+
+    public int GroupMaxSize { get; set; } = 4;
+
+    public bool AllowStudentGroupFormation { get; set; } = true;
+
+    public DateTimeOffset? GroupFormationDeadlineUtc { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
@@ -56,4 +64,6 @@ public sealed class CourseAssignment
     public CourseLesson? Lesson { get; set; }
 
     public ICollection<AssignmentSubmission> Submissions { get; set; } = new List<AssignmentSubmission>();
+
+    public ICollection<AssignmentGroup> Groups { get; set; } = new List<AssignmentGroup>();
 }

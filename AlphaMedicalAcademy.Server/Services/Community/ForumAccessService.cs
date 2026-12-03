@@ -1,9 +1,10 @@
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services.Learning;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Services.Community;
 
-public sealed class ForumAccessService(ApplicationDbContext dbContext)
+public sealed class ForumAccessService(ApplicationDbContext dbContext, ILearningEligibilityService learningEligibility)
 {
     public async Task<bool> IsCourseInstructorAsync(Guid courseId, Guid userId, CancellationToken cancellationToken)
     {
@@ -20,11 +21,10 @@ public sealed class ForumAccessService(ApplicationDbContext dbContext)
             .SingleOrDefaultAsync(c => c.Id == courseId, cancellationToken);
         if (course is null) return false;
         if (await IsCourseInstructorAsync(courseId, userId, cancellationToken)) return true;
-        return course.Status == CourseStatus.Published
-            && await dbContext.Enrollments.AsNoTracking().AnyAsync(
-                e => e.CourseId == courseId && e.StudentUserId == userId
-                    && (e.Status == EnrollmentStatus.Active || e.Status == EnrollmentStatus.Completed)
-                    && (e.ExpiresAtUtc == null || e.ExpiresAtUtc > DateTimeOffset.UtcNow), cancellationToken);
+        
+        // Use centralized learning eligibility check
+        var result = await learningEligibility.CheckEligibilityAsync(courseId, userId, cancellationToken);
+        return result.IsEligible;
     }
 
     public async Task<bool> IsAuthorInstructorAsync(Guid authorUserId, Guid? courseId, CancellationToken cancellationToken)

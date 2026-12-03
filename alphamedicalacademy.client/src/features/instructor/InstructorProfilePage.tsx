@@ -26,6 +26,8 @@ export function InstructorProfilePage() {
     researchGateUrl: '',
     googleScholarUrl: '',
     websiteUrl: '',
+    languagesJson: '',
+    officeHoursJson: '',
     status: 'Active' as InstructorStatus,
     isPublished: true,
     acceptsStudents: true,
@@ -57,6 +59,8 @@ export function InstructorProfilePage() {
           researchGateUrl: data.researchGateUrl || '',
           googleScholarUrl: data.googleScholarUrl || '',
           websiteUrl: data.websiteUrl || '',
+          languagesJson: data.languagesJson || '',
+          officeHoursJson: data.officeHoursJson || '',
           status: data.status,
           isPublished: data.isPublished,
           acceptsStudents: data.acceptsStudents,
@@ -109,6 +113,8 @@ export function InstructorProfilePage() {
         researchGateUrl: profile.researchGateUrl || '',
         googleScholarUrl: profile.googleScholarUrl || '',
         websiteUrl: profile.websiteUrl || '',
+        languagesJson: profile.languagesJson || '',
+        officeHoursJson: profile.officeHoursJson || '',
         status: profile.status,
         isPublished: profile.isPublished,
         acceptsStudents: profile.acceptsStudents,
@@ -184,6 +190,12 @@ export function InstructorProfilePage() {
         </label>
         <label className="field full-width">Teaching Philosophy
           <textarea value={form.teachingPhilosophy} onChange={e => setForm({ ...form, teachingPhilosophy: e.target.value })} rows={4} disabled={!editing} />
+        </label>
+        <label className="field full-width">Languages (JSON)
+          <textarea value={form.languagesJson} onChange={e => setForm({ ...form, languagesJson: e.target.value })} rows={3} disabled={!editing} placeholder='["English", "Spanish", "French"]' />
+        </label>
+        <label className="field full-width">Office Hours (JSON)
+          <textarea value={form.officeHoursJson} onChange={e => setForm({ ...form, officeHoursJson: e.target.value })} rows={3} disabled={!editing} placeholder='[{"day": "Monday", "start": "09:00", "end": "12:00", "timezone": "UTC"}]' />
         </label>
 
         <h2 style={{ gridColumn: '1 / -1', margin: '1.5rem 0 1rem' }}>Professional Links</h2>

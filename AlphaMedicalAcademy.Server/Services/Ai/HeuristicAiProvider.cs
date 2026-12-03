@@ -27,6 +27,7 @@ public sealed class HeuristicAiProvider : IAiProvider
             AiFeatures.Personalized => Personalized(prompt),
             AiFeatures.InstructorContent => InstructorContent(prompt),
             AiFeatures.Support => Support(prompt),
+            AiFeatures.CourseQA => CourseQA(prompt, context),
             _ => Assistant(prompt)
         };
 
@@ -93,6 +94,21 @@ public sealed class HeuristicAiProvider : IAiProvider
     {
         var q = string.IsNullOrWhiteSpace(prompt) ? "the question" : prompt;
         return $"Explanation for \"{q}\":\n1. Identify what is being asked.\n2. Recall the relevant concept.\n3. Apply it step by step.\n4. State the answer and why the distractors are wrong.";
+    }
+
+    private static string CourseQA(string prompt, string context)
+    {
+        var question = string.IsNullOrWhiteSpace(prompt) ? "the question" : prompt;
+        var source = string.IsNullOrWhiteSpace(context) ? "course materials" : "the provided context";
+        return $"Course Q&A for \"{question}\" based on {source}:\n\n" +
+               "This is a heuristic response. In a real implementation, this would search " +
+               "your enrolled course content (lessons, assessments, discussions) with permission filtering " +
+               "and synthesize an answer with citations.\n\n" +
+               "Sample answer structure:\n" +
+               "1. Direct answer to the question\n" +
+               "2. Relevant course sections/lessons\n" +
+               "3. Key concepts referenced\n" +
+               "4. Suggested follow-up topics";
     }
 
     private static int EstimateTokens(string text) => text.Length / 4 + 1;

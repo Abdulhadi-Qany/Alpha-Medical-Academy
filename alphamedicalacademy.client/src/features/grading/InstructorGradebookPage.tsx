@@ -13,6 +13,19 @@ import {
   recalculate,
   reportUrl,
   getGradeHistory,
+  getReleaseStatus,
+  releaseGrades,
+  markPending,
+  unreleaseGrades,
+  getImportTemplate,
+  importScores,
+  previewWeights,
+  previewConfig,
+  getModerationQueue,
+  submitForModeration,
+  approveModeration,
+  rejectModeration,
+  requestChangesModeration,
   type GradeHistoryEntry,
   type GradebookResponse,
   type GradeCategory,
@@ -20,137 +33,16 @@ import {
   type GradeScale,
   type ManualAssessment,
   type StudentRow,
+  type GradeReleaseStatus,
+  type PreviewWeightsResponse,
+  type PreviewConfigRequest,
+  type PreviewConfigResponse,
+  type GradeModerationStatus,
+  type ModerationQueueItem,
 } from './gradebookApi';
 
 const CATEGORY_TYPES: GradeCategoryType[] = ['Quiz', 'Exam', 'Assignment', 'Practical', 'Participation', 'Custom'];
 const SCALES: GradeScale[] = ['Percentage', 'Letter', 'Gpa4'];
-
-export function InstructorGradebookPage() {
-  const { courseId } = useParams<{ courseId: string }>();
-  useSeo({
-    title: 'Gradebook — Alpha Medical Academy',
-    description: 'Manage course grading configuration, categories, and student results.',
-    canonicalPath: `/instructor/courses/${courseId}/gradebook`,
-  });
-
-  const [data, setData] = useState<GradebookResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    if (!courseId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      setData(await getGradebook(courseId));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load gradebook');
-    } finally {
-      setLoading(false);
-    }
-  }, [courseId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  if (!courseId) return null;
-  if (loading) return <div className="admin-loading" role="status">Loading gradebook…</div>;
-  if (error) return <div className="admin-error" role="alert">{error}</div>;
-  if (!data) return null;
-
-  if (!data.canManage) {
-    return <section className="admin-page"><div className="access-denied"><h1>Access Denied</h1><p>You do not manage this course.</p></div></section>;
-  }
-
-  const run = async (fn: () => Promise<unknown>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await fn();
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // Derive assessment columns from the first student's assessment list (identical across students).
-  const columns = data.students[0]?.assessments ?? [];
-  const manualById = new Map(data.manualAssessments.map((m) => [m.id, m]));
-
-  return (
-    <section className="admin-page gradebook-page">
-      <header className="page-header">
-        <h1>Gradebook</h1>
-        <p>Configure grading rules, manage categories and manual assessments, and review student performance.</p>
-        <div className="gradebook-actions">
-          <button className="button button-outline" disabled={busy} onClick={() => run(() => recalculate(courseId))}>Recalculate</button>
-          <a className="button button-primary" href={reportUrl(courseId)} target="_blank" rel="noreferrer">Export CSV</a>
-        </div>
-      </header>
-
-      {error && <div className="admin-error" role="alert">{error}</div>}
-
-      <div className="gradebook-summary">
-        <div><span>Course Average</span><strong>{data.courseAverage}%</strong></div>
-        <div><span>Students</span><strong>{data.students.length}</strong></div>
-        <div><span>Missing Items</span><strong>{data.missingCount}</strong></div>
-        <div><span>Pending Grading</span><strong>{data.pendingCount}</strong></div>
-      </div>
-
-      <ConfigPanel config={data.config} busy={busy} onSave={(cfg) => run(() => updateConfig(courseId, cfg))} />
-      <CategoriesPanel categories={data.categories} busy={busy}
-        onCreate={(c) => run(() => createCategory(courseId, c))}
-        onDelete={(id) => run(() => deleteCategory(courseId, id))} />
-      <ManualAssessmentsPanel assessments={data.manualAssessments} categories={data.categories} busy={busy}
-        onCreate={(m) => run(() => createManualAssessment(courseId, m))}
-        onDelete={(id) => run(() => deleteManualAssessment(courseId, id))} />
-
-      <div className="table-container">
-        <table className="admin-table gradebook-table">
-          <thead>
-            <tr>
-              <th>Student</th>
-              {columns.map((c) => <th key={`${c.sourceType}-${c.sourceId}`} title={c.sourceType}>{c.title}</th>)}
-              <th>Final %</th>
-              <th>Grade</th>
-              <th>Status</th>
-              <th>Adjust</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.students.map((student) => (
-              <tr key={student.studentUserId}>
-                <td><strong>{student.firstName} {student.lastName}</strong><br /><span className="text-muted">{student.email}</span></td>
-                {columns.map((c) => (
-                  <td key={`${c.sourceType}-${c.sourceId}`}>
-                    <AssessmentCell
-                      column={c}
-                      student={student}
-                      manual={c.sourceType === 'Manual' ? manualById.get(c.sourceId) : undefined}
-                      busy={busy}
-                      onScore={(marks, exempt) => c.sourceType === 'Manual' && run(() => upsertScore(courseId, c.sourceId, student.studentUserId, { obtainedMarks: marks, isExempt: exempt }))}
-                    />
-                  </td>
-                ))}
-                <td><strong>{student.finalPercentage}%</strong>{student.isManuallyAdjusted && <span className="text-muted"> (adj)</span>}</td>
-                <td>{student.letterGrade ?? '—'}</td>
-                <td><span className={`status-badge ${student.passed ? 'status-completed' : 'status-expired'}`}>{student.completionStatus}</span></td>
-                <td><StudentGradeActions busy={busy} onAdjust={(pct, reason) => run(() => adjustGrade(courseId, student.studentUserId, { adjustmentPercent: pct, reason }))} onHistory={() => getGradeHistory(courseId, student.studentUserId)} /></td>
-              </tr>
-            ))}
-            {data.students.length === 0 && (
-              <tr><td colSpan={columns.length + 5} className="text-muted">No students enrolled.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
-}
 
 function AssessmentCell({ column, student, manual, busy, onScore }: {
   column: { sourceType: string; sourceId: string };
@@ -185,7 +77,22 @@ function AssessmentCell({ column, student, manual, busy, onScore }: {
   }
 
   if (assessment.isMissing) return <span className="status-badge status-expired">Missing</span>;
-  return <span>{assessment.percentage ?? '—'}{assessment.isLate ? ' (L)' : ''}{assessment.isRetake ? ' (R)' : ''}</span>;
+
+  // Submitted but not yet graded (pending)
+  if (assessment.percentage === null || assessment.percentage === undefined) {
+    return <span className="status-badge status-pending">Pending</span>;
+  }
+
+  const badges: React.ReactNode[] = [];
+  if (assessment.isLate) badges.push(<span className="status-badge status-late">Late</span>);
+  if (assessment.isRetake) badges.push(<span className="status-badge status-retake">Retake</span>);
+
+  return (
+    <span>
+      <strong>{assessment.percentage}%</strong>
+      {badges.length > 0 && <span className="badge-group">{badges}</span>}
+    </span>
+  );
 }
 
 function StudentGradeActions({ busy, onAdjust, onHistory }: {
@@ -230,13 +137,39 @@ function StudentGradeActions({ busy, onAdjust, onHistory }: {
   );
 }
 
-function ConfigPanel({ config, busy, onSave }: {
+function ConfigPanel({ config, busy, onSave, onPreviewConfig }: {
   config: GradebookResponse['config'];
   busy: boolean;
   onSave: (cfg: Omit<GradebookResponse['config'], 'id' | 'courseId'>) => void;
+  onPreviewConfig: (request: PreviewConfigRequest) => Promise<PreviewConfigResponse>;
 }) {
   const [form, setForm] = useState(config);
   useEffect(() => setForm(config), [config]);
+  const [previewResult, setPreviewResult] = useState<PreviewConfigResponse | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+
+  const handlePreview = async () => {
+    setPreviewLoading(true);
+    setPreviewResult(null);
+    try {
+      const request: PreviewConfigRequest = {
+        passingScorePercent: form.passingScorePercent,
+        gradeScale: form.gradeScale,
+        latePenaltyPercent: form.latePenaltyPercent,
+        missingCountsAsZero: form.missingCountsAsZero,
+        allowExemptions: form.allowExemptions,
+        allowRetakes: form.allowRetakes,
+        retakeUsesBest: form.retakeUsesBest,
+      };
+      const result = await onPreviewConfig(request);
+      setPreviewResult(result);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Preview failed');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   return (
     <div className="gradebook-panel">
       <h3>Grading Configuration</h3>
@@ -251,7 +184,51 @@ function ConfigPanel({ config, busy, onSave }: {
         <label className="checkbox-label"><input type="checkbox" checked={form.allowRetakes} onChange={(e) => setForm({ ...form, allowRetakes: e.target.checked })} /> Allow retakes</label>
         <label className="checkbox-label"><input type="checkbox" checked={form.retakeUsesBest} onChange={(e) => setForm({ ...form, retakeUsesBest: e.target.checked })} /> Retake uses best score</label>
       </div>
-      <button className="button button-primary button-sm" disabled={busy} onClick={() => onSave(form)}>Save configuration</button>
+      <div className="gradebook-actions">
+        <button className="button button-primary button-sm" disabled={busy} onClick={() => onSave(form)}>Save configuration</button>
+        <button className="button button-outline button-sm" disabled={previewLoading || busy} onClick={handlePreview}>
+          {previewLoading ? 'Previewing…' : 'Preview Changes'}
+        </button>
+      </div>
+      {previewResult && (
+        <div className="gradebook-preview-panel">
+          <h4>Configuration Change Preview</h4>
+          <div className="preview-summary">
+            <div><span>Total students</span><strong>{previewResult.totalStudents}</strong></div>
+            <div><span>Impacted students</span><strong>{previewResult.impactedCount}</strong></div>
+          </div>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Old %</th>
+                <th>New %</th>
+                <th>Diff</th>
+                <th>Old Grade</th>
+                <th>New Grade</th>
+                <th>Old Pass</th>
+                <th>New Pass</th>
+              </tr>
+            </thead>
+            <tbody>
+              {previewResult.impactedStudents.slice(0, 50).map((s) => (
+                <tr key={s.studentUserId}>
+                  <td>{s.firstName} {s.lastName} ({s.email})</td>
+                  <td>{s.oldFinalPercentage}%</td>
+                  <td>{s.newFinalPercentage}%</td>
+                  <td>{s.difference >= 0 ? '+' : ''}{s.difference}%</td>
+                  <td>{s.oldLetterGrade ?? '—'}</td>
+                  <td>{s.newLetterGrade ?? '—'}</td>
+                  <td>{s.oldPassed ? 'Yes' : 'No'}</td>
+                  <td>{s.newPassed ? 'Yes' : 'No'}</td>
+                </tr>
+              ))}
+              {previewResult.impactedStudents.length > 50 && <tr><td colSpan={8} className="text-muted">Showing first 50 of {previewResult.impactedStudents.length} students</td></tr>}
+            </tbody>
+          </table>
+          <button className="button button-outline" onClick={() => setPreviewResult(null)}>Close Preview</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -337,5 +314,487 @@ function ManualAssessmentsPanel({ assessments, categories, busy, onCreate, onDel
         </div>
       )}
     </div>
+  );
+}
+
+function GradeReleasePanel({ students, releaseStatus, busy, onRelease, onMarkPending, onUnrelease }: {
+  students: StudentRow[];
+  releaseStatus: Record<string, GradeReleaseStatus>;
+  busy: boolean;
+  onRelease: (studentIds?: string[]) => Promise<void>;
+  onMarkPending: (studentIds?: string[]) => Promise<void>;
+  onUnrelease: (studentIds?: string[]) => Promise<void>;
+}) {
+  const draftCount = students.filter(s => releaseStatus[s.studentUserId] === 'Draft' || !releaseStatus[s.studentUserId]).length;
+  const pendingCount = students.filter(s => releaseStatus[s.studentUserId] === 'PendingRelease').length;
+  const releasedCount = students.filter(s => releaseStatus[s.studentUserId] === 'Released').length;
+
+  return (
+    <div className="gradebook-panel gradebook-release-panel">
+      <h3>Grade Release</h3>
+      <div className="release-summary">
+        <span className="release-draft">Draft: {draftCount}</span>
+        <span className="release-pending">Pending: {pendingCount}</span>
+        <span className="release-released">Released: {releasedCount}</span>
+      </div>
+      <div className="release-actions">
+        <button className="button button-primary" disabled={busy || draftCount === 0} onClick={() => onRelease()}>Release All Draft</button>
+        <button className="button button-outline" disabled={busy || draftCount === 0} onClick={() => onMarkPending()}>Mark All Draft as Pending</button>
+        <button className="button button-outline" disabled={busy || releasedCount === 0} onClick={() => onUnrelease()}>Unrelease All</button>
+      </div>
+    </div>
+  );
+}
+
+function ModerationPanel({ queue, loading, statusFilter, onFilterChange, onSubmit, onApprove, onReject, onRequestChanges, busyId }: {
+  queue: ModerationQueueItem[];
+  loading: boolean;
+  statusFilter: GradeModerationStatus | 'all';
+  onFilterChange: (status: GradeModerationStatus | 'all') => void;
+  onSubmit: () => Promise<void>;
+  onApprove: (id: string) => Promise<void>;
+  onReject: (id: string) => Promise<void>;
+  onRequestChanges: (id: string) => Promise<void>;
+  busyId: string | null;
+}) {
+  const statusOptions: { value: GradeModerationStatus | 'all'; label: string }[] = [
+    { value: 'all', label: 'All' },
+    { value: 'Pending', label: 'Pending' },
+    { value: 'Approved', label: 'Approved' },
+    { value: 'Rejected', label: 'Rejected' },
+    { value: 'RequiresChanges', label: 'Requires Changes' },
+  ];
+
+  if (loading) return <div className="admin-loading" role="status">Loading moderation queue…</div>;
+
+  return (
+    <div className="gradebook-panel gradebook-moderation-panel">
+      <h3>Grade Moderation Queue</h3>
+      <div className="moderation-filter">
+        <label className="filter-control">
+          <span>Filter</span>
+          <select value={statusFilter} onChange={(e) => onFilterChange(e.target.value as GradeModerationStatus | 'all')}>
+            {statusOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+          </select>
+        </label>
+        <button className="button button-primary" onClick={onSubmit} disabled={loading}>Submit Draft Grades for Moderation</button>
+      </div>
+      {queue.length === 0 ? (
+        <p className="text-muted">No moderation items found.</p>
+      ) : (
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Proposed %</th>
+              <th>Proposed Grade</th>
+              <th>Proposed Status</th>
+              <th>Proposed Pass</th>
+              <th>Current Status</th>
+              <th>Moderator Notes</th>
+              <th>Created</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {queue.map((item) => (
+              <tr key={item.id}>
+                <td>{item.studentUserId.slice(0, 8)}…</td>
+                <td>{item.proposedPercentage}%</td>
+                <td>{item.proposedLetterGrade ?? '—'}</td>
+                <td>{item.proposedCompletionStatus}</td>
+                <td>{item.proposedPassed ? 'Yes' : 'No'}</td>
+                <td><span className={`status-badge status-${item.status.toLowerCase()}`}>{item.status}</span></td>
+                <td>{item.moderatorNotes ?? '—'}</td>
+                <td>{new Date(item.createdAtUtc).toLocaleString()}</td>
+                <td>
+                  <div className="grade-actions">
+                    {item.status === 'Pending' && (
+                      <>
+                        <button className="action-btn" disabled={busyId === item.id} onClick={() => onApprove(item.id)}>Approve</button>
+                        <button className="action-btn" disabled={busyId === item.id} onClick={() => onReject(item.id)}>Reject</button>
+                        <button className="action-btn" disabled={busyId === item.id} onClick={() => onRequestChanges(item.id)}>Request Changes</button>
+                      </>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+export function InstructorGradebookPage() {
+  const { courseId } = useParams<{ courseId: string }>();
+  useSeo({
+    title: 'Gradebook — Alpha Medical Academy',
+    description: 'Manage course grading configuration, categories, and student results.',
+    canonicalPath: `/instructor/courses/${courseId}/gradebook`,
+  });
+
+  const [data, setData] = useState<GradebookResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [releaseStatus, setReleaseStatus] = useState<Record<string, GradeReleaseStatus>>({});
+  const [releaseLoading, setReleaseLoading] = useState(false);
+  const [previewResult, setPreviewResult] = useState<PreviewWeightsResponse | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [importExportLoading, setImportExportLoading] = useState(false);
+  const [moderationQueue, setModerationQueue] = useState<ModerationQueueItem[]>([]);
+  const [moderationLoading, setModerationLoading] = useState(false);
+  const [moderationStatusFilter, setModerationStatusFilter] = useState<GradeModerationStatus | 'all'>('all');
+  const [moderationBusy, setModerationBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!courseId) return;
+    setLoading(true);
+    setError(null);
+    try {
+      setData(await getGradebook(courseId));
+      const status = await getReleaseStatus(courseId);
+      setReleaseStatus(Object.fromEntries(status.map(s => [s.studentUserId, s.releaseStatus])));
+      // Load moderation queue
+      const queue = await getModerationQueue(courseId, moderationStatusFilter === 'all' ? undefined : moderationStatusFilter);
+      setModerationQueue(queue);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load gradebook');
+    } finally {
+      setLoading(false);
+    }
+  }, [courseId, moderationStatusFilter]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (!courseId) return null;
+  if (loading) return <div className="admin-loading" role="status">Loading gradebook…</div>;
+  if (error) return <div className="admin-error" role="alert">{error}</div>;
+  if (!data) return null;
+
+  if (!data.canManage) {
+    return <section className="admin-page"><div className="access-denied"><h1>Access Denied</h1><p>You do not manage this course.</p></div></section>;
+  }
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Action failed');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Derive assessment columns from the first student's assessment list (identical across students).
+  const columns = data.students[0]?.assessments ?? [];
+  const manualById = new Map(data.manualAssessments.map((m) => [m.id, m]));
+
+  const handleRelease = async (studentIds?: string[]) => {
+    setReleaseLoading(true);
+    setError(null);
+    try {
+      await releaseGrades(courseId, studentIds);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Release failed');
+    } finally {
+      setReleaseLoading(false);
+    }
+  };
+
+  const handleMarkPending = async (studentIds?: string[]) => {
+    setReleaseLoading(true);
+    setError(null);
+    try {
+      await markPending(courseId, studentIds);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Mark pending failed');
+    } finally {
+      setReleaseLoading(false);
+    }
+  };
+
+  const handleUnrelease = async (studentIds?: string[]) => {
+    setReleaseLoading(true);
+    setError(null);
+    try {
+      await unreleaseGrades(courseId, studentIds);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unrelease failed');
+    } finally {
+      setReleaseLoading(false);
+    }
+  };
+
+  const handlePreviewWeights = async () => {
+    if (!data.config) return;
+    setPreviewLoading(true);
+    setPreviewResult(null);
+    setError(null);
+    try {
+      const weights: Record<string, number> = {};
+      data.categories.forEach(c => { weights[c.id] = c.weight; });
+      const result = await previewWeights(courseId, weights);
+      setPreviewResult(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Preview failed');
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
+  const handleDownloadTemplate = async () => {
+    setImportExportLoading(true);
+    setError(null);
+    try {
+      const blob = await getImportTemplate(courseId);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `gradebook-import-template-${courseId}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Download template failed');
+    } finally {
+      setImportExportLoading(false);
+    }
+  };
+
+  const handleImportScores = async (file: File) => {
+    setImportExportLoading(true);
+    setError(null);
+    try {
+      const result = await importScores(courseId, file);
+      alert(`Import complete: ${result.imported} imported, ${result.skipped} skipped${result.errors.length ? '\nErrors:\n' + result.errors.join('\n') : ''}`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Import failed');
+    } finally {
+      setImportExportLoading(false);
+    }
+  };
+
+  const handleSubmitForModeration = async () => {
+    setModerationLoading(true);
+    setError(null);
+    try {
+      const result = await submitForModeration(courseId, {});
+      alert(`Submitted ${result.submitted} of ${result.total} students for moderation`);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Submit for moderation failed');
+    } finally {
+      setModerationLoading(false);
+    }
+  };
+
+  const handleApproveModeration = async (moderationId: string) => {
+    const notes = window.prompt('Enter moderator notes (optional):');
+    setModerationBusy(moderationId);
+    setError(null);
+    try {
+      await approveModeration(courseId, moderationId, { notes: notes ?? null });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Approve failed');
+    } finally {
+      setModerationBusy(null);
+    }
+  };
+
+  const handleRejectModeration = async (moderationId: string) => {
+    const notes = window.prompt('Enter moderator notes (required for rejection):');
+    if (notes === null) return;
+    setModerationBusy(moderationId);
+    setError(null);
+    try {
+      await rejectModeration(courseId, moderationId, { notes });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Reject failed');
+    } finally {
+      setModerationBusy(null);
+    }
+  };
+
+  const handleRequestChangesModeration = async (moderationId: string) => {
+    const notes = window.prompt('Enter moderator notes (required for changes request):');
+    if (notes === null) return;
+    setModerationBusy(moderationId);
+    setError(null);
+    try {
+      await requestChangesModeration(courseId, moderationId, { notes });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Request changes failed');
+    } finally {
+      setModerationBusy(null);
+    }
+  };
+
+  const handleModerationFilterChange = (status: GradeModerationStatus | 'all') => {
+    setModerationStatusFilter(status);
+  };
+
+  return (
+    <section className="admin-page gradebook-page">
+      <header className="page-header">
+        <h1>Gradebook</h1>
+        <p>Configure grading rules, manage categories and manual assessments, and review student performance.</p>
+        <div className="gradebook-actions">
+          <button className="button button-outline" disabled={busy} onClick={() => run(() => recalculate(courseId))}>Recalculate</button>
+          <a className="button button-primary" href={reportUrl(courseId)} target="_blank" rel="noreferrer">Export CSV</a>
+          <button className="button button-outline" disabled={importExportLoading} onClick={handleDownloadTemplate}>Import Template</button>
+          <label className="button button-outline file-input-label">
+            Import Scores
+            <input type="file" accept=".csv" onChange={(e) => !importExportLoading && e.target.files?.[0] && handleImportScores(e.target.files[0])} disabled={importExportLoading} style={{ display: 'none' }} ref={(el) => { if (el) el.addEventListener('click', (e) => e.stopPropagation()); }} />
+          </label>
+          <button className="button button-outline" disabled={previewLoading || !data.categories.length} onClick={handlePreviewWeights}>
+            {previewLoading ? 'Previewing…' : 'Preview Weights'}
+          </button>
+        </div>
+      </header>
+
+      {error && <div className="admin-error" role="alert">{error}</div>}
+
+      {previewResult && (
+        <div className="gradebook-preview-panel">
+          <h3>Weight Change Preview</h3>
+          <div className="preview-summary">
+            <div><span>Impacted students</span><strong>{previewResult.impactedStudents}</strong></div>
+            <div><span>Weight total</span><strong>{previewResult.weightTotal}%</strong></div>
+            <div><span>Normalized</span><strong>{previewResult.isNormalized ? 'Yes' : 'No'}</strong></div>
+          </div>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Old %</th>
+                <th>New %</th>
+                <th>Old Grade</th>
+                <th>New Grade</th>
+                <th>Old Pass</th>
+                <th>New Pass</th>
+              </tr>
+            </thead>
+            <tbody>
+              {previewResult.students.slice(0, 50).map((s) => (
+                <tr key={s.studentUserId}>
+                  <td>{s.studentUserId.slice(0, 8)}…</td>
+                  <td>{s.oldFinalPercentage}%</td>
+                  <td>{s.newFinalPercentage}%</td>
+                  <td>{s.oldLetterGrade ?? '—'}</td>
+                  <td>{s.newLetterGrade ?? '—'}</td>
+                  <td>{s.oldPassed ? 'Yes' : 'No'}</td>
+                  <td>{s.newPassed ? 'Yes' : 'No'}</td>
+                </tr>
+              ))}
+              {previewResult.students.length > 50 && <tr><td colSpan={7} className="text-muted">Showing first 50 of {previewResult.students.length} students</td></tr>}
+            </tbody>
+          </table>
+          <button className="button button-outline" onClick={() => setPreviewResult(null)}>Close</button>
+        </div>
+      )}
+
+      <div className="gradebook-summary">
+        <div><span>Course Average</span><strong>{data.courseAverage}%</strong></div>
+        <div><span>Students</span><strong>{data.students.length}</strong></div>
+        <div><span>Missing Items</span><strong>{data.missingCount}</strong></div>
+        <div><span>Pending Grading</span><strong>{data.pendingCount}</strong></div>
+        {data.weightNormalization && data.weightNormalization.applied && (
+          <div className="normalization-notice">
+            <span>⚠</span> Weights normalized: active categories sum to {data.weightNormalization.activeWeightSum}% ({data.weightNormalization.inactiveCount} inactive). Normalized weights applied.
+          </div>
+        )}
+      </div>
+
+      <ConfigPanel config={data.config} busy={busy} onSave={(cfg) => run(() => updateConfig(courseId, cfg))} onPreviewConfig={(req) => previewConfig(courseId, req)} />
+      <CategoriesPanel categories={data.categories} busy={busy}
+        onCreate={(c) => run(() => createCategory(courseId, c))}
+        onDelete={(id) => run(() => deleteCategory(courseId, id))} />
+      <ManualAssessmentsPanel assessments={data.manualAssessments} categories={data.categories} busy={busy}
+        onCreate={(m) => run(() => createManualAssessment(courseId, m))}
+        onDelete={(id) => run(() => deleteManualAssessment(courseId, id))} />
+
+      <GradeReleasePanel
+        students={data.students}
+        releaseStatus={releaseStatus}
+        busy={releaseLoading}
+        onRelease={handleRelease}
+        onMarkPending={handleMarkPending}
+        onUnrelease={handleUnrelease}
+      />
+
+      <ModerationPanel
+        queue={moderationQueue}
+        loading={moderationLoading}
+        statusFilter={moderationStatusFilter}
+        onFilterChange={handleModerationFilterChange}
+        onSubmit={handleSubmitForModeration}
+        onApprove={handleApproveModeration}
+        onReject={handleRejectModeration}
+        onRequestChanges={handleRequestChangesModeration}
+        busyId={moderationBusy}
+      />
+
+      <div className="table-container">
+        <table className="admin-table gradebook-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              {columns.map((c) => <th key={`${c.sourceType}-${c.sourceId}`} title={c.sourceType}>{c.title}</th>)}
+              <th>Final %</th>
+              <th>Grade</th>
+              <th>Status</th>
+              <th>Release</th>
+              <th>Adjust</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.students.map((student) => (
+              <tr key={student.studentUserId}>
+                <td><strong>{student.firstName} {student.lastName}</strong><br /><span className="text-muted">{student.email}</span></td>
+                {columns.map((c) => (
+                  <td key={`${c.sourceType}-${c.sourceId}`}>
+                    <AssessmentCell
+                      column={c}
+                      student={student}
+                      manual={c.sourceType === 'Manual' ? manualById.get(c.sourceId) : undefined}
+                      busy={busy}
+                      onScore={(marks, exempt) => c.sourceType === 'Manual' && run(() => upsertScore(courseId, c.sourceId, student.studentUserId, { obtainedMarks: marks, isExempt: exempt }))}
+                    />
+                  </td>
+                ))}
+                <td><strong>{student.finalPercentage}%</strong>{student.isManuallyAdjusted && <span className="text-muted"> (adj)</span>}</td>
+                <td>{student.letterGrade ?? '—'}</td>
+                <td><span className={`status-badge ${student.passed ? 'status-completed' : 'status-expired'}`}>{student.completionStatus}</span></td>
+                <td>
+                  <span className={`release-badge release-${releaseStatus[student.studentUserId]?.toLowerCase() ?? 'draft'}`}>
+                    {releaseStatus[student.studentUserId] ?? 'Draft'}
+                  </span>
+                </td>
+                <td><StudentGradeActions busy={busy} onAdjust={(pct, reason) => run(() => adjustGrade(courseId, student.studentUserId, { adjustmentPercent: pct, reason }))} onHistory={() => getGradeHistory(courseId, student.studentUserId)} /></td>
+              </tr>
+            ))}
+            {data.students.length === 0 && (
+              <tr><td colSpan={columns.length + 6} className="text-muted">No students enrolled.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

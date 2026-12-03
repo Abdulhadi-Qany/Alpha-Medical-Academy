@@ -92,6 +92,8 @@ public sealed class EmailTemplate
 
     public string Key { get; set; } = string.Empty;
 
+    public string Culture { get; set; } = "en";
+
     public string Subject { get; set; } = string.Empty;
 
     public string BodyHtml { get; set; } = string.Empty;
@@ -99,4 +101,90 @@ public sealed class EmailTemplate
     public bool IsActive { get; set; } = true;
 
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public ICollection<EmailTemplateVersion> Versions { get; set; } = new List<EmailTemplateVersion>();
+}
+
+public sealed class EmailTemplateVersion
+{
+    public Guid Id { get; set; }
+
+    public Guid EmailTemplateId { get; set; }
+
+    public int Version { get; set; }
+
+    public string Culture { get; set; } = "en";
+
+    public string Subject { get; set; } = string.Empty;
+
+    public string BodyHtml { get; set; } = string.Empty;
+
+    public string? ChangedByUserId { get; set; }
+
+    public string? ChangeReason { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public EmailTemplate EmailTemplate { get; set; } = null!;
+}
+
+public sealed class NotificationUnsubscribe
+{
+    public Guid Id { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public NotificationCategory Category { get; set; }
+
+    public NotificationChannel Channel { get; set; }
+
+    public string? Reason { get; set; }
+
+    public DateTimeOffset UnsubscribedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public ApplicationUser User { get; set; } = null!;
+}
+
+public sealed class NotificationDigest
+{
+    public Guid Id { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public string Category { get; set; } = string.Empty;
+
+    public string Title { get; set; } = string.Empty;
+
+    public string Summary { get; set; } = string.Empty;
+
+    public int NotificationCount { get; set; }
+
+    public DateTimeOffset ScheduledForUtc { get; set; }
+
+    public DateTimeOffset? SentAtUtc { get; set; }
+
+    public bool IsSent { get; set; }
+
+    public ApplicationUser User { get; set; } = null!;
+}
+
+public sealed class NotificationConsent
+{
+    public Guid Id { get; set; }
+
+    public Guid UserId { get; set; }
+
+    public NotificationCategory Category { get; set; }
+
+    public NotificationChannel Channel { get; set; }
+
+    public bool IsGranted { get; set; }
+
+    public string? ConsentSource { get; set; }
+
+    public DateTimeOffset GrantedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset? RevokedAtUtc { get; set; }
+
+    public ApplicationUser User { get; set; } = null!;
 }

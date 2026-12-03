@@ -38,6 +38,7 @@ export interface DashboardHeader {
   profileImageUrl: string | null;
   today: string;
   unreadNotificationCount: number;
+  profileCompletionPercent: number;
 }
 
 export interface DashboardStatistics {
@@ -145,6 +146,29 @@ export interface AcademicWidgets {
   announcements: Announcement[];
 }
 
+export interface LiveClassSummary {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  title: string;
+  description: string | null;
+  scheduledAtUtc: string;
+  durationMinutes: number;
+  status: LiveClassStatus;
+  meetingUrl: string | null;
+  recordingUrl: string | null;
+  instructorName: string;
+  accessPolicy: LiveClassAccessPolicy;
+  joinInstructions: string | null;
+}
+
+export type LiveClassStatus = 'Scheduled' | 'Live' | 'Completed' | 'Cancelled' | 'Recording';
+export type LiveClassAccessPolicy = 'Enrolled' | 'Public' | 'InviteOnly';
+
+export interface LiveClassWidgets {
+  upcoming: LiveClassSummary[];
+}
+
 export interface DashboardPreferences {
   widgets: string[];
 }
@@ -155,6 +179,7 @@ export interface Dashboard {
   learning: LearningOverview;
   courses: CourseWidgets;
   academic: AcademicWidgets;
+  liveClasses: LiveClassWidgets;
   preferences: DashboardPreferences;
 }
 

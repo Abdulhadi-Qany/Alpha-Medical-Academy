@@ -15,6 +15,10 @@ public static class PermissionCatalog
     public const string CertificatesExport = "certificates.export";
     public const string ReportsRead = "reports.read";
     public const string NotificationsManage = "notifications.manage";
+    public const string ContentManage = "content-pages.manage";
+    public const string GradingView = "grading.view";
+    public const string GradingManage = "grading.manage";
+    public const string GradingModerate = "grading.moderate";
 
     private static readonly string[] Actions = ["view", "create", "edit", "delete", "approve", "reject", "publish", "archive", "export", "manage"];
     private static readonly (string Key, string Name)[] Resources =
@@ -24,19 +28,20 @@ public static class PermissionCatalog
         ("courses", "Courses"), ("departments", "Departments"), ("categories", "Categories"),
         ("lessons", "Lessons"), ("enrollments", "Enrollments"), ("assessments", "Assessments"),
         ("examinations", "Examinations"), ("assignments", "Assignments"), ("certificates", "Certificates"),
-        ("payments", "Payments"), ("subscriptions", "Subscriptions"), ("reports", "Reports"),
+        ("grading", "Grading"), ("payments", "Payments"), ("subscriptions", "Subscriptions"), ("reports", "Reports"),
         ("coupons", "Coupons"), ("campaigns", "Campaigns"), ("scholarships", "Scholarships"),
         ("institutions", "Institutions"), ("finance", "Finance"),
         ("forums", "Community forums"), ("moderation", "Content moderation"),
         ("messaging", "Internal messaging"),
         ("website-content", "Website content"), ("notifications", "Notifications"),
-        ("system-settings", "System settings"), ("audit-logs", "Audit logs")
+        ("content-pages", "Content Pages"), ("system-settings", "System settings"), ("audit-logs", "Audit logs")
     ];
 
     private static readonly string[] LegacyPermissions =
     [
         UsersRead, UsersManage, CoursesRead, CoursesManage, CoursesReview,
-        EnrollmentsManage, AssessmentsManage, ReportsRead
+        EnrollmentsManage, AssessmentsManage, ReportsRead,
+        "grading.view", "grading.manage", "grading.moderate"
     ];
 
     public static IReadOnlyList<PermissionGroup> Groups { get; } = Resources

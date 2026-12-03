@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services.Caching;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -13,7 +14,8 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [Authorize(Roles = "SuperAdministrator,Administrator,Reviewer")]
 public sealed class CourseManagementController(
     ApplicationDbContext dbContext,
-    UserManager<ApplicationUser> userManager) : ControllerBase
+    UserManager<ApplicationUser> userManager,
+    ICacheInvalidationService cacheInvalidation) : ControllerBase
 {
     private const int DefaultPageSize = 20;
     private const int MaxPageSize = 100;
@@ -96,7 +98,9 @@ public sealed class CourseManagementController(
                 c.CreatedAtUtc, c.UpdatedAtUtc, c.PublishedAtUtc,
                 c.Instructors.Select(ci => new InstructorSummary(ci.InstructorUserId, $"{ci.Instructor.FirstName} {ci.Instructor.LastName}", ci.Role.ToString(), ci.IsCourseOwner)).ToList(),
                 c.Sections.Count, c.Sections.SelectMany(s => s.Lessons).Count(),
-                c.LearningObjectives.Count, c.Prerequisites.Count, c.Reviews.Count))
+                c.LearningObjectives.Count, c.Prerequisites.Count, c.Reviews.Count,
+                c.Visibility.ToString(), c.EnrollmentStartUtc, c.EnrollmentEndUtc,
+                CalculateContentReadiness(c)))
             .ToListAsync(cancellationToken);
 
         Response.Headers.CacheControl = "no-store";
@@ -154,7 +158,9 @@ public sealed class CourseManagementController(
             Slug = request.Slug.Trim().ToLowerInvariant(),
             ShortDescription = request.ShortDescription.Trim(),
             FullDescription = request.FullDescription.Trim(),
+            TargetAudience = string.IsNullOrWhiteSpace(request.TargetAudience) ? null : request.TargetAudience.Trim(),
             ThumbnailUrl = request.ThumbnailUrl,
+            BannerUrl = request.BannerUrl,
             PromotionalVideoUrl = request.PromotionalVideoUrl,
             DepartmentId = request.DepartmentId,
             CategoryId = request.CategoryId,
@@ -170,6 +176,11 @@ public sealed class CourseManagementController(
             DiscountPrice = request.DiscountPrice,
             CertificateAvailable = request.CertificateAvailable,
             Status = CourseStatus.Draft,
+            Visibility = request.Visibility,
+            EnrollmentStartUtc = request.EnrollmentStartUtc,
+            EnrollmentEndUtc = request.EnrollmentEndUtc,
+            CourseStartUtc = request.CourseStartUtc,
+            CourseEndUtc = request.CourseEndUtc,
             CreatedAtUtc = DateTimeOffset.UtcNow,
             UpdatedAtUtc = DateTimeOffset.UtcNow
         };
@@ -277,7 +288,9 @@ public sealed class CourseManagementController(
         }
         if (request.ShortDescription != null) course.ShortDescription = request.ShortDescription.Trim();
         if (request.FullDescription != null) course.FullDescription = request.FullDescription.Trim();
+        if (request.TargetAudience != null) course.TargetAudience = string.IsNullOrWhiteSpace(request.TargetAudience) ? null : request.TargetAudience.Trim();
         if (request.ThumbnailUrl != null) course.ThumbnailUrl = request.ThumbnailUrl;
+        if (request.BannerUrl != null) course.BannerUrl = request.BannerUrl;
         if (request.PromotionalVideoUrl != null) course.PromotionalVideoUrl = request.PromotionalVideoUrl;
         if (request.DepartmentId.HasValue) course.DepartmentId = request.DepartmentId.Value;
         if (request.CategoryId.HasValue) course.CategoryId = request.CategoryId.Value;
@@ -291,6 +304,11 @@ public sealed class CourseManagementController(
         if (request.Price.HasValue) course.Price = request.Price.Value;
         if (request.DiscountPrice.HasValue) course.DiscountPrice = request.DiscountPrice.Value;
         if (request.CertificateAvailable.HasValue) course.CertificateAvailable = request.CertificateAvailable.Value;
+        if (request.Visibility.HasValue) course.Visibility = request.Visibility.Value;
+        if (request.EnrollmentStartUtc.HasValue) course.EnrollmentStartUtc = request.EnrollmentStartUtc.Value;
+        if (request.EnrollmentEndUtc.HasValue) course.EnrollmentEndUtc = request.EnrollmentEndUtc.Value;
+        if (request.CourseStartUtc.HasValue) course.CourseStartUtc = request.CourseStartUtc.Value;
+        if (request.CourseEndUtc.HasValue) course.CourseEndUtc = request.CourseEndUtc.Value;
 
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
@@ -360,6 +378,11 @@ public sealed class CourseManagementController(
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/departments", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/categories", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/subcategories", cancellationToken);
         return Ok(new CourseUpdatedResponse(id, course.UpdatedAtUtc));
     }
 
@@ -501,6 +524,11 @@ public sealed class CourseManagementController(
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/departments", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/categories", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/subcategories", cancellationToken);
         return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
     }
 
@@ -532,7 +560,181 @@ public sealed class CourseManagementController(
         });
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/departments", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/categories", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/subcategories", cancellationToken);
         return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
+    }
+
+    [HttpPost("{id:guid}/unpublish")]
+    [Authorize(Roles = "SuperAdministrator,Administrator")]
+    public async Task<IActionResult> UnpublishCourse(Guid id, UnpublishCourseRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var course = await dbContext.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
+
+        if (course.Status != CourseStatus.Published)
+            return Conflict(new ProblemDetails { Status = 409, Title = "Only published courses can be unpublished" });
+
+        var oldStatus = course.Status;
+        course.Status = CourseStatus.Unpublished;
+        course.UnpublishedAtUtc = DateTimeOffset.UtcNow;
+        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        dbContext.CourseStatusHistory.Add(new CourseStatusHistory
+        {
+            Id = Guid.NewGuid(),
+            CourseId = course.Id,
+            FromStatus = oldStatus,
+            ToStatus = CourseStatus.Unpublished,
+            Reason = request.Reason,
+            ChangedByUserId = userId,
+            ChangedAtUtc = DateTimeOffset.UtcNow
+        });
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/departments", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/categories", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/subcategories", cancellationToken);
+        return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
+    }
+
+    [HttpPost("{id:guid}/retire")]
+    [Authorize(Roles = "SuperAdministrator,Administrator")]
+    public async Task<IActionResult> RetireCourse(Guid id, RetireCourseRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var course = await dbContext.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
+
+        if (course.Status == CourseStatus.Archived)
+            return Conflict(new ProblemDetails { Status = 409, Title = "Course is already archived" });
+
+        var oldStatus = course.Status;
+        course.Status = CourseStatus.Archived;
+        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        dbContext.CourseStatusHistory.Add(new CourseStatusHistory
+        {
+            Id = Guid.NewGuid(),
+            CourseId = course.Id,
+            FromStatus = oldStatus,
+            ToStatus = CourseStatus.Archived,
+            Reason = request.Reason ?? "Course retired",
+            ChangedByUserId = userId,
+            ChangedAtUtc = DateTimeOffset.UtcNow
+        });
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
+    }
+
+    [HttpPost("bulk-action")]
+    [Authorize(Roles = "SuperAdministrator,Administrator")]
+    public async Task<IActionResult> BulkAction(BulkActionRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        if (request.CourseIds is null || request.CourseIds.Count == 0)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "No courses selected" });
+
+        var courses = await dbContext.Courses
+            .Where(c => request.CourseIds.Contains(c.Id))
+            .ToListAsync(cancellationToken);
+
+        if (courses.Count != request.CourseIds.Count)
+            return NotFound(new ProblemDetails { Status = 404, Title = "One or more courses not found" });
+
+        var results = new List<BulkActionResult>();
+
+        foreach (var course in courses)
+        {
+            try
+            {
+                var oldStatus = course.Status;
+                bool success = true;
+                string? error = null;
+
+                switch (request.Action.ToLowerInvariant())
+                {
+                    case "archive":
+                        if (course.Status == CourseStatus.Archived)
+                        {
+                            success = false;
+                            error = "Already archived";
+                        }
+                        else
+                        {
+                            course.Status = CourseStatus.Archived;
+                        }
+                        break;
+                    case "unpublish":
+                        if (course.Status != CourseStatus.Published)
+                        {
+                            success = false;
+                            error = "Only published courses can be unpublished";
+                        }
+                        else
+                        {
+                            course.Status = CourseStatus.Unpublished;
+                            course.UnpublishedAtUtc = DateTimeOffset.UtcNow;
+                        }
+                        break;
+                    case "retire":
+                        if (course.Status == CourseStatus.Archived)
+                        {
+                            success = false;
+                            error = "Already archived";
+                        }
+                        else
+                        {
+                            course.Status = CourseStatus.Archived;
+                        }
+                        break;
+                    case "feature":
+                        course.IsFeatured = true;
+                        break;
+                    case "unfeature":
+                        course.IsFeatured = false;
+                        break;
+                    default:
+                        success = false;
+                        error = $"Unknown action: {request.Action}";
+                        break;
+                }
+
+                if (success)
+                {
+                    course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+                    dbContext.CourseStatusHistory.Add(new CourseStatusHistory
+                    {
+                        Id = Guid.NewGuid(),
+                        CourseId = course.Id,
+                        FromStatus = oldStatus,
+                        ToStatus = course.Status,
+                        Reason = request.Reason ?? $"Bulk {request.Action}",
+                        ChangedByUserId = userId,
+                        ChangedAtUtc = DateTimeOffset.UtcNow
+                    });
+                    await dbContext.SaveChangesAsync(cancellationToken);
+                }
+
+                results.Add(new BulkActionResult(course.Id, course.Title, success, error));
+            }
+            catch (Exception ex)
+            {
+                results.Add(new BulkActionResult(course.Id, course.Title, false, ex.Message));
+            }
+        }
+
+        return Ok(new BulkActionResponse(results));
     }
 
     [HttpPost("{id:guid}/duplicate")]
@@ -714,7 +916,8 @@ public sealed class CourseManagementController(
 
     private static CourseDetailResponse ToDetailResponse(Course course) => new(
         course.Id, course.Title, course.Slug, course.ShortDescription, course.FullDescription,
-        course.ThumbnailUrl, course.PromotionalVideoUrl,
+        course.TargetAudience,
+        course.ThumbnailUrl, course.BannerUrl, course.PromotionalVideoUrl,
         course.DepartmentId, course.Department.Name, course.Department.Slug,
         course.CategoryId, course.Category.Name, course.Category.Slug,
         course.SubcategoryId, course.Subcategory?.Name, course.Subcategory?.Slug,
@@ -723,7 +926,12 @@ public sealed class CourseManagementController(
         course.InstructorUserId, course.Instructor != null ? $"{course.Instructor.FirstName} {course.Instructor.LastName}" : null,
         course.Ownership, course.Difficulty.ToString(), course.Language, course.DurationMinutes,
         course.Price, course.DiscountPrice, course.CertificateAvailable, course.Status.ToString(),
-        course.CreatedAtUtc, course.UpdatedAtUtc, course.PublishedAtUtc, course.ReviewedAtUtc, course.RejectionReason,
+        course.Visibility.ToString(),
+        course.CreatedAtUtc, course.UpdatedAtUtc, course.PublishedAtUtc,
+        course.UnpublishedAtUtc,
+        course.ReviewedAtUtc, course.RejectionReason, course.ReviewerComments,
+        course.EnrollmentStartUtc, course.EnrollmentEndUtc,
+        course.CourseStartUtc, course.CourseEndUtc,
         course.Instructors.Select(ci => new InstructorSummary(ci.InstructorUserId, $"{ci.Instructor.FirstName} {ci.Instructor.LastName}", ci.Role.ToString(), ci.IsCourseOwner)).ToList(),
         course.LearningObjectives.Select(o => new LearningObjectiveResponse(o.Id, o.Description, o.Position)).ToList(),
         course.Sections.Select(s => new SectionSummary(s.Id, s.Title, s.Description, s.Position, s.Lessons.Count)).ToList(),
@@ -737,8 +945,69 @@ public sealed class CourseManagementController(
             course.CompletionSettings.RequireAttendance,
             course.CompletionSettings.MinimumAttendancePercent,
             course.CompletionSettings.CertificateEligible,
-            course.CompletionSettings.CertificateTemplateId) : null
+            course.CompletionSettings.CertificateTemplateId) : null,
+        CalculateContentReadiness(course)
     );
+
+    private static double CalculateContentReadiness(Course course)
+    {
+        if (course.Sections.Count == 0) return 0;
+
+        var totalChecks = 0;
+        var passedChecks = 0;
+
+        // Course-level required fields
+        totalChecks += 7; // Title, Slug, ShortDescription, FullDescription, Department, Category, Duration
+        if (!string.IsNullOrWhiteSpace(course.Title)) passedChecks++;
+        if (!string.IsNullOrWhiteSpace(course.Slug)) passedChecks++;
+        if (!string.IsNullOrWhiteSpace(course.ShortDescription)) passedChecks++;
+        if (!string.IsNullOrWhiteSpace(course.FullDescription)) passedChecks++;
+        if (course.DepartmentId != Guid.Empty) passedChecks++;
+        if (course.CategoryId != Guid.Empty) passedChecks++;
+        if (course.DurationMinutes > 0) passedChecks++;
+
+        // Sections and lessons
+        if (course.Sections.Count > 0)
+        {
+            passedChecks++;
+            totalChecks++;
+        }
+        else
+        {
+            totalChecks++;
+        }
+
+        totalChecks += course.Sections.Count * 2; // Each section: title + at least one lesson
+        foreach (var section in course.Sections)
+        {
+            if (!string.IsNullOrWhiteSpace(section.Title)) passedChecks++;
+            if (section.Lessons.Count > 0) passedChecks++;
+
+            // Lesson-level checks
+            foreach (var lesson in section.Lessons)
+            {
+                totalChecks += 2; // Title + content based on type
+                if (!string.IsNullOrWhiteSpace(lesson.Title)) passedChecks++;
+
+                var hasContent = lesson.LessonType switch
+                {
+                    LessonType.VideoLecture => !string.IsNullOrWhiteSpace(lesson.VideoUrl),
+                    LessonType.TextLesson => !string.IsNullOrWhiteSpace(lesson.Content),
+                    LessonType.PdfResource => !string.IsNullOrWhiteSpace(lesson.ResourceUrl),
+                    LessonType.Presentation => !string.IsNullOrWhiteSpace(lesson.ResourceUrl) || !string.IsNullOrWhiteSpace(lesson.ExternalUrl),
+                    LessonType.AudioLesson => !string.IsNullOrWhiteSpace(lesson.VideoUrl) || !string.IsNullOrWhiteSpace(lesson.ResourceUrl),
+                    LessonType.ExternalLink => !string.IsNullOrWhiteSpace(lesson.ExternalUrl),
+                    LessonType.Quiz => lesson.Assessment != null,
+                    LessonType.Assignment => true, // Assignments are configured separately
+                    LessonType.PracticalActivity => true,
+                    _ => true
+                };
+                if (hasContent) passedChecks++;
+            }
+        }
+
+        return totalChecks > 0 ? Math.Round((double)passedChecks / totalChecks * 100, 1) : 0;
+    }
 
     private bool TryGetUserId(out Guid userId) =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out userId);
@@ -753,13 +1022,16 @@ public sealed class CourseManagementController(
         string Status, string Ownership, string? InstructorName,
         DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, DateTimeOffset? PublishedAtUtc,
         IReadOnlyCollection<InstructorSummary> Instructors,
-        int SectionCount, int LessonCount, int ObjectiveCount, int PrerequisiteCount, int ReviewCount);
+        int SectionCount, int LessonCount, int ObjectiveCount, int PrerequisiteCount, int ReviewCount,
+        string Visibility, DateTimeOffset? EnrollmentStartUtc, DateTimeOffset? EnrollmentEndUtc,
+        double ContentReadinessPercent);
 
     public sealed record InstructorSummary(Guid UserId, string Name, string Role, bool IsCourseOwner);
 
     public sealed record CourseDetailResponse(
         Guid Id, string Title, string Slug, string ShortDescription, string FullDescription,
-        string? ThumbnailUrl, string? PromotionalVideoUrl,
+        string? TargetAudience,
+        string? ThumbnailUrl, string? BannerUrl, string? PromotionalVideoUrl,
         Guid DepartmentId, string DepartmentName, string DepartmentSlug,
         Guid CategoryId, string CategoryName, string CategorySlug,
         Guid? SubcategoryId, string? SubcategoryName, string? SubcategorySlug,
@@ -768,15 +1040,20 @@ public sealed class CourseManagementController(
         Guid? InstructorUserId, string? InstructorName,
         CourseOwnership Ownership, string Difficulty, string Language, int DurationMinutes,
         decimal Price, decimal? DiscountPrice, bool CertificateAvailable, string Status,
+        string Visibility,
         DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, DateTimeOffset? PublishedAtUtc,
-        DateTimeOffset? ReviewedAtUtc, string? RejectionReason,
+        DateTimeOffset? UnpublishedAtUtc,
+        DateTimeOffset? ReviewedAtUtc, string? RejectionReason, string? ReviewerComments,
+        DateTimeOffset? EnrollmentStartUtc, DateTimeOffset? EnrollmentEndUtc,
+        DateTimeOffset? CourseStartUtc, DateTimeOffset? CourseEndUtc,
         IReadOnlyCollection<InstructorSummary> Instructors,
         IReadOnlyCollection<LearningObjectiveResponse> LearningObjectives,
         IReadOnlyCollection<SectionSummary> Sections,
         IReadOnlyCollection<PrerequisiteResponse> Prerequisites,
         IReadOnlyCollection<ReviewResponse> Reviews,
         IReadOnlyCollection<StatusHistoryResponse> StatusHistory,
-        CompletionSettingsResponse? CompletionSettings);
+        CompletionSettingsResponse? CompletionSettings,
+        double ContentReadinessPercent);
 
     public sealed record LearningObjectiveResponse(Guid Id, string Description, int Position);
     public sealed record SectionSummary(Guid Id, string Title, string Description, int Position, int LessonCount);
@@ -790,9 +1067,11 @@ public sealed class CourseManagementController(
         [Required, StringLength(180)] string Slug,
         [Required, StringLength(500)] string ShortDescription,
         [Required, StringLength(10000)] string FullDescription,
+        [StringLength(2000)] string? TargetAudience,
         [Required] Guid DepartmentId,
         [Required] Guid CategoryId,
         [StringLength(2048)] string? ThumbnailUrl,
+        [StringLength(2048)] string? BannerUrl,
         [StringLength(2048)] string? PromotionalVideoUrl,
         Guid? SubcategoryId,
         Guid? AcademicProgramId,
@@ -806,14 +1085,21 @@ public sealed class CourseManagementController(
         [Range(1, int.MaxValue)] int DurationMinutes = 0,
         [Range(0, double.MaxValue)] decimal Price = 0,
         [Range(0, double.MaxValue)] decimal? DiscountPrice = null,
-        bool CertificateAvailable = true);
+        bool CertificateAvailable = true,
+        CourseVisibility Visibility = CourseVisibility.Public,
+        DateTimeOffset? EnrollmentStartUtc = null,
+        DateTimeOffset? EnrollmentEndUtc = null,
+        DateTimeOffset? CourseStartUtc = null,
+        DateTimeOffset? CourseEndUtc = null);
 
     public sealed record UpdateCourseRequest(
         [StringLength(180)] string? Title,
         [StringLength(180)] string? Slug,
         [StringLength(500)] string? ShortDescription,
         [StringLength(10000)] string? FullDescription,
+        [StringLength(2000)] string? TargetAudience,
         [StringLength(2048)] string? ThumbnailUrl,
+        [StringLength(2048)] string? BannerUrl,
         [StringLength(2048)] string? PromotionalVideoUrl,
         Guid? DepartmentId,
         Guid? CategoryId,
@@ -827,6 +1113,11 @@ public sealed class CourseManagementController(
         decimal? Price,
         decimal? DiscountPrice,
         bool? CertificateAvailable,
+        CourseVisibility? Visibility,
+        DateTimeOffset? EnrollmentStartUtc,
+        DateTimeOffset? EnrollmentEndUtc,
+        DateTimeOffset? CourseStartUtc,
+        DateTimeOffset? CourseEndUtc,
         IReadOnlyCollection<string>? LearningObjectives,
         IReadOnlyCollection<PrerequisiteRequest>? Prerequisites,
         CompletionSettingsRequest? CompletionSettings);
@@ -851,6 +1142,17 @@ public sealed class CourseManagementController(
     public sealed record ReviewDecisionRequest([Required, StringLength(1000)] string Reason);
     public sealed record ArchiveCourseRequest([Required, StringLength(1000)] string Reason);
     public sealed record DuplicateCourseRequest([StringLength(180)] string? NewTitle, [StringLength(180)] string? NewSlug);
+
+    public sealed record UnpublishCourseRequest([Required, StringLength(1000)] string Reason);
+    public sealed record RetireCourseRequest([StringLength(1000)] string? Reason);
+
+    public sealed record BulkActionRequest(
+        [Required] List<Guid> CourseIds,
+        [Required, StringLength(50)] string Action,
+        [StringLength(1000)] string? Reason);
+
+    public sealed record BulkActionResult(Guid CourseId, string Title, bool Success, string? Error);
+    public sealed record BulkActionResponse(IReadOnlyCollection<BulkActionResult> Results);
 
     public sealed record CourseCreatedResponse(Guid Id, string Slug);
     public sealed record CourseUpdatedResponse(Guid Id, DateTimeOffset UpdatedAtUtc);

@@ -6,11 +6,14 @@ import {
   submitForReview,
   addMedicalSource,
   addAccessRule,
+  getContentHistory,
+  getContentRevision,
   type SaveLessonContentRequest,
   type SubmitReviewRequest,
   type AddMedicalSourceRequest,
   type AddAccessRuleRequest,
   type LessonContentDto,
+  type ContentRevisionDto,
 } from './contentManagementApi';
 import { RichTextEditor } from './RichTextEditor';
 import { ApiError } from '../../services/api';
@@ -32,6 +35,8 @@ export function LessonContentEditor() {
   const [showReview, setShowReview] = useState(false);
   const [showSource, setShowSource] = useState(false);
   const [showAccess, setShowAccess] = useState(false);
+  const [showRevision, setShowRevision] = useState<string | null>(null);
+  const [revisionContent, setRevisionContent] = useState<ContentRevisionDto | null>(null);
   const [reviewContent, setReviewContent] = useState('');
   const [sourceName, setSourceName] = useState('');
   const [sourceType, setSourceType] = useState('');
@@ -55,6 +60,35 @@ export function LessonContentEditor() {
       setError(messageFor(err));
     } finally {
       setLoading(false);
+    }
+  }, [lessonId]);
+
+  const loadHistory = useCallback(async () => {
+    if (!lessonId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await getContentHistory(lessonId!);
+      setShowHistory(true);
+    } catch (err: unknown) {
+      setError(messageFor(err));
+    } finally {
+      setSaving(false);
+    }
+  }, [lessonId]);
+
+  const loadRevision = useCallback(async (revisionId: string) => {
+    if (!lessonId) return;
+    setSaving(true);
+    setError(null);
+    try {
+      const data = await getContentRevision(lessonId!, revisionId);
+      setRevisionContent(data);
+      setShowRevision(revisionId);
+    } catch (err: unknown) {
+      setError(messageFor(err));
+    } finally {
+      setSaving(false);
     }
   }, [lessonId]);
 
@@ -195,14 +229,14 @@ export function LessonContentEditor() {
       <h1>{content.title}</h1>
 
       <div className="lesson-editor-toolbar">
-        <span className="status-badge">{content.reviewStatus}</span>
+        <span className={`status-badge status-${content.reviewStatus.toLowerCase()}`}>{content.reviewStatus}</span>
         <button className="button button-primary" disabled={saving} onClick={handleSave}>
           {saving ? 'Saving…' : 'Save Content'}
         </button>
         <button className="button button-outline" onClick={() => setShowReview(!showReview)}>
           Submit for Review
         </button>
-        <button className="button button-outline" onClick={() => setShowHistory(!showHistory)}>
+        <button className="button button-outline" onClick={loadHistory}>
           View History
         </button>
         <button className="button button-outline" onClick={() => setShowSource(!showSource)}>
@@ -471,7 +505,67 @@ export function LessonContentEditor() {
           <h3>Revision History</h3>
           <button className="button button-outline" onClick={() => setShowHistory(false)}>Close</button>
           <div className="revision-list">
-            <p>Revision history will appear here after content is saved.</p>
+            {(content as any).revisions?.length > 0 ? (
+              (content as any).revisions.map((rev: any) => (
+                <div key={rev.id} className="revision-item">
+                  <div className="revision-header">
+                    <span className="revision-number">Revision {rev.revisionNumber}</span>
+                    <span className="revision-date">{new Date(rev.createdAtUtc).toLocaleString()}</span>
+                    <span className="revision-author">{rev.changedByName || 'Unknown'}</span>
+                  </div>
+                  <p className="revision-summary">{rev.changeSummary || 'No summary'}</p>
+                  <div className="revision-actions">
+                    <button
+                      className="button button-outline button-sm"
+                      onClick={() => loadRevision(rev.id)}
+                    >
+                      View
+                    </button>
+                    <button
+                      className="button button-outline button-sm"
+                      onClick={() => {
+                        // Restore this revision
+                        if (confirm(`Restore revision ${rev.revisionNumber}?`)) {
+                          // This would call a restore endpoint
+                        }
+                      }}
+                    >
+                      Restore
+                    </button>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p>No revision history available yet. Save content to create revisions.</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Revision Detail Modal */}
+      {showRevision && revisionContent && (
+        <div className="modal-overlay" onClick={() => { setShowRevision(null); setRevisionContent(null); }}>
+          <div className="modal modal-wide" onClick={(e) => e.stopPropagation()}>
+            <h3>Revision {revisionContent.revisionNumber} Details</h3>
+            <div className="revision-detail">
+              <div className="revision-meta">
+                <p><strong>Author:</strong> {revisionContent.changedByName || 'Unknown'}</p>
+                <p><strong>Date:</strong> {new Date(revisionContent.createdAtUtc).toLocaleString()}</p>
+                <p><strong>Summary:</strong> {revisionContent.changeSummary || 'No summary'}</p>
+                <p><strong>AI Generated:</strong> {revisionContent.isAiGenerated ? 'Yes' : 'No'}</p>
+                <p><strong>Requires Medical Review:</strong> {revisionContent.requiresMedicalReview ? 'Yes' : 'No'}</p>
+              </div>
+              <div className="revision-content-preview">
+                <h4>Content Preview</h4>
+                <div
+                  className="prose prose-sm max-w-none"
+                  dangerouslySetInnerHTML={{ __html: revisionContent.contentHtmlSanitized || revisionContent.contentHtml || '' }}
+                />
+              </div>
+            </div>
+            <div className="modal-actions">
+              <button className="button button-primary" onClick={() => { setShowRevision(null); setRevisionContent(null); }}>Close</button>
+            </div>
           </div>
         </div>
       )}

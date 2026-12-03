@@ -1,6 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Security.Cryptography;
-using System.ComponentModel.DataAnnotations;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
 using Microsoft.AspNetCore.Authorization;
@@ -8,16 +8,20 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using AlphaMedicalAcademy.Server.Auth;
 
 namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/auth")]
 [Authorize]
-public sealed class AccountSecurityController(ApplicationDbContext dbContext, UserManager<ApplicationUser> userManager,
-    IEmailSender emailSender, IOptions<EmailDeliveryOptions> emailOptions) : ControllerBase
+public sealed class AccountSecurityController(
+    UserManager<ApplicationUser> userManager,
+    SignInManager<ApplicationUser> signInManager,
+    ApplicationDbContext dbContext,
+    IEmailSender emailSender,
+    IOptions<EmailDeliveryOptions> emailOptions) : ControllerBase
 {
+    private const string RefreshCookieName = "alpha_refresh";
     [HttpGet("csrf")]
     [AllowAnonymous]
     public IActionResult GetCsrf([FromServices] Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery)
@@ -161,5 +165,138 @@ public sealed class AccountSecurityController(ApplicationDbContext dbContext, Us
     public sealed record EmailChangeRequestDto([Required, EmailAddress, StringLength(256)] string NewEmail);
     public sealed record EmailChangeConfirmRequest([Required, StringLength(4096, MinimumLength = 1)] string Email,
         [Required, StringLength(4096, MinimumLength = 1)] string Token);
+    public sealed record DeleteAccountRequest([Required] string Password);
     public sealed record SecurityMessageResponse(string Message);
+
+    [HttpPost("deletion/schedule")]
+    public async Task<IActionResult> ScheduleAccountDeletion(DeleteAccountRequest request, CancellationToken cancellationToken)
+    {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+        
+        var passwordResult = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        if (!passwordResult.Succeeded)
+            return Unauthorized(new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = "Invalid password." });
+
+        if (user.DeletionRequestedAtUtc != null)
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Account deletion is already scheduled." });
+
+        var deletionDate = DateTimeOffset.UtcNow.AddDays(14);
+        user.DeletionRequestedAtUtc = DateTimeOffset.UtcNow;
+        user.DeletionScheduledForUtc = deletionDate;
+        await userManager.UpdateAsync(user);
+
+        await RevokeActiveTokensAsync(userId, DateTimeOffset.UtcNow, cancellationToken);
+        ClearRefreshCookie();
+        
+        await AuditAsync(userId, "AccountDeletionScheduled", user.Email, true, $"Account deletion scheduled for {deletionDate:O}.", cancellationToken);
+        
+        if (emailOptions.Value.IsConfigured)
+        {
+            try
+            {
+                await emailSender.SendAsync(user.Email!, "Account Deletion Scheduled - Alpha Medical Academy",
+                    $"<p>Hello {System.Text.Encodings.Web.HtmlEncoder.Default.Encode(user.FirstName)},</p><p>Your account deletion has been scheduled for <strong>{deletionDate:MMMM dd, yyyy}</strong>. You can cancel this request before that date by signing in.</p><p>If this was not you, please contact support immediately.</p>", cancellationToken);
+            }
+            catch (EmailDeliveryException) { }
+        }
+
+        return Ok(new SecurityMessageResponse($"Account deletion scheduled for {deletionDate:MMMM dd, yyyy}. You can cancel this request before that date."));
+    }
+
+    [HttpPost("deletion/cancel")]
+    public async Task<IActionResult> CancelAccountDeletion(DeleteAccountRequest request, CancellationToken cancellationToken)
+    {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+        
+        var passwordResult = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        if (!passwordResult.Succeeded)
+            return Unauthorized(new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = "Invalid password." });
+
+        if (user.DeletionRequestedAtUtc == null)
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "No account deletion is scheduled." });
+
+        user.DeletionRequestedAtUtc = null;
+        user.DeletionScheduledForUtc = null;
+        await userManager.UpdateAsync(user);
+
+        await AuditAsync(userId, "AccountDeletionCancelled", user.Email, true, "Account deletion request cancelled.", cancellationToken);
+        
+        return Ok(new SecurityMessageResponse("Account deletion cancelled. Your account is now active."));
+    }
+
+    [HttpPost("deletion/confirm")]
+    public async Task<IActionResult> ConfirmAccountDeletion(DeleteAccountRequest request, CancellationToken cancellationToken)
+    {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+        
+        var passwordResult = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+        if (!passwordResult.Succeeded)
+            return Unauthorized(new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = "Invalid password." });
+
+        if (user.DeletionRequestedAtUtc == null)
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "No account deletion is scheduled." });
+
+        if (user.DeletionScheduledForUtc > DateTimeOffset.UtcNow)
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Account deletion cannot be confirmed before the scheduled date. Wait until the scheduled date or cancel the request." });
+
+        await RevokeActiveTokensAsync(userId, DateTimeOffset.UtcNow, cancellationToken);
+        ClearRefreshCookie();
+
+        user.IsDeactivated = true;
+        user.DeactivatedAtUtc = DateTimeOffset.UtcNow;
+        user.UserName = $"deleted_{user.Id}_{user.UserName}";
+        user.Email = $"deleted_{user.Id}_{user.Email}";
+        user.NormalizedUserName = user.UserName?.ToUpperInvariant();
+        user.NormalizedEmail = user.Email?.ToUpperInvariant();
+        user.PhoneNumber = null;
+        user.FirstName = "Deleted";
+        user.LastName = "User";
+        user.ProfileImageUrl = null;
+        user.Biography = null;
+        user.Country = null;
+        user.Address = null;
+        user.DateOfBirth = null;
+        user.EmailConfirmed = false;
+        user.PhoneNumberConfirmed = false;
+        user.TwoFactorEnabled = false;
+        
+        await userManager.UpdateAsync(user);
+        await userManager.RemoveFromRolesAsync(user, await userManager.GetRolesAsync(user));
+        
+        await AuditAsync(userId, "AccountDeleted", null, true, "Account permanently deleted by user.", cancellationToken);
+        
+        return Ok(new SecurityMessageResponse("Your account has been permanently deleted."));
+    }
+
+    private async Task RevokeActiveTokensAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        var activeTokens = await dbContext.RefreshTokens
+            .Where(token => token.UserId == userId && token.RevokedAtUtc == null && token.ExpiresAtUtc > now)
+            .ToListAsync(cancellationToken);
+        foreach (var token in activeTokens)
+        {
+            token.RevokedAtUtc = now;
+        }
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private void ClearRefreshCookie() => Response.Cookies.Delete(RefreshCookieName, new CookieOptions
+    {
+        HttpOnly = true,
+        Secure = true,
+        SameSite = SameSiteMode.Lax,
+        Path = "/"
+    });
 }

@@ -158,6 +158,10 @@ public sealed class InstructorProfile
     public string? GoogleScholarUrl { get; set; }
     public string? WebsiteUrl { get; set; }
 
+    // Module 26 — Languages and Office Hours
+    public string? LanguagesJson { get; set; }
+    public string? OfficeHoursJson { get; set; }
+
     public InstructorStatus Status { get; set; } = InstructorStatus.Active;
     public bool IsPublished { get; set; } = true;
     public bool AcceptsStudents { get; set; } = true;

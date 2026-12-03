@@ -1,6 +1,8 @@
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Services.Community;
+using AlphaMedicalAcademy.Server.Services.Learning;
 using Microsoft.EntityFrameworkCore;
+using Moq;
 
 namespace AlphaMedicalAcademy.Server.Tests;
 
@@ -18,7 +20,11 @@ public sealed class CommunityForumModuleTests
 
     private static (ForumService Forum, ForumModerationService Moderation, ApplicationDbContext Db) BuildServices(ApplicationDbContext db)
     {
-        var access = new ForumAccessService(db);
+        var learningEligibilityMock = new Mock<ILearningEligibilityService>();
+        learningEligibilityMock.Setup(x => x.CheckEligibilityAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new LearningEligibilityResult(true, [], EnrollmentStatus.Active, null, null, null, true, true, true));
+        
+        var access = new ForumAccessService(db, learningEligibilityMock.Object);
         var spam = new ForumSpamGuard(db);
         var notifications = new ForumNotificationService(db);
         var forum = new ForumService(db, access, spam, notifications);

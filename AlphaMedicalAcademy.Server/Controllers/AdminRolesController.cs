@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +19,8 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 public sealed class AdminRolesController(
     RoleManager<IdentityRole<Guid>> roleManager,
     UserManager<ApplicationUser> userManager,
-    ApplicationDbContext dbContext) : ControllerBase
+    ApplicationDbContext dbContext,
+    IAuditService auditService) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetRoles(CancellationToken cancellationToken)
@@ -80,6 +83,8 @@ public sealed class AdminRolesController(
         }
 
         await transaction.CommitAsync();
+        await auditService.RecordAsync("RoleCreated", "Role", role.Id.ToString(),
+            $"Role '{roleName}' created with {requested.Count} permissions");
         return CreatedAtAction(nameof(GetRoles), new RoleResponse(role.Id, roleName,
             requested.Order(StringComparer.Ordinal).ToArray(), false, 0));
     }
@@ -110,6 +115,8 @@ public sealed class AdminRolesController(
         var permissions = (await roleManager.GetClaimsAsync(role))
             .Where(claim => claim.Type == PermissionCatalog.ClaimType).Select(claim => claim.Value)
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+        await auditService.RecordAsync("RoleRenamed", "Role", role.Id.ToString(),
+            $"Role renamed from '{role.Name}' to '{roleName}'");
         return Ok(new RoleResponse(role.Id, roleName, permissions, false,
             await dbContext.UserRoles.CountAsync(userRole => userRole.RoleId == role.Id)));
     }
@@ -129,6 +136,8 @@ public sealed class AdminRolesController(
         var result = await roleManager.DeleteAsync(role);
         if (!result.Succeeded) return IdentityFailure(result.Errors);
         await transaction.CommitAsync(cancellationToken);
+        await auditService.RecordAsync("RoleDeleted", "Role", role.Id.ToString(),
+            $"Role '{role.Name}' deleted");
         return NoContent();
     }
 
@@ -159,6 +168,30 @@ public sealed class AdminRolesController(
         return Ok(new RoleUserPageResponse(users, page, pageSize, totalCount));
     }
 
+    [HttpGet("{id:guid}/audit")]
+    public async Task<IActionResult> GetRoleAudit(Guid id, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 25, CancellationToken cancellationToken = default)
+    {
+        var role = await roleManager.FindByIdAsync(id.ToString());
+        if (role is null) return NotFound();
+
+        if (page < 1 || pageSize is < 1 or > 100 || page > int.MaxValue / pageSize)
+            return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "Page must be positive, pageSize must be between 1 and 100." });
+
+        var query = dbContext.AuditLogs.AsNoTracking()
+            .Where(log => log.EntityType == "Role" && log.EntityId == id.ToString())
+            .OrderByDescending(log => log.CreatedAtUtc);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var logs = await query.Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(log => new AuditLogResponse(
+                log.Id, log.Action, log.ActorEmail, log.Detail, log.IpAddress, log.CreatedAtUtc))
+            .ToListAsync(cancellationToken);
+
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new AuditLogPageResponse(logs, page, pageSize, totalCount));
+    }
+
     [HttpPut("~/api/v1/admin/users/{userId:guid}/roles")]
     public async Task<IActionResult> UpdateUserRoles(Guid userId, UpdateUserRolesRequest request, CancellationToken cancellationToken)
     {
@@ -172,11 +205,17 @@ public sealed class AdminRolesController(
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return NotFound();
 
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        var isSelfModification = Guid.TryParse(currentUserId, out var parsed) && parsed == userId;
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
         var current = await userManager.GetRolesAsync(user);
         if (current.Contains("SuperAdministrator", StringComparer.Ordinal) && !requested.Contains("SuperAdministrator")
             && (await userManager.GetUsersInRoleAsync("SuperAdministrator")).Count <= 1)
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "The last SuperAdministrator cannot be removed." });
+
+        if (isSelfModification && requested.Contains("SuperAdministrator") && !current.Contains("SuperAdministrator", StringComparer.Ordinal))
+            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Self-promotion to SuperAdministrator is not allowed." });
 
         var rolesToRemove = current.Except(requested, StringComparer.Ordinal).ToArray();
         if (rolesToRemove.Length > 0)
@@ -193,6 +232,8 @@ public sealed class AdminRolesController(
         }
 
         await transaction.CommitAsync(cancellationToken);
+        await auditService.RecordAsync("UserRolesUpdated", "User", user.Id.ToString(),
+            $"Roles changed from [{string.Join(", ", current.OrderBy(r => r))}] to [{string.Join(", ", requested.OrderBy(r => r))}]");
         return Ok(new UserRolesResponse(user.Id, user.Email ?? string.Empty, requested.Order(StringComparer.Ordinal).ToArray()));
     }
 
@@ -223,6 +264,8 @@ public sealed class AdminRolesController(
         }
 
         await transaction.CommitAsync(cancellationToken);
+        await auditService.RecordAsync("RolePermissionsUpdated", "Role", role.Id.ToString(),
+            $"Permissions changed from [{string.Join(", ", previousClaims.Select(c => c.Value).OrderBy(v => v))}] to [{string.Join(", ", requested.OrderBy(v => v))}]");
         return Ok(new RoleResponse(role.Id, role.Name ?? string.Empty, requested.Order(StringComparer.Ordinal).ToArray(),
             RoleSeeder.BuiltInRoleNames.Contains(role.Name ?? string.Empty),
             await dbContext.UserRoles.CountAsync(userRole => userRole.RoleId == role.Id, cancellationToken)));
@@ -244,4 +287,6 @@ public sealed class AdminRolesController(
     public sealed record RoleResponse(Guid Id, string Name, IReadOnlyCollection<string> Permissions, bool IsBuiltIn, int UserCount);
     public sealed record RoleUserResponse(Guid Id, string Email, string FirstName, string LastName, bool EmailConfirmed);
     public sealed record RoleUserPageResponse(IReadOnlyCollection<RoleUserResponse> Items, int Page, int PageSize, int TotalCount);
+    public sealed record AuditLogResponse(Guid Id, string Action, string? ActorEmail, string? Detail, string? IpAddress, DateTimeOffset CreatedAtUtc);
+    public sealed record AuditLogPageResponse(IReadOnlyCollection<AuditLogResponse> Items, int Page, int PageSize, int TotalCount);
 }

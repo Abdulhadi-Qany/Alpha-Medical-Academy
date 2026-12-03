@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services.Learning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [ApiController]
 [Route("api/v1/courses/{courseId:guid}/discussions")]
 [Authorize]
-public sealed class CourseDiscussionsController(ApplicationDbContext dbContext) : ControllerBase
+public sealed class CourseDiscussionsController(ApplicationDbContext dbContext, ILearningEligibilityService learningEligibility) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetPosts(Guid courseId, [FromQuery] int page = 1,
@@ -245,12 +246,13 @@ public sealed class CourseDiscussionsController(ApplicationDbContext dbContext) 
     private Task<Course?> GetCourseAsync(Guid courseId, CancellationToken cancellationToken) =>
         dbContext.Courses.AsNoTracking().SingleOrDefaultAsync(course => course.Id == courseId, cancellationToken);
 
-    private async Task<bool> CanAccessCourseAsync(Course course, Guid userId, CancellationToken cancellationToken) =>
-        CanModerate(course, userId)
-        || (course.Status == CourseStatus.Published && await dbContext.Enrollments.AsNoTracking()
-            .AnyAsync(enrollment => enrollment.CourseId == course.Id && enrollment.StudentUserId == userId
-                && (enrollment.Status == EnrollmentStatus.Active || enrollment.Status == EnrollmentStatus.Completed)
-                && (enrollment.ExpiresAtUtc == null || enrollment.ExpiresAtUtc > DateTimeOffset.UtcNow), cancellationToken));
+    private async Task<bool> CanAccessCourseAsync(Course course, Guid userId, CancellationToken cancellationToken)
+    {
+        if (CanModerate(course, userId)) return true;
+        
+        var result = await learningEligibility.CheckEligibilityAsync(course.Id, userId, cancellationToken);
+        return result.IsEligible;
+    }
 
     private bool CanModerate(Course course, Guid userId) =>
         User.HasClaim(PermissionCatalog.ClaimType, PermissionCatalog.CoursesReview)

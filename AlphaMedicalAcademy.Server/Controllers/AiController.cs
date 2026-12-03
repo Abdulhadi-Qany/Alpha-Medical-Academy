@@ -10,7 +10,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [ApiController]
 [Route("api/v1/ai")]
 [Authorize]
-public sealed class AiController(IAiService ai, ApplicationDbContext dbContext) : ControllerBase
+public sealed class AiController(IAiService ai, CourseQaService courseQa, ApplicationDbContext dbContext) : ControllerBase
 {
     [HttpGet("availability")]
     public async Task<IActionResult> Availability(CancellationToken cancellationToken)
@@ -38,6 +38,22 @@ public sealed class AiController(IAiService ai, ApplicationDbContext dbContext) 
         {
             return StatusCode(StatusCodes.Status429TooManyRequests, new ProblemDetails { Status = 429, Title = exception.Message });
         }
+    }
+
+    [HttpPost("course-qa")]
+    public async Task<IActionResult> CourseQa([FromBody] CourseQaRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (string.IsNullOrWhiteSpace(request.Question))
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Question is required." });
+
+        var result = await courseQa.AnswerAsync(userId, request.Question, request.MaxResults ?? 5, cancellationToken);
+        return Ok(new
+        {
+            answer = result.Answer,
+            sources = result.Sources,
+            totalMatches = result.TotalMatches
+        });
     }
 
     [HttpGet("admin/usage")]
@@ -77,4 +93,6 @@ public sealed class AiController(IAiService ai, ApplicationDbContext dbContext) 
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out userId);
 
     public sealed record AiPromptRequest(string? Prompt, string? Context);
+
+    public sealed record CourseQaRequest(string Question, int? MaxResults);
 }

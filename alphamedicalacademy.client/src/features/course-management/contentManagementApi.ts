@@ -78,6 +78,78 @@ export interface ResourceDto {
   downloadCount: number;
   createdAtUtc: string;
   updatedAtUtc: string;
+  version: number;
+  previousVersionId: string | null;
+  references: ResourceReferenceDto[];
+  caption: string | null;
+  altText: string | null;
+  contentLanguage: string | null;
+  transcript: string | null;
+}
+
+export interface ResourceReferenceDto {
+  id: string;
+  resourceId: string;
+  referencedResourceId: string;
+  referenceType: string;
+  displayOrder: number;
+}
+
+export interface ResourceVersionDto {
+  id: string;
+  version: number;
+  title: string;
+  description: string;
+  filePath: string | null;
+  originalFileName: string | null;
+  contentType: string | null;
+  fileSizeBytes: number;
+  changedByUserId: string | null;
+  changedByName: string | null;
+  changeSummary: string | null;
+  createdAtUtc: string;
+}
+
+export interface ResourceAuditDto {
+  id: string;
+  resourceId: string;
+  action: string;
+  performedByUserId: string;
+  performedByName: string;
+  details: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAtUtc: string;
+}
+
+export interface SignedUrlDto {
+  signedUrl: string;
+  expiresAtUtc: string;
+  resourceId: string;
+}
+
+export interface MultipartUploadInitDto {
+  uploadId: string;
+  partUrls: { partNumber: number; signedUrl: string }[];
+  expiresAtUtc: string;
+}
+
+export interface MultipartUploadCompleteDto {
+  resourceId: string;
+  version: number;
+}
+
+export interface ExternalLinkValidationDto {
+  id: string;
+  resourceId: string;
+  url: string;
+  status: string;
+  statusCode: number | null;
+  contentType: string | null;
+  lastCheckedUtc: string | null;
+  consecutiveFailures: number;
+  nextCheckUtc: string | null;
+  errorMessage: string | null;
 }
 
 export interface SaveLessonContentRequest {
@@ -128,6 +200,59 @@ export interface UploadResourceRequest {
   isDownloadable?: boolean;
   isPreviewable?: boolean;
   sourceReference?: string;
+  caption?: string;
+  altText?: string;
+  contentLanguage?: string;
+}
+
+export interface ReplaceResourceRequest {
+  replacementFile: File;
+  changeSummary?: string;
+  caption?: string;
+  altText?: string;
+  contentLanguage?: string;
+}
+
+export interface UpdateResourceRequest {
+  title?: string;
+  description?: string;
+  resourceType?: string;
+  accessLevel?: string;
+  isDownloadable?: boolean;
+  isPreviewable?: boolean;
+  sourceReference?: string;
+  caption?: string;
+  altText?: string;
+  contentLanguage?: string;
+  transcript?: string;
+}
+
+export interface AddResourceReferenceRequest {
+  referencedResourceId: string;
+  referenceType: string;
+  displayOrder?: number;
+}
+
+export interface InitiateMultipartUploadRequest {
+  fileName: string;
+  contentType: string;
+  fileSizeBytes: number;
+  partSizeBytes?: number;
+}
+
+export interface CompleteMultipartUploadRequest {
+  uploadId: string;
+  parts: { partNumber: number; etag: string }[];
+  title: string;
+  description?: string;
+  resourceType: string;
+  accessLevel: string;
+  isDownloadable?: boolean;
+  isPreviewable?: boolean;
+  sourceReference?: string;
+  caption?: string;
+  altText?: string;
+  contentLanguage?: string;
 }
 
 export async function getLessonContent(lessonId: string): Promise<LessonContentDto> {
@@ -191,6 +316,9 @@ export async function uploadResource(lessonId: string, payload: UploadResourceRe
   formData.append('IsDownloadable', String(payload.isDownloadable ?? true));
   formData.append('IsPreviewable', String(payload.isPreviewable ?? true));
   if (payload.sourceReference) formData.append('SourceReference', payload.sourceReference);
+  if (payload.caption) formData.append('Caption', payload.caption);
+  if (payload.altText) formData.append('AltText', payload.altText);
+  if (payload.contentLanguage) formData.append('ContentLanguage', payload.contentLanguage);
 
   return apiRequest<ResourceDto>(`/api/v1/resources/lesson/${lessonId}/upload`, {
     method: 'POST',
@@ -202,16 +330,7 @@ export async function getResource(resourceId: string): Promise<ResourceDto> {
   return apiRequest<ResourceDto>(`/api/v1/resources/${resourceId}`);
 }
 
-export async function updateResource(resourceId: string, payload: {
-  title?: string;
-  description?: string;
-  resourceType?: string;
-  accessLevel?: string;
-  isDownloadable?: boolean;
-  isPreviewable?: boolean;
-  sourceReference?: string;
-  replacementFile?: File;
-}): Promise<void> {
+export async function updateResource(resourceId: string, payload: UpdateResourceRequest): Promise<void> {
   const formData = new FormData();
   if (payload.title) formData.append('Title', payload.title);
   if (payload.description) formData.append('Description', payload.description);
@@ -220,10 +339,27 @@ export async function updateResource(resourceId: string, payload: {
   if (payload.isDownloadable !== undefined) formData.append('IsDownloadable', String(payload.isDownloadable));
   if (payload.isPreviewable !== undefined) formData.append('IsPreviewable', String(payload.isPreviewable));
   if (payload.sourceReference) formData.append('SourceReference', payload.sourceReference);
-  if (payload.replacementFile) formData.append('ReplacementFile', payload.replacementFile);
+  if (payload.caption) formData.append('Caption', payload.caption);
+  if (payload.altText) formData.append('AltText', payload.altText);
+  if (payload.contentLanguage) formData.append('ContentLanguage', payload.contentLanguage);
+  if (payload.transcript) formData.append('Transcript', payload.transcript);
 
   return apiRequest<void>(`/api/v1/resources/${resourceId}`, {
     method: 'PUT',
+    body: formData,
+  });
+}
+
+export async function replaceResource(resourceId: string, payload: ReplaceResourceRequest): Promise<ResourceDto> {
+  const formData = new FormData();
+  formData.append('ReplacementFile', payload.replacementFile);
+  if (payload.changeSummary) formData.append('ChangeSummary', payload.changeSummary);
+  if (payload.caption) formData.append('Caption', payload.caption);
+  if (payload.altText) formData.append('AltText', payload.altText);
+  if (payload.contentLanguage) formData.append('ContentLanguage', payload.contentLanguage);
+
+  return apiRequest<ResourceDto>(`/api/v1/resources/${resourceId}/replace`, {
+    method: 'POST',
     body: formData,
   });
 }
@@ -238,8 +374,75 @@ export async function downloadResource(resourceId: string): Promise<void> {
   window.location.href = `/api/v1/resources/${resourceId}/download`;
 }
 
+export async function getSignedDownloadUrl(resourceId: string, expiresInMinutes?: number): Promise<SignedUrlDto> {
+  const params = new URLSearchParams();
+  if (expiresInMinutes) params.append('expiresInMinutes', String(expiresInMinutes));
+  return apiRequest<SignedUrlDto>(`/api/v1/resources/${resourceId}/signed-url?${params.toString()}`);
+}
+
+export async function getSignedPreviewUrl(resourceId: string, expiresInMinutes?: number): Promise<SignedUrlDto> {
+  const params = new URLSearchParams();
+  if (expiresInMinutes) params.append('expiresInMinutes', String(expiresInMinutes));
+  return apiRequest<SignedUrlDto>(`/api/v1/resources/${resourceId}/preview-url?${params.toString()}`);
+}
+
+export async function getResourceVersions(resourceId: string): Promise<ResourceVersionDto[]> {
+  return apiRequest<ResourceVersionDto[]>(`/api/v1/resources/${resourceId}/versions`);
+}
+
+export async function getResourceVersion(resourceId: string, version: number): Promise<ResourceDto> {
+  return apiRequest<ResourceDto>(`/api/v1/resources/${resourceId}/versions/${version}`);
+}
+
+export async function restoreResourceVersion(resourceId: string, version: number): Promise<ResourceDto> {
+  return apiRequest<ResourceDto>(`/api/v1/resources/${resourceId}/versions/${version}/restore`, {
+    method: 'POST',
+  });
+}
+
+export async function getResourceAuditLog(resourceId: string): Promise<ResourceAuditDto[]> {
+  return apiRequest<ResourceAuditDto[]>(`/api/v1/resources/${resourceId}/audit`);
+}
+
 export async function validateMimeType(contentType: string): Promise<{ isAllowed: boolean; contentType: string }> {
   return apiRequest<{ isAllowed: boolean; contentType: string }>(`/api/v1/resources/validate-mime?contentType=${encodeURIComponent(contentType)}`);
+}
+
+export async function initiateMultipartUpload(lessonId: string, payload: InitiateMultipartUploadRequest): Promise<MultipartUploadInitDto> {
+  return apiRequest<MultipartUploadInitDto>(`/api/v1/resources/lesson/${lessonId}/multipart/initiate`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function completeMultipartUpload(lessonId: string, payload: CompleteMultipartUploadRequest): Promise<MultipartUploadCompleteDto> {
+  return apiRequest<MultipartUploadCompleteDto>(`/api/v1/resources/lesson/${lessonId}/multipart/complete`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function addResourceReference(resourceId: string, payload: AddResourceReferenceRequest): Promise<ResourceReferenceDto> {
+  return apiRequest<ResourceReferenceDto>(`/api/v1/resources/${resourceId}/references`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function removeResourceReference(resourceId: string, referenceId: string): Promise<void> {
+  return apiRequest<void>(`/api/v1/resources/${resourceId}/references/${referenceId}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function getExternalLinkValidations(resourceId: string): Promise<ExternalLinkValidationDto[]> {
+  return apiRequest<ExternalLinkValidationDto[]>(`/api/v1/resources/${resourceId}/link-validations`);
+}
+
+export async function triggerLinkValidation(resourceId: string): Promise<{ message: string }> {
+  return apiRequest<{ message: string }>(`/api/v1/resources/${resourceId}/link-validations/trigger`, {
+    method: 'POST',
+  });
 }
 
 export const LESSON_TYPES = [
@@ -274,4 +477,13 @@ export const ACCESS_LEVELS = [
   { value: 'EnrolledStudents', label: 'Enrolled Students' },
   { value: 'InstructorsOnly', label: 'Instructors Only' },
   { value: 'AdministratorsOnly', label: 'Administrators Only' },
+] as const;
+
+export const REFERENCE_TYPES = [
+  { value: 'Supplements', label: 'Supplements' },
+  { value: 'Prerequisite', label: 'Prerequisite' },
+  { value: 'Related', label: 'Related' },
+  { value: 'Translation', label: 'Translation' },
+  { value: 'AlternativeFormat', label: 'Alternative Format' },
+  { value: 'Citation', label: 'Citation' },
 ] as const;

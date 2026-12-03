@@ -2,6 +2,7 @@ namespace AlphaMedicalAcademy.Server.Data;
 
 public enum EnrollmentStatus
 {
+    NotStarted,
     Pending,
     Active,
     Completed,
@@ -61,6 +62,14 @@ public sealed class Enrollment
     public Guid? SponsorUserId { get; set; }
 
     public string? ScholarshipReference { get; set; }
+
+    public string? CourseVersion { get; set; }
+
+    public bool TermsAccepted { get; set; }
+
+    public DateTimeOffset? TermsAcceptedAtUtc { get; set; }
+
+    public string? TransactionReference { get; set; }
 
     public DateTimeOffset LastModifiedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 

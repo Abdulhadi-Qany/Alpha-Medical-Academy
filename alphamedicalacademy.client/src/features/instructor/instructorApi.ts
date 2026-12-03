@@ -51,6 +51,8 @@ export interface InstructorProfile {
   researchGateUrl: string | null;
   googleScholarUrl: string | null;
   websiteUrl: string | null;
+  languagesJson: string | null;
+  officeHoursJson: string | null;
   status: InstructorStatus;
   isPublished: boolean;
   acceptsStudents: boolean;
@@ -993,4 +995,156 @@ export async function resolveDiscussion(courseId: string, postId: string, resolv
 
 export async function deleteDiscussion(courseId: string, postId: string) {
   return apiRequest<void>(`${base}/courses/${courseId}/discussions/${postId}`, { method: 'DELETE' });
+}
+
+// Assignment Group types
+export type AssignmentGroupMode = 'Individual' | 'Group';
+
+export interface GroupMemberResponse {
+  studentUserId: string;
+  studentName: string;
+  studentEmail: string;
+  isLeader: boolean;
+  joinedAtUtc: string;
+}
+
+export interface GroupResponse {
+  id: string;
+  name: string;
+  description: string | null;
+  maxMembers: number;
+  members: GroupMemberResponse[];
+  createdAtUtc: string;
+  updatedAtUtc: string;
+}
+
+export interface CreateGroupRequest {
+  name: string;
+  description?: string;
+  maxMembers?: number;
+}
+
+export interface UpdateGroupRequest {
+  name?: string;
+  description?: string;
+  maxMembers?: number;
+}
+
+export interface AddMemberRequest {
+  studentUserId: string;
+  isLeader?: boolean;
+}
+
+export interface AvailableStudentResponse {
+  id: string;
+  name: string;
+  email: string;
+}
+
+// Assignment Group endpoints
+export async function listAssignmentGroups(courseId: string, assignmentId: string): Promise<GroupResponse[]> {
+  return apiRequest<GroupResponse[]>(`${base}/courses/${courseId}/assignments/${assignmentId}/groups`);
+}
+
+export async function getAssignmentGroup(courseId: string, assignmentId: string, groupId: string): Promise<GroupResponse> {
+  return apiRequest<GroupResponse>(`${base}/courses/${courseId}/assignments/${assignmentId}/groups/${groupId}`);
+}
+
+export async function createAssignmentGroup(courseId: string, assignmentId: string, request: CreateGroupRequest): Promise<{ id: string }> {
+  return apiRequest<{ id: string }>(`${base}/courses/${courseId}/assignments/${assignmentId}/groups`, {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+}
+
+export async function updateAssignmentGroup(courseId: string, assignmentId: string, groupId: string, request: UpdateGroupRequest): Promise<void> {
+  await apiRequest<void>(`${base}/courses/${courseId}/assignments/${assignmentId}/groups/${groupId}`, {
+    method: 'PUT',
+    body: JSON.stringify(request),
+  });
+}
+
+export async function deleteAssignmentGroup(courseId: string, assignmentId: string, groupId: string): Promise<void> {
+  await apiRequest<void>(`${base}/courses/${courseId}/assignments/${assignmentId}/groups/${groupId}`, { method: 'DELETE' });
+}
+
+export async function addGroupMember(courseId: string, assignmentId: string, groupId: string, request: AddMemberRequest): Promise<{ id: string }> {
+  return apiRequest<{ id: string }>(`${base}/courses/${courseId}/assignments/${assignmentId}/groups/${groupId}/members`, {
+    method: 'POST',
+    body: JSON.stringify(request),
+  });
+}
+
+export async function removeGroupMember(courseId: string, assignmentId: string, groupId: string, studentUserId: string): Promise<void> {
+  await apiRequest<void>(`${base}/courses/${courseId}/assignments/${assignmentId}/groups/${groupId}/members/${studentUserId}`, { method: 'DELETE' });
+}
+
+export async function setGroupLeader(courseId: string, assignmentId: string, groupId: string, studentUserId: string, isLeader: boolean): Promise<void> {
+  await apiRequest<void>(`${base}/courses/${courseId}/assignments/${assignmentId}/groups/${groupId}/members/${studentUserId}/leader`, {
+    method: 'PUT',
+    body: JSON.stringify(isLeader),
+  });
+}
+
+export async function getAvailableStudentsForGroup(courseId: string, assignmentId: string): Promise<AvailableStudentResponse[]> {
+  return apiRequest<AvailableStudentResponse[]>(`${base}/courses/${courseId}/assignments/${assignmentId}/groups/available-students`);
+}
+
+// Co-instructor/TA assignment management
+export interface AssignCoInstructorRequest {
+  instructorProfileId: string;
+  courseId: string;
+  role: 'Primary' | 'CoInstructor' | 'TA';
+  canManageContent: boolean;
+  canManageStudents: boolean;
+  canGrade: boolean;
+  canViewAnalytics: boolean;
+}
+
+export async function assignCoInstructor(input: AssignCoInstructorRequest) {
+  return apiRequest<InstructorCourseAssignment>(`/api/v1/admin/instructors/${input.instructorProfileId}/courses`, {
+    method: 'POST',
+    body: JSON.stringify({
+      instructorProfileId: input.instructorProfileId,
+      courseId: input.courseId,
+      role: input.role,
+      canManageContent: input.canManageContent,
+      canManageStudents: input.canManageStudents,
+      canGrade: input.canGrade,
+      canViewAnalytics: input.canViewAnalytics,
+    }),
+  });
+}
+
+export async function removeCoInstructor(instructorProfileId: string, courseId: string) {
+  return apiRequest<void>(`/api/v1/admin/instructors/${instructorProfileId}/courses/${courseId}`, { method: 'DELETE' });
+}
+
+export async function updateCoInstructorPermissions(instructorProfileId: string, courseId: string, input: Partial<AssignCoInstructorRequest>) {
+  // This would require a new endpoint - for now we'll remove and re-add
+  await removeCoInstructor(instructorProfileId, courseId);
+  return assignCoInstructor({ instructorProfileId, courseId, ...input } as AssignCoInstructorRequest);
+}
+
+export async function getAvailableInstructorsForCourse(courseId: string) {
+  return apiRequest<InstructorProfile[]>(`/api/v1/admin/instructors/available-for-course/${courseId}`);
+}
+
+export async function getCourseAssignments(courseId: string) {
+  return apiRequest<InstructorCourseAssignmentDto[]>(`/api/v1/admin/instructors/courses/${courseId}/assignments`);
+}
+
+export interface InstructorCourseAssignmentDto {
+  id: string;
+  instructorProfileId: string;
+  instructorName: string;
+  instructorEmail: string;
+  courseId: string;
+  role: string;
+  canManageContent: boolean;
+  canManageStudents: boolean;
+  canGrade: boolean;
+  canViewAnalytics: boolean;
+  assignedAtUtc: string;
+  assignedByUserId: string | null;
 }

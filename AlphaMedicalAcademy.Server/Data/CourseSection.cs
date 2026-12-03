@@ -30,6 +30,8 @@ public sealed class CourseSection
 
     public ICollection<CourseLesson> Lessons { get; set; } = new List<CourseLesson>();
 
+    public ICollection<CourseCurriculumTopic> Topics { get; set; } = new List<CourseCurriculumTopic>();
+
     public List<string> LearningObjectives
     {
         get

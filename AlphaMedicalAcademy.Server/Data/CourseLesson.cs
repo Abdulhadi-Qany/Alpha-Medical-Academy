@@ -53,4 +53,12 @@ public sealed class CourseLesson
     public ICollection<ContentAccessRule> AccessRules { get; set; } = new List<ContentAccessRule>();
 
     public ICollection<MedicalContentSource> MedicalSources { get; set; } = new List<MedicalContentSource>();
+
+    public ICollection<LessonNote> Notes { get; set; } = new List<LessonNote>();
+
+    public ICollection<LessonBookmark> Bookmarks { get; set; } = new List<LessonBookmark>();
+
+    public ICollection<LessonCompletion> Completions { get; set; } = new List<LessonCompletion>();
+
+    public ICollection<LessonReference> LessonReferences { get; set; } = new List<LessonReference>();
 }

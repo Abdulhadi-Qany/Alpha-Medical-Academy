@@ -19,10 +19,21 @@ public enum GradeScale
 
 public enum GradeCompletionStatus
 {
-    InProgress,
+    Provisional,
+    Submitted,
+    Graded,
+    Moderated,
+    Final,
     Completed,
     Failed,
     Exempt
+}
+
+public enum GradeReleaseStatus
+{
+    Draft,
+    PendingRelease,
+    Released
 }
 
 public sealed class CourseGradingConfig
@@ -138,7 +149,9 @@ public sealed class StudentCourseGrade
 
     public bool Passed { get; set; }
 
-    public GradeCompletionStatus CompletionStatus { get; set; } = GradeCompletionStatus.InProgress;
+    public GradeCompletionStatus CompletionStatus { get; set; } = GradeCompletionStatus.Provisional;
+
+    public GradeReleaseStatus ReleaseStatus { get; set; } = GradeReleaseStatus.Draft;
 
     // Manual override (percentage points added on top of the computed value).
     public decimal ManualAdjustmentPercent { get; set; }
@@ -150,6 +163,10 @@ public sealed class StudentCourseGrade
     public DateTimeOffset ComputedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset? ReleasedAtUtc { get; set; }
+
+    public Guid? ReleasedByUserId { get; set; }
 
     public ApplicationUser Student { get; set; } = null!;
 
@@ -175,4 +192,107 @@ public sealed class GradeAdjustmentAudit
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public StudentCourseGrade StudentCourseGrade { get; set; } = null!;
+}
+
+// Snapshot of assessment scores at a point in time (for audit and regrade).
+public sealed class AssessmentSnapshot
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public Guid StudentUserId { get; set; }
+
+    public Guid GradingRuleVersionId { get; set; }
+
+    // JSON-serialized snapshot of all assessment scores, categories, and config.
+    public string SnapshotJson { get; set; } = string.Empty;
+
+    // Computed final percentage at snapshot time.
+    public decimal FinalPercentage { get; set; }
+
+    public string? LetterGrade { get; set; }
+
+    public decimal? GpaPoints { get; set; }
+
+    public bool Passed { get; set; }
+
+    public GradeCompletionStatus CompletionStatus { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course Course { get; set; } = null!;
+
+    public ApplicationUser Student { get; set; } = null!;
+
+    public GradingRuleVersion GradingRuleVersion { get; set; } = null!;
+}
+
+// Versioned grading rules/config for a course (immutable once created).
+public sealed class GradingRuleVersion
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public int Version { get; set; }
+
+    // JSON-serialized CourseGradingConfig, GradeCategories, ManualAssessments.
+    public string ConfigJson { get; set; } = string.Empty;
+
+    public string CreatedByUserId { get; set; } = string.Empty;
+
+    public string? Description { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course Course { get; set; } = null!;
+
+    public ICollection<AssessmentSnapshot> Snapshots { get; set; } = new List<AssessmentSnapshot>();
+}
+
+// Grade moderation queue for review/approval of grades before release
+public enum GradeModerationStatus
+{
+    Pending,
+    Approved,
+    Rejected,
+    RequiresChanges
+}
+
+public sealed class GradeModeration
+{
+    public Guid Id { get; set; }
+
+    public Guid CourseId { get; set; }
+
+    public Guid StudentUserId { get; set; }
+
+    public Guid GradingRuleVersionId { get; set; }
+
+    public decimal ProposedPercentage { get; set; }
+
+    public string? ProposedLetterGrade { get; set; }
+
+    public decimal? ProposedGpaPoints { get; set; }
+
+    public bool ProposedPassed { get; set; }
+
+    public GradeCompletionStatus ProposedCompletionStatus { get; set; }
+
+    public GradeModerationStatus Status { get; set; } = GradeModerationStatus.Pending;
+
+    public string? ModeratorNotes { get; set; }
+
+    public Guid? ReviewedByUserId { get; set; }
+
+    public DateTimeOffset? ReviewedAtUtc { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public Course Course { get; set; } = null!;
+
+    public ApplicationUser Student { get; set; } = null!;
+
+    public GradingRuleVersion GradingRuleVersion { get; set; } = null!;
 }

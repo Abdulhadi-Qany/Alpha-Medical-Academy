@@ -2,6 +2,7 @@ using System.Data;
 using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Services;
+using AlphaMedicalAcademy.Server.Services.Learning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,13 +12,14 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [ApiController]
 [Route("api/v1/learning")]
 [Authorize]
-public sealed class LearningController(ApplicationDbContext dbContext, IEnrollmentAccessService access, AutomaticCertificateIssuanceService autoIssuance) : ControllerBase
+public sealed class LearningController(ApplicationDbContext dbContext, ILearningEligibilityService eligibility, AutomaticCertificateIssuanceService autoIssuance) : ControllerBase
 {
     [HttpGet("courses/{courseId:guid}")]
     public async Task<IActionResult> GetCourseContent(Guid courseId, CancellationToken cancellationToken)
     {
         if (!TryGetStudentId(out var studentId)) return Unauthorized();
-        if (!await HasEnrollmentAsync(studentId, courseId, cancellationToken)) return NotFound();
+        var result = await eligibility.CheckContentAccessAsync(studentId, courseId, cancellationToken);
+        if (!result.CanAccessContent) return NotFound();
 
         var course = await dbContext.Courses.AsNoTracking()
             .Where(item => item.Id == courseId && item.Status == CourseStatus.Published)
@@ -152,7 +154,11 @@ public sealed class LearningController(ApplicationDbContext dbContext, IEnrollme
             .Where(lesson => lesson.Id == lessonId && lesson.Section.Course.Status == CourseStatus.Published)
             .Select(lesson => (Guid?)lesson.Section.CourseId)
             .SingleOrDefaultAsync(cancellationToken);
-        if (!lessonCourseId.HasValue || !await HasEnrollmentAsync(studentId, lessonCourseId.Value, cancellationToken))
+        if (!lessonCourseId.HasValue)
+            return NotFound();
+
+        var result = await eligibility.CheckContentAccessAsync(studentId, lessonCourseId.Value, cancellationToken);
+        if (!result.CanAccessContent)
             return NotFound();
 
         if (await dbContext.LessonProgress.AnyAsync(progress => progress.StudentUserId == studentId && progress.LessonId == lessonId, cancellationToken))
@@ -182,9 +188,6 @@ public sealed class LearningController(ApplicationDbContext dbContext, IEnrollme
 
         return NoContent();
     }
-
-    private async Task<bool> HasEnrollmentAsync(Guid studentId, Guid courseId, CancellationToken cancellationToken) =>
-        await access.IsEntitledAsync(studentId, courseId, cancellationToken);
 
     private bool TryGetStudentId(out Guid studentId) =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out studentId);

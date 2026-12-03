@@ -120,6 +120,11 @@ public sealed class CertificateEligibilityService(ApplicationDbContext dbContext
         var hasApproval = enrollmentId is Guid eid2
             && await dbContext.CertificateApprovals.AnyAsync(a => a.EnrollmentId == eid2, cancellationToken);
 
+        // Check fee payment status
+        var hasPaidFees = enrollmentId is Guid eid3
+            && await dbContext.FeePayments.AsNoTracking()
+                .AnyAsync(p => p.EnrollmentId == eid3 && p.Status == FeePaymentStatus.Completed, cancellationToken);
+
         var outstanding = new List<string>();
         if (!course.CertificateAvailable) outstanding.Add("This course does not offer a certificate.");
         if (lessonIds.Length > 0 && completedLessons < lessonIds.Length)
@@ -157,6 +162,10 @@ public sealed class CertificateEligibilityService(ApplicationDbContext dbContext
                 case CertificateEligibilityType.AdministrativeApproval:
                     if (rule.IsRequired && !hasApproval)
                         outstanding.Add("Awaiting administrative approval.");
+                    break;
+                case CertificateEligibilityType.FeePayment:
+                    if (rule.IsRequired && !hasPaidFees)
+                        outstanding.Add("Outstanding fees must be paid before certificate issuance.");
                     break;
             }
         }

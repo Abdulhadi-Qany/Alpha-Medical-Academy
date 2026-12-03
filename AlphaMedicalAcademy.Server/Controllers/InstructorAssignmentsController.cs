@@ -33,6 +33,8 @@ public sealed class InstructorAssignmentsController(
                 assignment.LateSubmissionPolicy, assignment.ResubmissionPolicy, assignment.AllowLateSubmissions,
                 assignment.AllowResubmissions, assignment.AllowedFileTypes, assignment.MaxUploadSizeMb,
                 assignment.ReferenceAttachments, assignment.RubricJson, assignment.AllowExternalLink,
+                assignment.GroupMode, assignment.GroupMaxSize, assignment.AllowStudentGroupFormation,
+                assignment.GroupFormationDeadlineUtc,
                 assignment.Submissions.Count))
             .ToListAsync(cancellationToken);
         Response.Headers.CacheControl = "no-store";
@@ -49,7 +51,8 @@ public sealed class InstructorAssignmentsController(
         if (!CanManageCourse(assignment.Course)) return Forbid();
 
         var submissionCount = await dbContext.AssignmentSubmissions.CountAsync(s => s.AssignmentId == assignmentId, cancellationToken);
-        return Ok(ToResponse(assignment, submissionCount));
+        var groupCount = await dbContext.AssignmentGroups.CountAsync(g => g.AssignmentId == assignmentId, cancellationToken);
+        return Ok(ToResponse(assignment, submissionCount, groupCount));
     }
 
     [HttpPost]
@@ -81,7 +84,11 @@ public sealed class InstructorAssignmentsController(
             MaxUploadSizeMb = request.MaxUploadSizeMb is > 0 and <= 100 ? request.MaxUploadSizeMb : 20,
             ReferenceAttachments = SerializeReferences(request.ReferenceAttachments),
             RubricJson = SerializeRubric(request.Rubric),
-            AllowExternalLink = request.AllowExternalLink
+            AllowExternalLink = request.AllowExternalLink,
+            GroupMode = request.GroupMode,
+            GroupMaxSize = request.GroupMaxSize,
+            AllowStudentGroupFormation = request.AllowStudentGroupFormation,
+            GroupFormationDeadlineUtc = request.GroupFormationDeadlineUtc?.ToUniversalTime()
         };
         dbContext.CourseAssignments.Add(assignment);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -138,6 +145,10 @@ public sealed class InstructorAssignmentsController(
         assignment.ReferenceAttachments = SerializeReferences(request.ReferenceAttachments);
         assignment.RubricJson = SerializeRubric(request.Rubric);
         assignment.AllowExternalLink = request.AllowExternalLink;
+        assignment.GroupMode = request.GroupMode;
+        assignment.GroupMaxSize = request.GroupMaxSize;
+        assignment.AllowStudentGroupFormation = request.AllowStudentGroupFormation;
+        assignment.GroupFormationDeadlineUtc = request.GroupFormationDeadlineUtc?.ToUniversalTime();
         assignment.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return Ok(ToResponse(assignment, 0));
@@ -296,17 +307,26 @@ public sealed class InstructorAssignmentsController(
         }));
     }
 
-    private static AssignmentResponse ToResponse(CourseAssignment assignment, int submissionCount) =>
+    private static AssignmentResponse ToResponse(CourseAssignment assignment, int submissionCount, int groupCount = 0) =>
         new(assignment.Id, assignment.Title, assignment.Description, assignment.Instructions,
             assignment.SectionId, assignment.LessonId, assignment.MaxScore, assignment.PassingMarks,
             assignment.StartsAtUtc, assignment.DueAtUtc, assignment.LateSubmissionPolicy,
             assignment.ResubmissionPolicy, assignment.AllowLateSubmissions, assignment.AllowResubmissions,
             assignment.AllowedFileTypes, assignment.MaxUploadSizeMb, assignment.ReferenceAttachments,
-            assignment.RubricJson, assignment.AllowExternalLink, submissionCount);
+            assignment.RubricJson, assignment.AllowExternalLink,
+            assignment.GroupMode, assignment.GroupMaxSize, assignment.AllowStudentGroupFormation,
+            assignment.GroupFormationDeadlineUtc,
+            submissionCount);
 
     public sealed record ReferenceAttachmentDto(string Name, string Url);
 
     public sealed record RubricCriterionDto(string? Id, string Title, string? Description, decimal MaxPoints);
+
+    public sealed record ReviewRequest(
+        [Required] string Status,
+        int? Score,
+        [StringLength(4000)] string? Feedback,
+        IReadOnlyDictionary<string, decimal>? RubricScores);
 
     public sealed record AssignmentRequest(
         [Required, StringLength(180, MinimumLength = 2)] string Title,
@@ -326,13 +346,11 @@ public sealed class InstructorAssignmentsController(
         [Range(1, 100)] int MaxUploadSizeMb,
         IReadOnlyCollection<ReferenceAttachmentDto>? ReferenceAttachments,
         IReadOnlyCollection<RubricCriterionDto>? Rubric,
-        bool AllowExternalLink);
-
-    public sealed record ReviewRequest(
-        [Required, RegularExpression("^(UnderReview|Graded|ReturnedForRevision|Rejected)$")] string Status,
-        [Range(0, 10000)] int? Score,
-        [StringLength(5000)] string? Feedback,
-        Dictionary<string, decimal>? RubricScores);
+        bool AllowExternalLink,
+        AssignmentGroupMode GroupMode = AssignmentGroupMode.Individual,
+        [Range(1, 20)] int GroupMaxSize = 4,
+        bool AllowStudentGroupFormation = true,
+        DateTimeOffset? GroupFormationDeadlineUtc = null);
 
     public sealed record AssignmentListResponse(bool CanEdit, IReadOnlyCollection<AssignmentResponse> Assignments);
 
@@ -340,7 +358,10 @@ public sealed class InstructorAssignmentsController(
         Guid? SectionId, Guid? LessonId, int MaxScore, int PassingMarks, DateTimeOffset? StartsAtUtc,
         DateTimeOffset? DueAtUtc, string? LateSubmissionPolicy, string? ResubmissionPolicy,
         bool AllowLateSubmissions, bool AllowResubmissions, string AllowedFileTypes, int MaxUploadSizeMb,
-        string? ReferenceAttachments, string? RubricJson, bool AllowExternalLink, int SubmissionCount);
+        string? ReferenceAttachments, string? RubricJson, bool AllowExternalLink,
+        AssignmentGroupMode GroupMode, int GroupMaxSize, bool AllowStudentGroupFormation,
+        DateTimeOffset? GroupFormationDeadlineUtc,
+        int SubmissionCount);
 
     public sealed record AttachmentDto(Guid Id, string FileName, string ContentType, long SizeBytes);
 

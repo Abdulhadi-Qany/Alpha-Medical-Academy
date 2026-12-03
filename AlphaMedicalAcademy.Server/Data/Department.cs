@@ -6,9 +6,17 @@ public sealed class Department
 
     public string Name { get; set; } = string.Empty;
 
+    public string NameFa { get; set; } = string.Empty;
+
+    public string NamePs { get; set; } = string.Empty;
+
     public string Slug { get; set; } = string.Empty;
 
     public string Description { get; set; } = string.Empty;
+
+    public string DescriptionFa { get; set; } = string.Empty;
+
+    public string DescriptionPs { get; set; } = string.Empty;
 
     public string? ImageUrl { get; set; }
 
@@ -23,6 +31,10 @@ public sealed class Department
     public int DisplayOrder { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    public bool IsDeleted { get; set; } = false;
+
+    public DateTimeOffset? DeletedAtUtc { get; set; }
 
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 

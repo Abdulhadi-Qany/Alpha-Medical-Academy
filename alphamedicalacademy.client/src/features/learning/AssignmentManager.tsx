@@ -40,6 +40,10 @@ interface Assignment {
   referenceAttachments: string | null;
   rubricJson: string | null;
   allowExternalLink: boolean;
+  groupMode: 'Individual' | 'Group';
+  groupMaxSize: number;
+  allowStudentGroupFormation: boolean;
+  groupFormationDeadlineUtc: string | null;
   submissionCount: number;
 }
 
@@ -67,6 +71,10 @@ interface AssignmentDraft {
   referenceAttachments: ReferenceAttachment[];
   rubric: RubricCriterion[];
   allowExternalLink: boolean;
+  groupMode: 'Individual' | 'Group';
+  groupMaxSize: number;
+  allowStudentGroupFormation: boolean;
+  groupFormationDeadlineUtc: string;
 }
 
 interface Submission {
@@ -93,7 +101,8 @@ const emptyDraft: AssignmentDraft = {
   maxScore: 100, passingMarks: 50, startsAtUtc: '', dueAtUtc: '',
   lateSubmissionPolicy: '', resubmissionPolicy: '', allowLateSubmissions: false,
   allowResubmissions: false, allowedFileTypes: 'pdf,docx,doc,png,jpg,jpeg',
-  maxUploadSizeMb: 20, referenceAttachments: [], rubric: [], allowExternalLink: false
+  maxUploadSizeMb: 20, referenceAttachments: [], rubric: [], allowExternalLink: false,
+  groupMode: 'Individual', groupMaxSize: 4, allowStudentGroupFormation: true, groupFormationDeadlineUtc: ''
 };
 
 export function AssignmentManager({ courseId }: { courseId: string }) {
@@ -138,7 +147,11 @@ export function AssignmentManager({ courseId }: { courseId: string }) {
           maxUploadSizeMb: draft.maxUploadSizeMb,
           referenceAttachments: draft.referenceAttachments.filter((r) => r.name && r.url),
           rubric: draft.rubric.filter((r) => r.title.trim()),
-          allowExternalLink: draft.allowExternalLink
+          allowExternalLink: draft.allowExternalLink,
+          groupMode: draft.groupMode,
+          groupMaxSize: draft.groupMaxSize,
+          allowStudentGroupFormation: draft.allowStudentGroupFormation,
+          groupFormationDeadlineUtc: draft.groupFormationDeadlineUtc ? new Date(draft.groupFormationDeadlineUtc).toISOString() : null
         })
       });
       setShowCreate(false);
@@ -173,11 +186,12 @@ export function AssignmentManager({ courseId }: { courseId: string }) {
       {currentLoad === null ? <p role="status">Loading assignments…</p> : currentLoad.error ? <p className="catalog-error" role="alert">{currentLoad.error}</p> : currentLoad.result?.assignments.length === 0 ? <p className="catalog-muted">No assignments have been created for this course.</p> : currentLoad.result?.assignments.map((assignment) => (
         <article className="assignment-manager-card" key={assignment.id}>
           {editingId === assignment.id ? <AssignmentForm initial={toDraft(assignment)} saving={saving} onCancel={() => setEditingId(null)} onSave={(draft) => save(draft, assignment.id)} /> : <>
-            <div className="student-assignment-heading"><div><h3>{assignment.title}</h3><span>{assignment.maxScore} points · Pass {assignment.passingMarks} · {assignment.submissionCount} submission{assignment.submissionCount === 1 ? '' : 's'}{assignment.dueAtUtc ? ` · Due ${formatDate(assignment.dueAtUtc)}` : ' · No deadline'}{assignment.allowExternalLink ? ' · External links allowed' : ''}</span></div></div>
+            <div className="student-assignment-heading"><div><h3>{assignment.title}</h3><span>{assignment.maxScore} points · Pass {assignment.passingMarks} · {assignment.submissionCount} submission{assignment.submissionCount === 1 ? '' : 's'}{assignment.dueAtUtc ? ` · Due ${formatDate(assignment.dueAtUtc)}` : ' · No deadline'}{assignment.allowExternalLink ? ' · External links allowed' : ''}{assignment.groupMode === 'Group' ? ` · Group (max {assignment.groupMaxSize})` : ''}</span></div></div>
             {assignment.description && <p className="assignment-description">{assignment.description}</p>}
             <p className="assignment-instructions">{assignment.instructions}</p>
             <div className="content-manager-actions">
               <button className="button button-outline" disabled={saving} onClick={() => setSelectedId(selectedId === assignment.id ? null : assignment.id)} type="button">{selectedId === assignment.id ? 'Hide submissions' : 'Review submissions'}</button>
+              {assignment.groupMode === 'Group' && <button className="button button-outline" disabled={saving} onClick={() => window.open(`/instructor/courses/${courseId}/assignments/${assignment.id}/groups`, '_blank')} type="button">Manage Groups</button>}
               {currentLoad.result?.canEdit && assignment.submissionCount === 0 && <><button className="filter-clear" disabled={saving} onClick={() => setEditingId(assignment.id)} type="button">Edit</button><button className="filter-clear" disabled={saving} onClick={() => void deleteAssignment(assignment)} type="button">Delete</button></>}
             </div>
             {selectedId === assignment.id && <SubmissionReviewList assignment={assignment} courseId={courseId} />}
@@ -225,6 +239,24 @@ function AssignmentForm({ initial, saving, onSave, onCancel }: {
       <label className="assignment-checkbox"><input checked={draft.allowLateSubmissions} onChange={(event) => update('allowLateSubmissions', event.target.checked)} type="checkbox" /><span>Accept late submissions</span></label>
       <label className="assignment-checkbox"><input checked={draft.allowResubmissions} onChange={(event) => update('allowResubmissions', event.target.checked)} type="checkbox" /><span>Allow resubmission after instructor review</span></label>
       <label className="assignment-checkbox"><input checked={draft.allowExternalLink} onChange={(event) => update('allowExternalLink', event.target.checked)} type="checkbox" /><span>Allow external link submissions</span></label>
+
+      <fieldset className="assignment-group-settings">
+        <legend>Group Assignment Settings</legend>
+        <label className="filter-control">
+          <span>Assignment Mode</span>
+          <select onChange={(event) => update('groupMode', event.target.value as 'Individual' | 'Group')} value={draft.groupMode}>
+            <option value="Individual">Individual</option>
+            <option value="Group">Group</option>
+          </select>
+        </label>
+        {draft.groupMode === 'Group' && (
+          <>
+            <label className="filter-control"><span>Max Group Size</span><input max={20} min={2} onChange={(event) => update('groupMaxSize', Number(event.target.value))} required type="number" value={draft.groupMaxSize} /></label>
+            <label className="assignment-checkbox"><input checked={draft.allowStudentGroupFormation} onChange={(event) => update('allowStudentGroupFormation', event.target.checked)} type="checkbox" /><span>Allow students to form their own groups</span></label>
+            <label className="filter-control"><span>Group Formation Deadline (optional)</span><input onChange={(event) => update('groupFormationDeadlineUtc', event.target.value)} type="datetime-local" value={draft.groupFormationDeadlineUtc} /></label>
+          </>
+        )}
+      </fieldset>
 
       <fieldset className="assignment-rubric">
         <legend>Rubric</legend>
@@ -364,7 +396,10 @@ function toDraft(assignment: Assignment): AssignmentDraft {
     lateSubmissionPolicy: assignment.lateSubmissionPolicy ?? '', resubmissionPolicy: assignment.resubmissionPolicy ?? '',
     allowLateSubmissions: assignment.allowLateSubmissions, allowResubmissions: assignment.allowResubmissions,
     allowedFileTypes: assignment.allowedFileTypes, maxUploadSizeMb: assignment.maxUploadSizeMb,
-    referenceAttachments, rubric, allowExternalLink: assignment.allowExternalLink
+    referenceAttachments, rubric, allowExternalLink: assignment.allowExternalLink,
+    groupMode: assignment.groupMode, groupMaxSize: assignment.groupMaxSize,
+    allowStudentGroupFormation: assignment.allowStudentGroupFormation,
+    groupFormationDeadlineUtc: assignment.groupFormationDeadlineUtc ? toLocalDateTime(assignment.groupFormationDeadlineUtc) : ''
   };
 }
 

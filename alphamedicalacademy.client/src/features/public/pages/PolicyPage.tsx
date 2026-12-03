@@ -10,6 +10,7 @@ const POLICY_LABELS: Record<string, string> = {
   privacy: 'Privacy policy',
   terms: 'Terms and conditions',
   refund: 'Refund policy',
+  accessibility: 'Accessibility statement',
 };
 
 export function PolicyPage({ slug }: { slug: string }) {

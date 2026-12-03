@@ -1,12 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using System.Security.Claims;
+using AlphaMedicalAcademy.Server.Common;
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Discovery;
 using AlphaMedicalAcademy.Server.Recommendations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.ResponseCaching;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Controllers;
@@ -19,11 +21,15 @@ public sealed class CourseDiscoveryController(
     IRecommendationProvider recommendationProvider) : ControllerBase
 {
     [HttpGet("courses")]
+    [ResponseCache(Duration = 30, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "search", "departmentId", "categoryId", "subcategoryId", "courseTypeId", "academicProgramId", "tagId", "instructorId", "difficulty", "language", "minimumPrice", "maximumPrice", "certificateAvailable", "minimumRating", "publishedFrom", "publishedTo", "minimumDurationMinutes", "maximumDurationMinutes", "freeOnly", "sort", "page", "pageSize" })]
     public async Task<IActionResult> SearchCourses(
         [FromQuery] string? search,
         [FromQuery] Guid? departmentId,
         [FromQuery] Guid? categoryId,
         [FromQuery] Guid? subcategoryId,
+        [FromQuery] Guid? courseTypeId,
+        [FromQuery] Guid? academicProgramId,
+        [FromQuery] Guid? tagId,
         [FromQuery] Guid? instructorId,
         [FromQuery] CourseDifficulty? difficulty,
         [FromQuery] string? language,
@@ -95,6 +101,9 @@ public sealed class CourseDiscoveryController(
                 return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "Search text cannot exceed 120 characters." });
             }
 
+            // Expand search term with synonyms
+            var searchTerms = await ExpandSearchTermsAsync(term, cancellationToken);
+
             // Optimized path: SQL Server full-text search (sargable, uses the full-text index).
             // Falls back to a LIKE scan when full-text is unavailable or returns no rows.
             var fullTextIds = await SearchByFullTextAsync(term, cancellationToken);
@@ -104,22 +113,32 @@ public sealed class CourseDiscoveryController(
             }
             else
             {
-                query = query.Where(course => course.Title.Contains(term)
-                    || course.ShortDescription.Contains(term)
-                    || course.FullDescription.Contains(term)
-                    || (course.Keywords != null && course.Keywords.Contains(term))
-                    || course.Department.Name.Contains(term)
-                    || course.Category.Name.Contains(term)
-                    || (course.Subcategory != null && course.Subcategory.Name.Contains(term))
-                    || (course.Instructor != null && (course.Instructor.FirstName + " " + course.Instructor.LastName).Contains(term))
-                    || course.Instructors.Any(cohort => (cohort.Instructor.FirstName + " " + cohort.Instructor.LastName).Contains(term))
-                    || course.LearningObjectives.Any(objective => objective.Description.Contains(term)));
+                // Build OR conditions for all search terms (original + synonyms)
+                var predicate = PredicateBuilder.False<Course>();
+                foreach (var searchTerm in searchTerms)
+                {
+                    var localTerm = searchTerm;
+                    predicate = predicate.Or(course => course.Title.Contains(localTerm)
+                        || course.ShortDescription.Contains(localTerm)
+                        || course.FullDescription.Contains(localTerm)
+                        || (course.Keywords != null && course.Keywords.Contains(localTerm))
+                        || course.Department.Name.Contains(localTerm)
+                        || course.Category.Name.Contains(localTerm)
+                        || (course.Subcategory != null && course.Subcategory.Name.Contains(localTerm))
+                        || (course.Instructor != null && (course.Instructor.FirstName + " " + course.Instructor.LastName).Contains(localTerm))
+                        || course.Instructors.Any(cohort => (cohort.Instructor.FirstName + " " + cohort.Instructor.LastName).Contains(localTerm))
+                        || course.LearningObjectives.Any(objective => objective.Description.Contains(localTerm)));
+                }
+                query = query.Where(predicate);
             }
         }
 
         if (departmentId.HasValue) query = query.Where(course => course.DepartmentId == departmentId.Value);
         if (categoryId.HasValue) query = query.Where(course => course.CategoryId == categoryId.Value);
         if (subcategoryId.HasValue) query = query.Where(course => course.SubcategoryId == subcategoryId.Value);
+        if (courseTypeId.HasValue) query = query.Where(course => course.CourseTypeEntityId == courseTypeId.Value);
+        if (academicProgramId.HasValue) query = query.Where(course => course.AcademicProgramId == academicProgramId.Value);
+        if (tagId.HasValue) query = query.Where(course => course.CourseTags.Any(ct => ct.TagId == tagId.Value));
         if (instructorId.HasValue)
         {
             query = query.Where(course => course.InstructorUserId == instructorId.Value
@@ -168,40 +187,14 @@ public sealed class CourseDiscoveryController(
         var courses = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(course => new CourseDiscoveryResponse(
-                course.Id,
-                course.Title,
-                course.Slug,
-                course.ShortDescription,
-                course.ThumbnailUrl,
-                course.DepartmentId,
-                course.Department.Name,
-                course.Department.Slug,
-                course.CategoryId,
-                course.Category.Name,
-                course.Category.Slug,
-                course.SubcategoryId,
-                course.Subcategory != null ? course.Subcategory.Name : null,
-                course.Subcategory != null ? course.Subcategory.Slug : null,
-                course.Difficulty.ToString(),
-                course.Language,
-                course.DurationMinutes,
-                course.Price,
-                course.DiscountPrice,
-                course.CertificateAvailable,
-                course.Instructor != null ? course.Instructor.FirstName + " " + course.Instructor.LastName : null,
-                dbContext.Enrollments.Count(enrollment => enrollment.CourseId == course.Id),
-                dbContext.CourseReviews.Where(review => review.CourseId == course.Id)
-                    .Average(review => (double?)review.Rating) ?? 0,
-                dbContext.CourseReviews.Count(review => review.CourseId == course.Id),
-                course.CreatedAtUtc,
-                course.PublishedAtUtc))
+            .Select(c => CreateDiscoveryResponse(c))
             .ToListAsync(cancellationToken);
 
         return Ok(new PagedCourseDiscoveryResponse(courses, page, pageSize, totalCount));
     }
 
     [HttpGet("facets")]
+    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
     public async Task<IActionResult> GetFacets(CancellationToken cancellationToken)
     {
         var published = dbContext.Courses.AsNoTracking()
@@ -215,25 +208,28 @@ public sealed class CourseDiscoveryController(
 
         var subcategories = await published
             .Where(course => course.SubcategoryId != null)
-            .Select(course => new { Id = course.SubcategoryId!.Value, Name = course.Subcategory!.Name, course.CategoryId })
+            .Select(course => new { course.Subcategory!.Id, course.Subcategory.Name, course.Subcategory.CategoryId })
             .Distinct()
-            .OrderBy(subcategory => subcategory.Name)
+            .OrderBy(s => s.Name)
+            .Select(s => new FacetOption(s.Id, s.Name, s.CategoryId))
             .ToListAsync(cancellationToken);
 
         var instructors = await published
-            .Where(course => course.InstructorUserId != null && course.Instructor != null)
-            .Select(course => new { Id = course.InstructorUserId!.Value, Name = course.Instructor!.FirstName + " " + course.Instructor!.LastName })
+            .Where(course => course.InstructorUserId != null)
+            .Select(course => new { course.Instructor!.Id, course.Instructor.FirstName, course.Instructor.LastName })
             .Distinct()
-            .OrderBy(instructor => instructor.Name)
+            .OrderBy(i => i.FirstName).ThenBy(i => i.LastName)
+            .Select(i => new FacetOption(i.Id, i.FirstName + " " + i.LastName, null))
             .ToListAsync(cancellationToken);
 
         return Ok(new FacetsResponse(
             languages,
-            subcategories.Select(subcategory => new FacetOption(subcategory.Id, subcategory.Name, subcategory.CategoryId)).ToList(),
-            instructors.Select(instructor => new FacetOption(instructor.Id, instructor.Name, null)).ToList()));
+            subcategories,
+            instructors));
     }
 
     [HttpGet("featured")]
+    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "page", "pageSize" })]
     public async Task<IActionResult> GetFeaturedCourses(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 12,
@@ -245,6 +241,7 @@ public sealed class CourseDiscoveryController(
     }
 
     [HttpGet("popular")]
+    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "page", "pageSize" })]
     public async Task<IActionResult> GetPopularCourses(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 12,
@@ -256,6 +253,7 @@ public sealed class CourseDiscoveryController(
     }
 
     [HttpGet("recently-published")]
+    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "page", "pageSize" })]
     public async Task<IActionResult> GetRecentlyPublishedCourses(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 12,
@@ -267,6 +265,7 @@ public sealed class CourseDiscoveryController(
     }
 
     [HttpGet("free")]
+    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "page", "pageSize" })]
     public async Task<IActionResult> GetFreeCourses(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 12,
@@ -281,13 +280,14 @@ public sealed class CourseDiscoveryController(
         var courses = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(_discoveryProjection)
+            .Select(c => CreateDiscoveryResponse(c))
             .ToListAsync(cancellationToken);
 
         return Ok(new PagedCourseDiscoveryResponse(courses, page, pageSize, totalCount));
     }
 
     [HttpGet("specialties")]
+    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
     public async Task<IActionResult> GetMedicalSpecialties(CancellationToken cancellationToken)
     {
         var specialties = await dbContext.Departments.AsNoTracking()
@@ -307,78 +307,68 @@ public sealed class CourseDiscoveryController(
 
     [HttpGet("recommended")]
     [Authorize]
+    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "page", "pageSize" })]
     public async Task<IActionResult> GetRecommendedCourses(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 12,
         CancellationToken cancellationToken = default)
     {
-        if (page < 1 || pageSize is < 1 or > 100 || page > int.MaxValue / pageSize)
-        {
-            return BadRequest(new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Page must be positive, page offsets must fit within supported limits, and pageSize must be between 1 and 100."
-            });
-        }
+        if (!TryGetStudentId(out var studentId)) return Unauthorized();
 
-        if (!TryGetStudentId(out var userId)) return Unauthorized();
+        var recommended = await recommendationProvider.GetRecommendationsAsync(studentId, pageSize, page, cancellationToken);
 
-        var recommendations = await recommendationProvider.GetRecommendationsAsync(userId, page, pageSize, cancellationToken);
-        return Ok(recommendations);
+        return Ok(recommended);
     }
 
     private async Task<IActionResult> GetDiscoveryPage(
         Expression<Func<Course, bool>> filter,
-        Expression<Func<Course, object>> orderBySelector,
-        int page,
-        int pageSize,
-        CancellationToken cancellationToken)
+        Expression<Func<Course, object>> orderBy,
+        int page, int pageSize, CancellationToken cancellationToken)
     {
         var query = dbContext.Courses.AsNoTracking()
             .Where(course => course.Status == CourseStatus.Published)
-            .Where(filter)
-            .OrderByDescending(orderBySelector)
-            .ThenBy(course => course.Id);
+            .Where(filter);
 
         var totalCount = await query.CountAsync(cancellationToken);
         var courses = await query
+            .OrderByDescending(orderBy)
+            .ThenBy(course => course.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(_discoveryProjection)
+            .Select(c => CreateDiscoveryResponse(c))
             .ToListAsync(cancellationToken);
 
         return Ok(new PagedCourseDiscoveryResponse(courses, page, pageSize, totalCount));
     }
 
-    private readonly Expression<Func<Course, CourseDiscoveryResponse>> _discoveryProjection =
-        course => new CourseDiscoveryResponse(
-            course.Id,
-            course.Title,
-            course.Slug,
-            course.ShortDescription,
-            course.ThumbnailUrl,
-            course.DepartmentId,
-            course.Department.Name,
-            course.Department.Slug,
-            course.CategoryId,
-            course.Category.Name,
-            course.Category.Slug,
-            course.SubcategoryId,
-            course.Subcategory != null ? course.Subcategory.Name : null,
-            course.Subcategory != null ? course.Subcategory.Slug : null,
-            course.Difficulty.ToString(),
-            course.Language,
-            course.DurationMinutes,
-            course.Price,
-            course.DiscountPrice,
-            course.CertificateAvailable,
-            course.Instructor != null ? course.Instructor.FirstName + " " + course.Instructor.LastName : null,
-            dbContext.Enrollments.Count(enrollment => enrollment.CourseId == course.Id),
-            dbContext.CourseReviews.Where(review => review.CourseId == course.Id)
-                .Average(review => (double?)review.Rating) ?? 0,
-            dbContext.CourseReviews.Count(review => review.CourseId == course.Id),
-            course.CreatedAtUtc,
-            course.PublishedAtUtc);
+    private CourseDiscoveryResponse CreateDiscoveryResponse(Course course) => new CourseDiscoveryResponse(
+        course.Id,
+        course.Title,
+        course.Slug,
+        course.ShortDescription,
+        course.ThumbnailUrl,
+        course.DepartmentId,
+        course.Department.Name,
+        course.Department.Slug,
+        course.CategoryId,
+        course.Category.Name,
+        course.Category.Slug,
+        course.SubcategoryId,
+        course.Subcategory != null ? course.Subcategory.Name : null,
+        course.Subcategory != null ? course.Subcategory.Slug : null,
+        course.Difficulty.ToString(),
+        course.Language,
+        course.DurationMinutes,
+        course.Price,
+        course.DiscountPrice,
+        course.CertificateAvailable,
+        course.Instructor != null ? course.Instructor.FirstName + " " + course.Instructor.LastName : null,
+        dbContext.Enrollments.Count(enrollment => enrollment.CourseId == course.Id),
+        dbContext.CourseReviews.Where(review => review.CourseId == course.Id)
+            .Average(review => (double?)review.Rating) ?? 0,
+        dbContext.CourseReviews.Count(review => review.CourseId == course.Id),
+        course.CreatedAtUtc,
+        course.PublishedAtUtc);
 
     private async Task<HashSet<Guid>?> SearchByFullTextAsync(string term, CancellationToken cancellationToken)
     {
@@ -400,6 +390,32 @@ public sealed class CourseDiscoveryController(
     }
 
     private sealed record CourseSearchRow(Guid CourseId);
+
+    private async Task<List<string>> ExpandSearchTermsAsync(string term, CancellationToken cancellationToken)
+    {
+        var terms = new List<string> { term.ToLowerInvariant() };
+
+        // Look up synonyms for the search term
+        var synonyms = await dbContext.SearchSynonyms
+            .AsNoTracking()
+            .Where(s => s.Term.ToLower() == term.ToLower() || s.Synonym.ToLower() == term.ToLower())
+            .Select(s => new { s.Term, s.Synonym, s.IsBidirectional })
+            .ToListAsync(cancellationToken);
+
+        foreach (var syn in synonyms)
+        {
+            if (syn.Term.Equals(term, StringComparison.OrdinalIgnoreCase))
+            {
+                terms.Add(syn.Synonym.ToLowerInvariant());
+            }
+            else if (syn.Synonym.Equals(term, StringComparison.OrdinalIgnoreCase))
+            {
+                terms.Add(syn.Term.ToLowerInvariant());
+            }
+        }
+
+        return terms.Distinct().ToList();
+    }
 
     private bool TryGetStudentId(out Guid studentId) =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out studentId);

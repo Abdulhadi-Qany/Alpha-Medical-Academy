@@ -1,5 +1,6 @@
 using AlphaMedicalAcademy.Server.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace AlphaMedicalAcademy.Server.Services;
 
@@ -39,7 +40,15 @@ public sealed record GradebookSnapshot(
     decimal CourseAverage,
     IReadOnlyDictionary<Guid, decimal?> CategoryAverages,
     int MissingCount,
-    int PendingCount);
+    int PendingCount,
+    WeightNormalizationInfo? WeightNormalization);
+
+public sealed record WeightNormalizationInfo(
+    bool Applied,
+    decimal OriginalWeightTotal,
+    decimal NormalizedWeightTotal,
+    IReadOnlyDictionary<Guid, decimal> OriginalWeights,
+    IReadOnlyDictionary<Guid, decimal> NormalizedWeights);
 
 public interface IGradeCalculationService
 {
@@ -200,7 +209,12 @@ public sealed class GradeCalculationService(ApplicationDbContext dbContext) : IG
             c => c.Id,
             c => (decimal?)(rows.Count > 0 ? Math.Round(rows.Average(r => r.CategoryScores.GetValueOrDefault(c.Id) ?? 0m), 2) : 0m));
 
-        return new GradebookSnapshot(config, categories, manualAssessments, rows, courseAverage, categoryAverages, missingCount, pendingCount);
+        // Get weight normalization from the first student's computation (all students share the same categories)
+        var firstComputed = rows.Count > 0 
+            ? ComputeFinal(rows[0].Assessments.ToList(), categories, config) 
+            : new FinalResult(0, new Dictionary<Guid, decimal?>(), null, null, false, GradeCompletionStatus.Provisional, 0, null);
+
+        return new GradebookSnapshot(config, categories, manualAssessments, rows, courseAverage, categoryAverages, missingCount, pendingCount, firstComputed.WeightNormalization);
     }
 
     public async Task<StudentCourseGrade> ComputeAndPersistAsync(Guid courseId, Guid studentId, CancellationToken cancellationToken)
@@ -208,6 +222,9 @@ public sealed class GradeCalculationService(ApplicationDbContext dbContext) : IG
         var snapshot = await BuildGradebookAsync(courseId, cancellationToken);
         var row = snapshot.Students.FirstOrDefault(s => s.StudentUserId == studentId);
         var config = snapshot.Config;
+
+        // Create or get grading rule version
+        var ruleVersion = await GetOrCreateGradingRuleVersionAsync(courseId, config, snapshot.Categories, snapshot.ManualAssessments, "Auto-computed", cancellationToken);
 
         var grade = await dbContext.StudentCourseGrades
             .FirstOrDefaultAsync(g => g.CourseId == courseId && g.StudentUserId == studentId, cancellationToken);
@@ -219,15 +236,109 @@ public sealed class GradeCalculationService(ApplicationDbContext dbContext) : IG
 
         var final = row?.FinalPercentage ?? 0m;
         if (grade.IsManuallyAdjusted) final = Math.Clamp(final + grade.ManualAdjustmentPercent, 0, 100);
+        
+        var oldPercentage = grade.FinalPercentage;
         grade.FinalPercentage = final;
         grade.LetterGrade = LetterFor(final);
         grade.GpaPoints = GpaFor(final);
         grade.Passed = final >= config.PassingScorePercent;
-        grade.CompletionStatus = row?.CompletionStatus ?? GradeCompletionStatus.InProgress;
+        grade.CompletionStatus = row?.CompletionStatus ?? GradeCompletionStatus.Provisional;
         grade.ComputedAtUtc = DateTimeOffset.UtcNow;
         grade.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // Create assessment snapshot
+        await CreateAssessmentSnapshotAsync(courseId, studentId, ruleVersion.Id, row, grade, cancellationToken);
+
         return grade;
+    }
+
+    private async Task<GradingRuleVersion> GetOrCreateGradingRuleVersionAsync(Guid courseId, CourseGradingConfig config, 
+        IReadOnlyList<GradeCategory> categories, IReadOnlyList<ManualAssessment> manualAssessments, 
+        string description, CancellationToken cancellationToken)
+    {
+        var latest = await dbContext.GradingRuleVersions
+            .Where(v => v.CourseId == courseId)
+            .OrderByDescending(v => v.Version)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var configObj = new
+        {
+            config.Id,
+            config.CourseId,
+            config.PassingScorePercent,
+            config.GradeScale,
+            config.LatePenaltyPercent,
+            config.MissingCountsAsZero,
+            config.AllowExemptions,
+            config.AllowRetakes,
+            config.RetakeUsesBest
+        };
+        var categoriesObj = categories.Select(c => new { c.Id, c.Name, c.Type, c.Weight, c.Position, c.IsActive }).ToList();
+        var assessmentsObj = manualAssessments.Select(a => new { a.Id, a.CategoryId, a.Title, a.MaxMarks, a.Position }).ToList();
+        
+        var configJson = JsonSerializer.Serialize(new { Config = configObj, Categories = categoriesObj, ManualAssessments = assessmentsObj });
+
+        if (latest is not null && latest.ConfigJson == configJson)
+        {
+            return latest;
+        }
+
+        var newVersion = (latest?.Version ?? 0) + 1;
+        var version = new GradingRuleVersion
+        {
+            Id = Guid.NewGuid(),
+            CourseId = courseId,
+            Version = newVersion,
+            ConfigJson = configJson,
+            CreatedByUserId = "system",
+            Description = description,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        dbContext.GradingRuleVersions.Add(version);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return version;
+    }
+
+    private async Task CreateAssessmentSnapshotAsync(Guid courseId, Guid studentId, Guid ruleVersionId, 
+        StudentGradeRow? row, StudentCourseGrade grade, CancellationToken cancellationToken)
+    {
+        if (row is null) return;
+
+        var snapshotObj = new
+        {
+            row.StudentUserId,
+            row.FirstName,
+            row.LastName,
+            row.Email,
+            Assessments = row.Assessments,
+            CategoryScores = row.CategoryScores,
+            row.FinalPercentage,
+            row.LetterGrade,
+            row.GpaPoints,
+            row.Passed,
+            row.CompletionStatus,
+            row.IsManuallyAdjusted,
+            row.ManualAdjustmentPercent
+        };
+
+        var snapshot = new AssessmentSnapshot
+        {
+            Id = Guid.NewGuid(),
+            CourseId = courseId,
+            StudentUserId = studentId,
+            GradingRuleVersionId = ruleVersionId,
+            SnapshotJson = JsonSerializer.Serialize(snapshotObj),
+            FinalPercentage = grade.FinalPercentage,
+            LetterGrade = grade.LetterGrade,
+            GpaPoints = grade.GpaPoints,
+            Passed = grade.Passed,
+            CompletionStatus = grade.CompletionStatus,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        dbContext.AssessmentSnapshots.Add(snapshot);
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<CourseGradingConfig> GetOrCreateConfigAsync(Guid courseId, CancellationToken cancellationToken)
@@ -270,15 +381,51 @@ public sealed class GradeCalculationService(ApplicationDbContext dbContext) : IG
             score, pct, IsMissing: score is null, IsExempt: false, IsLate: chosen.IsLate, IsRetake: subs.Count > 1);
     }
 
-    private sealed record FinalResult(decimal Final, IReadOnlyDictionary<Guid, decimal?> CategoryScores, string? Letter,
-        decimal? Gpa, bool Passed, GradeCompletionStatus Completion, int Missing);
+    internal sealed record FinalResult(decimal Final, IReadOnlyDictionary<Guid, decimal?> CategoryScores, string? Letter,
+        decimal? Gpa, bool Passed, GradeCompletionStatus Completion, int Missing, WeightNormalizationInfo? WeightNormalization);
 
-    private static FinalResult ComputeFinal(List<AssessmentResultRow> results, List<GradeCategory> categories, CourseGradingConfig config)
+    internal static FinalResult ComputeFinal(List<AssessmentResultRow> results, List<GradeCategory> categories, CourseGradingConfig config)
     {
         var categoryScores = new Dictionary<Guid, decimal?>();
         var weightedSum = 0m;
         var weightTotal = 0m;
         var missing = 0;
+
+        // Weight normalization: if active weights don't sum to 100, normalize them proportionally
+        var activeCategories = categories.Where(c => c.IsActive).ToList();
+        var originalWeights = activeCategories.ToDictionary(c => c.Id, c => c.Weight);
+        var originalWeightTotal = activeCategories.Sum(c => c.Weight);
+        
+        var normalizedWeights = new Dictionary<Guid, decimal>();
+        WeightNormalizationInfo? weightNormalization = null;
+        
+        if (originalWeightTotal > 0 && Math.Abs(originalWeightTotal - 100m) > 0.01m)
+        {
+            // Normalize weights proportionally
+            foreach (var cat in activeCategories)
+            {
+                normalizedWeights[cat.Id] = Math.Round(cat.Weight * 100m / originalWeightTotal, 2);
+            }
+            weightNormalization = new WeightNormalizationInfo(
+                Applied: true,
+                OriginalWeightTotal: originalWeightTotal,
+                NormalizedWeightTotal: 100m,
+                OriginalWeights: originalWeights,
+                NormalizedWeights: normalizedWeights);
+        }
+        else
+        {
+            foreach (var cat in activeCategories)
+            {
+                normalizedWeights[cat.Id] = cat.Weight;
+            }
+            weightNormalization = new WeightNormalizationInfo(
+                Applied: false,
+                OriginalWeightTotal: originalWeightTotal,
+                NormalizedWeightTotal: originalWeightTotal,
+                OriginalWeights: originalWeights,
+                NormalizedWeights: normalizedWeights);
+        }
 
         foreach (var category in categories)
         {
@@ -306,8 +453,9 @@ public sealed class GradeCalculationService(ApplicationDbContext dbContext) : IG
             categoryScores[category.Id] = categoryScore;
             if (categoryScore.HasValue)
             {
-                weightedSum += categoryScore.Value * category.Weight;
-                weightTotal += category.Weight;
+                var weight = normalizedWeights.GetValueOrDefault(category.Id, category.Weight);
+                weightedSum += categoryScore.Value * weight;
+                weightTotal += weight;
             }
         }
 
@@ -319,13 +467,13 @@ public sealed class GradeCalculationService(ApplicationDbContext dbContext) : IG
             weightTotal += 1m;
         }
 
-        var final = weightTotal > 0 ? Math.Round(weightedSum / weightTotal, 2) : 0m;
+        var final = weightTotal > 0 ? Math.Round(weightedSum / weightTotal, 2, MidpointRounding.AwayFromZero) : 0m;
         final = Math.Clamp(final, 0, 100);
         var passed = final >= config.PassingScorePercent;
         var completion = passed ? GradeCompletionStatus.Completed
-            : missing > 0 ? GradeCompletionStatus.InProgress
+            : missing > 0 ? GradeCompletionStatus.Provisional
             : GradeCompletionStatus.Failed;
-        return new FinalResult(final, categoryScores, LetterFor(final), GpaFor(final), passed, completion, missing);
+        return new FinalResult(final, categoryScores, LetterFor(final), GpaFor(final), passed, completion, missing, weightNormalization);
     }
 
     public static string LetterFor(decimal percentage) => percentage switch

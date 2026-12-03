@@ -25,23 +25,39 @@ interface UploadResponse {
   expiresAtUtc: string;
 }
 
+interface ProviderConfig {
+  provider: string;
+  configured: boolean;
+  requiresConfig: string[];
+}
+
 export function VideoManager({ courseId, sectionId, lessonId }: { courseId: string; sectionId: string; lessonId: string }) {
   const [video, setVideo] = useState<ManagedVideo | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [providers, setProviders] = useState<ProviderConfig[]>([]);
 
   useEffect(() => {
     let active = true;
-    apiRequest<ManagedVideo>(`/admin/catalog/courses/${courseId}/sections/${sectionId}/lessons/${lessonId}/video`)
-      .then((item) => { if (active) setVideo(item); })
-      .catch((requestError: unknown) => {
-        if (!active) return;
-        if (requestError instanceof ApiError && requestError.status === 404) setVideo(null);
-        else setError(messageFor(requestError));
-      })
-      .finally(() => { if (active) setLoading(false); });
+    Promise.all([
+      apiRequest<ManagedVideo>(`/admin/catalog/courses/${courseId}/sections/${sectionId}/lessons/${lessonId}/video`),
+      apiRequest<ProviderConfig[]>(`/admin/video/providers/status`)
+    ]).then(([videoResult, providersResult]) => {
+      if (!active) return;
+      if (videoResult) setVideo(videoResult);
+      if (providersResult) setProviders(providersResult);
+    }).catch((requestError: unknown) => {
+      if (!active) return;
+      if (requestError instanceof ApiError && requestError.status === 404) {
+        setVideo(null);
+      } else {
+        setError(messageFor(requestError));
+      }
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
     return () => { active = false; };
   }, [courseId, sectionId, lessonId]);
 
@@ -54,13 +70,18 @@ export function VideoManager({ courseId, sectionId, lessonId }: { courseId: stri
       setError('Select a video file to upload.');
       return;
     }
+    const selectedProvider = String(data.get('provider') ?? 'Mux');
+    const providerConfig = providers.find(p => p.provider === selectedProvider);
+    if (providerConfig && !providerConfig.configured) {
+      setError(`Provider ${selectedProvider} is not configured. Required: ${providerConfig.requiresConfig.join(', ')}. Configure in appsettings.json or use LocalDev for development.`);
+      return;
+    }
     setUploading(true);
     setError(null);
     setProgress(0);
     try {
-      const provider = String(data.get('provider') ?? 'Mux');
       const upload = await apiRequest<UploadResponse>(`/admin/catalog/courses/${courseId}/sections/${sectionId}/lessons/${lessonId}/video/uploads`, {
-        method: 'POST', body: JSON.stringify({ title: String(data.get('title') ?? ''), description: String(data.get('description') ?? '') || null, provider })
+        method: 'POST', body: JSON.stringify({ title: String(data.get('title') ?? ''), description: String(data.get('description') ?? '') || null, provider: selectedProvider })
       });
       await directUpload(upload, file);
       await refreshStatus(upload.assetId);
@@ -141,7 +162,7 @@ export function VideoManager({ courseId, sectionId, lessonId }: { courseId: stri
     }
   }
 
-  if (loading) return <p className="assessment-editor-hint">Loading managed video…</p>;
+  if (loading) return <p className="assessment-editor-hint">Loading managed video&hellip;</p>;
 
   return (
     <div className="video-manager">
@@ -149,7 +170,7 @@ export function VideoManager({ courseId, sectionId, lessonId }: { courseId: stri
       {error && <p className="catalog-error" role="alert">{error}</p>}
       {video ? (
         <>
-          <div className="video-manager-status"><div><strong>{video.title}</strong><p>{video.provider} · {video.status}{video.durationSeconds ? ` · ${formatDuration(video.durationSeconds)}` : ''}</p>{video.processingError && <p className="catalog-error">{video.processingError}</p>}</div>{video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" />}</div>
+          <div className="video-manager-status"><div><strong>{video.title}</strong><p>{video.provider} &middot; {video.status}{video.durationSeconds ? ` &middot; ${formatDuration(video.durationSeconds)}` : ''}</p>{video.processingError && <p className="catalog-error">{video.processingError}</p>}</div>{video.thumbnailUrl && <img src={video.thumbnailUrl} alt="" />}</div>
           <div className="content-manager-actions"><button className="filter-clear" disabled={uploading} onClick={() => void refreshStatus(video.id)} type="button">Refresh status</button>{video.playbackUrl && <a className="filter-clear" href={video.playbackUrl} target="_blank" rel="noreferrer">Preview</a>}<button className="filter-clear" disabled={uploading} onClick={deleteVideo} type="button">Delete video</button></div>
           <form className="content-manager-form" onSubmit={saveSubtitle}><h3>Add subtitles</h3><div className="assignment-form-grid"><label className="filter-control"><span>Language</span><select name="languageCode"><option value="en">English</option><option value="da">Dari</option><option value="ps">Pashto</option></select></label><label className="filter-control"><span>Label</span><input name="label" required maxLength={100} defaultValue="English" /></label></div><label className="filter-control"><span>WebVTT URL (optional)</span><input name="url" type="url" maxLength={2048} /></label><label className="filter-control"><span>Or paste WebVTT content</span><textarea name="content" rows={5} maxLength={200000} /></label><label className="assignment-checkbox"><input name="isDefault" type="checkbox" />Default subtitle</label><button className="button button-outline" type="submit">Save subtitles</button></form>
           <form className="content-manager-form" onSubmit={saveTranscript}><h3>Lesson transcript</h3><div className="assignment-form-grid"><label className="filter-control"><span>Language</span><select name="languageCode"><option value="en">English</option><option value="da">Dari</option><option value="ps">Pashto</option></select></label><label className="filter-control"><span>Label</span><input name="label" required maxLength={100} defaultValue="English" /></label></div><label className="filter-control"><span>Transcript text</span><textarea name="content" required rows={8} maxLength={200000} /></label><button className="button button-outline" type="submit">Save transcript</button></form>
@@ -157,11 +178,29 @@ export function VideoManager({ courseId, sectionId, lessonId }: { courseId: stri
       ) : (
         <form className="content-manager-form" onSubmit={createUpload}>
           <h3>Upload a new lecture video</h3>
-          <div className="assignment-form-grid"><label className="filter-control"><span>Provider</span><select name="provider"><option value="Mux">Mux</option><option value="CloudflareStream">Cloudflare Stream</option><option value="BunnyStream">Bunny Stream</option></select></label><label className="filter-control"><span>Video title</span><input name="title" minLength={2} maxLength={180} required /></label></div>
+          <div className="assignment-form-grid">
+            <label className="filter-control">
+              <span>Provider</span>
+              <select name="provider">
+                {providers.map(p => (
+                  <option key={p.provider} value={p.provider} disabled={!p.configured}>
+                    {p.provider}{p.configured ? '' : ' (not configured)'}
+                  </option>
+                ))}
+                {!providers.length && <>
+                  <option value="Mux">Mux</option>
+                  <option value="CloudflareStream">Cloudflare Stream</option>
+                  <option value="BunnyStream">Bunny Stream</option>
+                </>}
+              </select>
+              {!providers.length && <span className="form-hint">Provider status unavailable &mdash; configure VideoProviders in appsettings.json</span>}
+            </label>
+            <label className="filter-control"><span>Video title</span><input name="title" minLength={2} maxLength={180} required /></label>
+          </div>
           <label className="filter-control"><span>Description</span><textarea name="description" maxLength={5000} rows={3} /></label>
           <label className="filter-control"><span>Video file</span><input name="file" accept="video/*,.mkv" required type="file" /></label>
-          {uploading && <p className="upload-progress" role="status">Uploading… {progress}%</p>}
-          <button className="button button-primary" disabled={uploading} type="submit">{uploading ? 'Uploading securely…' : 'Create direct upload'}</button>
+          {uploading && <p className="upload-progress" role="status">Uploading&hellip; {progress}%</p>}
+          <button className="button button-primary" disabled={uploading} type="submit">{uploading ? 'Uploading securely&hellip;' : 'Create direct upload'}</button>
         </form>
       )}
     </div>

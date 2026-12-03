@@ -17,6 +17,8 @@ interface AssignmentSummary {
   allowLateSubmissions: boolean;
   allowResubmissions: boolean;
   lastSubmittedAtUtc: string | null;
+  groupMode: 'Individual' | 'Group';
+  groupId?: string;
 }
 
 type AssignmentFilter = 'all' | 'active' | 'overdue' | 'completed';
@@ -89,7 +91,7 @@ export function AssignmentDashboardPage() {
                   <div className="assignment-dashboard-card-main">
                     <div>
                       <span className="assignment-dashboard-course">{assignment.courseTitle}</span>
-                      <h2>{assignment.title}</h2>
+                      <h2>{assignment.title}{assignment.groupMode === 'Group' && <span className="group-badge">Group</span>}</h2>
                     </div>
                     <span className={`assignment-status assignment-status-${assignment.status.toLowerCase().replace(/[^a-z]/g, '')}`}>{formatStatus(assignment.status)}</span>
                   </div>
@@ -97,6 +99,7 @@ export function AssignmentDashboardPage() {
                     <span><strong>Deadline</strong>{assignment.dueAtUtc ? formatDate(assignment.dueAtUtc) : 'No deadline'}</span>
                     <span><strong>Score</strong>{assignment.score === null ? `— / ${assignment.maxScore}` : `${assignment.score} / ${assignment.maxScore}`}</span>
                     <span><strong>Late work</strong>{assignment.allowLateSubmissions ? 'Allowed' : 'Not allowed'}</span>
+                    {assignment.groupMode === 'Group' && <span><strong>Group</strong>{assignment.groupId ? 'Joined' : 'Not joined'}</span>}
                   </div>
                   {assignment.lastSubmittedAtUtc && <p className="assignment-dashboard-submitted">Last submitted {formatDate(assignment.lastSubmittedAtUtc)}{assignment.isLate ? ' (late)' : ''}</p>}
                   <div className="assignment-dashboard-actions">

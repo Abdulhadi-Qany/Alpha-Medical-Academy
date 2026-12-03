@@ -14,8 +14,11 @@ import {
   type DiscoverySort,
   type DiscoveryTab,
   type PagedCourses,
+  type PagedRecommendations,
+  type RecommendedCourse,
   type Specialty,
 } from './discoveryApi';
+import { formatDuration, formatPrice } from './formatters';
 import './discovery.css';
 
 const PAGE_SIZE = 12;
@@ -49,11 +52,11 @@ const RATINGS = [
   { value: '4.5', label: '4.5+' },
 ];
 
-type LoadState = { key: string; data?: PagedCourses; error?: string } | null;
+type LoadState = { key: string; data?: PagedCourses | PagedRecommendations; error?: string } | null;
 
 export function DiscoveryPage() {
   useSeo({
-    title: 'Course Discovery — Alpha Medical Academy',
+    title: 'Course Discovery \u2014 Alpha Medical Academy',
     description:
       'Search and discover published medical courses by title, instructor, department, category, rating, price, duration, and more. Explore featured, popular, free, and recommended courses.',
     canonicalPath: '/courses/discover',
@@ -214,8 +217,8 @@ export function DiscoveryPage() {
           <label className="sr-only" htmlFor="discovery-search">
             Search courses
           </label>
-          <span aria-hidden="true">⌕</span>
-          <input defaultValue={param('search')} id="discovery-search" name="search" placeholder="Search titles, descriptions, instructors, objectives…" />
+          <span aria-hidden="true">\u2315</span>
+          <input defaultValue={param('search')} id="discovery-search" name="search" placeholder="Search titles, descriptions, instructors, objectives..." />
           <button className="button button-primary" type="submit">
             Search
           </button>
@@ -239,7 +242,7 @@ export function DiscoveryPage() {
         <SpecialtiesView error={specialtyError} specialties={specialties} />
       ) : tab === 'recommended' && !user ? (
         <div className="discovery-empty discovery-prompt">
-          <span className="empty-icon" aria-hidden="true">✦</span>
+          <span className="empty-icon" aria-hidden="true">\u2726</span>
           <h2>Sign in for tailored recommendations</h2>
           <p>Recommended courses are generated from your interests and previous enrollments.</p>
           <Link className="button button-primary" to="/login">
@@ -258,7 +261,7 @@ export function DiscoveryPage() {
               </div>
               {lookupsLoading ? (
                 <p className="catalog-muted" role="status">
-                  Loading filters…
+                  Loading filters...
                 </p>
               ) : lookupError ? (
                 <p className="catalog-error" role="alert">
@@ -348,48 +351,48 @@ export function DiscoveryPage() {
 
             {courseError && (
               <div className="catalog-error catalog-error-panel" role="alert">
-                <strong>Courses couldn’t be loaded.</strong>
+                <strong>Courses couldn\u2019t be loaded.</strong>
                 <span>{courseError}</span>
                 <button className="text-link" onClick={() => setRetry((count) => count + 1)} type="button">
-                  Try again →
+                  Try again \u2192
                 </button>
               </div>
             )}
 
             {isLoading ? (
               <div className="catalog-loading" role="status">
-                Loading courses…
+                Loading courses...
               </div>
             ) : !courseError && courses?.items.length === 0 ? (
-              <div className="catalog-empty">
-                <span className="empty-icon" aria-hidden="true">✦</span>
+              <div className="catalog-empty discovery-empty">
+                <span className="empty-icon" aria-hidden="true">\u2726</span>
                 <h3>No courses match this view.</h3>
-                <p>Try adjusting your filters or explore a different collection.</p>
-                {tab === 'all' && (
-                  <button className="text-link" onClick={() => setSearchParams(new URLSearchParams())} type="button">
-                    Clear filters →
-                  </button>
-                )}
+                <ActiveFiltersDisplay params={searchParams} onClear={() => setSearchParams(new URLSearchParams())} />
+                <p className="discovery-empty-hint">Try adjusting your filters, broadening your search terms, or exploring a different collection.</p>
               </div>
             ) : (
               !courseError &&
               courses && (
                 <>
+                  <ActiveFiltersDisplay params={searchParams} onClear={() => setSearchParams(new URLSearchParams())} />
                   <div className="course-grid">
-                    {courses.items.map((course) => (
-                      <CourseCard course={course} key={course.id} />
-                    ))}
+                    {courses.items.map((course) => {
+                      if (tab === 'recommended' && 'score' in course && 'reasons' in course) {
+                        return <RecommendedCourseCard course={course as RecommendedCourse} key={course.id} />;
+                      }
+                      return <CourseCard course={course} key={course.id} />;
+                    })}
                   </div>
                   {courses.totalCount > PAGE_SIZE && (
                     <nav className="catalog-pagination" aria-label="Course pages">
                       <button className="button button-outline" disabled={page <= 1} onClick={() => updateFilter('page', String(page - 1))} type="button">
-                        ← Previous
+                        \u2190 Previous
                       </button>
                       <span>
                         Page {page} of {Math.ceil(courses.totalCount / PAGE_SIZE)}
                       </span>
                       <button className="button button-outline" disabled={page * PAGE_SIZE >= courses.totalCount} onClick={() => updateFilter('page', String(page + 1))} type="button">
-                        Next →
+                        Next \u2192
                       </button>
                     </nav>
                   )}
@@ -403,11 +406,47 @@ export function DiscoveryPage() {
   );
 }
 
+function RecommendedCourseCard({ course }: { course: RecommendedCourse }) {
+  const coursePath = `/courses/${encodeURIComponent(course.slug)}`;
+  const price = course.discountPrice ?? course.price;
+  return (
+    <article className="course-card recommended-course-card">
+      <Link className="course-image" to={coursePath} aria-label={`View ${course.title}`}>
+        {course.thumbnailUrl ? <img src={course.thumbnailUrl} alt="" loading="lazy" /> : <span className="course-image-placeholder" aria-hidden="true">+</span>}
+        <span className="course-category">{course.category}</span>
+      </Link>
+      <div className="course-card-body">
+        <div className="course-card-meta"><span>{course.department}</span><span>{course.difficulty}</span></div>
+        <h3><Link to={coursePath}>{course.title}</Link></h3>
+        <p>{course.shortDescription}</p>
+        <div className="course-card-footer">
+          <span>{formatDuration(course.durationMinutes)} \u00b7 {course.language.toUpperCase()}</span>
+          <span className="course-price">{course.discountPrice !== null && <del>{formatPrice(course.price)}</del>}{price === 0 ? 'Free' : formatPrice(price)}</span>
+        </div>
+        {course.enrollmentCount > 0 && (
+          <p className="course-card-enrollment">{course.enrollmentCount.toLocaleString()} {course.enrollmentCount === 1 ? 'learner' : 'learners'} enrolled</p>
+        )}
+        {course.reasons && course.reasons.length > 0 && (
+          <div className="recommendation-reasons">
+            <span className="recommendation-badge" aria-hidden="true">\u2726</span>
+            <span>Why this course:</span>
+            <ul className="reasons-list">
+              {course.reasons.slice(0, 3).map((reason, index) => (
+                <li key={index}><span aria-hidden="true">\u2022</span>{reason}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
 function SpecialtiesView({ specialties, error }: { specialties: Specialty[] | null; error: string | null }) {
   if (error) {
     return (
       <div className="catalog-error catalog-error-panel discovery-curated" role="alert">
-        <strong>Specialties couldn’t be loaded.</strong>
+        <strong>Specialties couldn\u2019t be loaded.</strong>
         <span>{error}</span>
       </div>
     );
@@ -415,14 +454,14 @@ function SpecialtiesView({ specialties, error }: { specialties: Specialty[] | nu
   if (!specialties) {
     return (
       <div className="catalog-loading discovery-curated" role="status">
-        Loading specialties…
+        Loading specialties...
       </div>
     );
   }
   if (specialties.length === 0) {
     return (
       <div className="catalog-empty discovery-curated">
-        <span className="empty-icon" aria-hidden="true">✦</span>
+        <span className="empty-icon" aria-hidden="true">\u2726</span>
         <h3>No specialties published yet.</h3>
       </div>
     );
@@ -490,6 +529,62 @@ function curatedHeading(tab: DiscoveryTab): string {
     default:
       return 'Explore the collection.';
   }
+}
+
+function buildActiveFilters(params: URLSearchParams): { key: string; label: string; value: string }[] {
+  const filters: { key: string; label: string; value: string }[] = [];
+  const filterMap: Record<string, string> = {
+    search: 'Search term',
+    departmentId: 'Department',
+    categoryId: 'Category',
+    subcategoryId: 'Subcategory',
+    instructorId: 'Instructor',
+    difficulty: 'Difficulty',
+    language: 'Language',
+    minimumPrice: 'Min price',
+    maximumPrice: 'Max price',
+    freeOnly: 'Free only',
+    certificateAvailable: 'Certificate',
+    minimumRating: 'Min rating',
+    minimumDurationMinutes: 'Min duration',
+    maximumDurationMinutes: 'Max duration',
+    publishedFrom: 'Published from',
+    publishedTo: 'Published to',
+    sort: 'Sort',
+  };
+  
+  for (const [key, label] of Object.entries(filterMap)) {
+    const value = params.get(key);
+    if (value && (key !== 'sort' || value !== 'newest')) {
+      let displayValue = value;
+      if (key === 'freeOnly' && value === 'true') displayValue = 'Yes';
+      if (key === 'certificateAvailable') displayValue = value === 'true' ? 'Yes' : 'No';
+      if (key === 'sort') displayValue = SORT_OPTIONS.find((o) => o.value === value)?.label ?? value;
+      filters.push({ key, label, value: displayValue });
+    }
+  }
+  return filters;
+}
+
+function ActiveFiltersDisplay({ params, onClear }: { params: URLSearchParams; onClear: () => void }) {
+  const activeFilters = buildActiveFilters(params);
+  if (activeFilters.length === 0) return null;
+  
+  return (
+    <div className="active-filters" role="status" aria-live="polite">
+      <span className="active-filters-label">Active filters:</span>
+      <div className="active-filters-list">
+        {activeFilters.map((filter) => (
+          <span key={filter.key} className="active-filter-chip">
+            {filter.label}: {filter.value}
+          </span>
+        ))}
+        <button className="active-filters-clear" onClick={onClear} type="button">
+          Clear all
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function buildRequestKey(tab: DiscoveryTab, params: URLSearchParams, page: number, retry: number): string {

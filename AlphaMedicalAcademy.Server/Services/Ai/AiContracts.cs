@@ -37,6 +37,7 @@ public static class AiFeatures
     public const string Explain = "explain";
     public const string Personalized = "personalized";
     public const string InstructorContent = "instructor-content";
+    public const string CourseQA = "course-qa";
 
     public static readonly IReadOnlyDictionary<string, string> Labels = new Dictionary<string, string>
     {
@@ -49,6 +50,7 @@ public static class AiFeatures
         [Support] = "AI Student Support",
         [Explain] = "AI Question Explanation",
         [Personalized] = "AI Personalized Learning",
-        [InstructorContent] = "AI Instructor Content Assistant"
+        [InstructorContent] = "AI Instructor Content Assistant",
+        [CourseQA] = "AI Course Q&A"
     };
 }

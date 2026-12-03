@@ -45,16 +45,21 @@ public sealed class AuthController(
         if (request.Password != request.ConfirmPassword)
             return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "The passwords do not match." });
 
+        var phone = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
         var user = new ApplicationUser
         {
             UserName = request.Email.Trim(),
             Email = request.Email.Trim(),
-            PhoneNumber = request.PhoneNumber.Trim(),
-            PhoneNumberNormalized = request.PhoneNumber.Trim(),
+            PhoneNumber = phone,
+            PhoneNumberNormalized = phone,
             FirstName = request.FirstName.Trim(),
             LastName = request.LastName.Trim(),
+            Country = string.IsNullOrWhiteSpace(request.Country) ? null : request.Country.Trim(),
+            TimeZone = string.IsNullOrWhiteSpace(request.TimeZone) ? null : request.TimeZone.Trim(),
+            PreferredLanguage = string.IsNullOrWhiteSpace(request.PreferredLanguage) ? "en" : request.PreferredLanguage.Trim(),
             TermsAccepted = true,
-            TermsAcceptedAtUtc = DateTimeOffset.UtcNow
+            TermsAcceptedAtUtc = DateTimeOffset.UtcNow,
+            LifecycleState = AccountLifecycleState.PendingVerification
         };
 
         var result = await userManager.CreateAsync(user, request.Password);
@@ -221,6 +226,14 @@ public sealed class AuthController(
         var result = await userManager.ConfirmEmailAsync(user, request.Token);
         if (!result.Succeeded)
             return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "The confirmation link is invalid or has expired." });
+
+        user.LifecycleState = AccountLifecycleState.Active;
+        await userManager.UpdateAsync(user);
+        await notifications.NotifyAsync(user.Id, NotificationCategory.Registration,
+            "Email confirmed", "Your email address has been confirmed. You can now sign in and access all features.",
+            link: "/student", type: "EmailConfirmed", dedupeKey: $"email-confirmed:{user.Id}",
+            channels: [], cancellationToken: CancellationToken.None);
+
         return Ok(new MessageResponse("Your email is confirmed. You can now sign in."));
     }
 
@@ -533,7 +546,10 @@ public sealed class AuthController(
         [Required, StringLength(100, MinimumLength = 1)] string FirstName,
         [Required, StringLength(100, MinimumLength = 1)] string LastName,
         [Required, EmailAddress, StringLength(256)] string Email,
-        [Phone, StringLength(40, MinimumLength = 7)] string PhoneNumber,
+        [Phone, StringLength(40, MinimumLength = 7)] string? PhoneNumber,
+        [StringLength(120)] string? Country,
+        [StringLength(120)] string? TimeZone,
+        [StringLength(40)] string? PreferredLanguage,
         [Required, StringLength(128, MinimumLength = 12)] string Password,
         [Required, StringLength(128, MinimumLength = 12)] string ConfirmPassword,
         bool TermsAccepted);

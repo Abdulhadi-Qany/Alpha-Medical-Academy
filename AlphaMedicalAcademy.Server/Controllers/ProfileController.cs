@@ -37,6 +37,7 @@ public sealed class ProfileController(
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded) return IdentityFailure(result);
         Response.Headers.CacheControl = "no-store";
+        await AuditAsync(user.Id, "ProfileUpdated", user.Email, true, "Profile fields updated by owner.", cancellationToken);
         return Ok(await ToResponseAsync(userManager, user));
     }
 
@@ -55,6 +56,7 @@ public sealed class ProfileController(
         user.ProfileImageUrl = normalized;
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded) return IdentityFailure(result);
+        await AuditAsync(user.Id, "ProfileImageUpdated", user.Email, true, "Profile image updated.", cancellationToken);
         return Ok(new ImageResponse(normalized));
     }
 
@@ -68,6 +70,7 @@ public sealed class ProfileController(
 
         user.IsDeactivated = true;
         user.DeactivatedAtUtc = DateTimeOffset.UtcNow;
+        user.LifecycleState = AccountLifecycleState.Suspended;
         await userManager.UpdateAsync(user);
         await RevokeActiveTokensAsync(user.Id, cancellationToken);
         Response.Cookies.Delete(RefreshCookieName, new CookieOptions
@@ -89,9 +92,26 @@ public sealed class ProfileController(
         var now = DateTimeOffset.UtcNow;
         user.DeletionRequestedAtUtc = now;
         user.DeletionScheduledForUtc = now.AddDays(30);
+        user.LifecycleState = AccountLifecycleState.DeletionRequested;
         await userManager.UpdateAsync(user);
         await AuditAsync(user.Id, "AccountDeletionRequested", user.Email, true, "The account owner requested account deletion.", cancellationToken);
         return Ok(new ProfileMessageResponse("Your deletion request has been recorded. The account will be scheduled for deletion after the 30-day review period."));
+    }
+
+    [HttpPost("cancel-deletion")]
+    public async Task<IActionResult> CancelDeletion(CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync();
+        if (user is null) return Unauthorized();
+        if (user.DeletionRequestedAtUtc is null)
+            return Conflict(new ProblemDetails { Status = 409, Title = "No deletion request is pending for this account." });
+
+        user.DeletionRequestedAtUtc = null;
+        user.DeletionScheduledForUtc = null;
+        user.LifecycleState = user.IsDeactivated ? AccountLifecycleState.Suspended : (user.EmailConfirmed ? AccountLifecycleState.Active : AccountLifecycleState.PendingVerification);
+        await userManager.UpdateAsync(user);
+        await AuditAsync(user.Id, "AccountDeletionCancelled", user.Email, true, "The account owner cancelled the deletion request.", cancellationToken);
+        return Ok(new ProfileMessageResponse("Your deletion request has been cancelled."));
     }
 
     [HttpGet("security-history")]
@@ -108,6 +128,73 @@ public sealed class ProfileController(
             .ToListAsync(cancellationToken);
         Response.Headers.CacheControl = "no-store";
         return Ok(events);
+    }
+
+    [HttpGet("export")]
+    public async Task<IActionResult> ExportData(CancellationToken cancellationToken)
+    {
+        var user = await GetCurrentUserAsync();
+        if (user is null) return Unauthorized();
+
+        var exportData = new
+        {
+            user.Id,
+            user.Email,
+            user.FirstName,
+            user.LastName,
+            user.PhoneNumber,
+            user.Country,
+            user.Address,
+            user.DateOfBirth,
+            user.Biography,
+            user.PreferredLanguage,
+            user.TimeZone,
+            user.EducationBackground,
+            user.Institution,
+            user.AcademicLevel,
+            user.AreasOfInterest,
+            user.SpecializationInterests,
+            user.LearningGoals,
+            user.ProfessionalBiography,
+            user.Qualifications,
+            user.Degrees,
+            user.TeachingExperience,
+            user.MedicalSpecialization,
+            user.ProfessionalCredentials,
+            user.IntroductoryVideoUrl,
+            user.SocialLinksJson,
+            user.InstructorVerified,
+            user.InstructorVerifiedAtUtc,
+            user.InstructorVerificationNotes,
+            user.NotificationPreferencesJson,
+            user.DashboardPreferencesJson,
+            user.PreferredTheme,
+            user.ProfileVisibility,
+            user.PublicProfileFieldsJson,
+            user.LifecycleState,
+            user.IsDeactivated,
+            user.DeactivatedAtUtc,
+            user.DeletionRequestedAtUtc,
+            user.DeletionScheduledForUtc,
+            user.CreatedAtUtc,
+            user.TermsAccepted,
+            user.TermsAcceptedAtUtc,
+            Roles = await userManager.GetRolesAsync(user),
+            SecurityHistory = await dbContext.SecurityAuditEvents.AsNoTracking()
+                .Where(audit => audit.UserId == user.Id)
+                .OrderByDescending(audit => audit.CreatedAtUtc)
+                .Select(audit => new { audit.EventType, audit.IpAddress, audit.UserAgent, audit.Detail, audit.Succeeded, audit.CreatedAtUtc })
+                .ToListAsync(cancellationToken),
+            Enrollments = await dbContext.Enrollments.AsNoTracking()
+                .Where(e => e.StudentUserId == user.Id)
+                .Select(e => new { e.CourseId, e.Course.Title, e.Status, e.EnrolledAtUtc, e.CompletedAtUtc, e.Method, e.AmountPaid, e.Currency })
+                .ToListAsync(cancellationToken),
+            ExportGeneratedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        Response.Headers.CacheControl = "no-store";
+        await AuditAsync(user.Id, "DataExportRequested", user.Email, true, "Personal data export requested by owner.", cancellationToken);
+        return Ok(exportData);
     }
 
     private async Task<ApplicationUser?> GetCurrentUserAsync()
@@ -176,6 +263,9 @@ public sealed class ProfileController(
 
         user.NotificationPreferencesJson = Normalize(request.NotificationPreferencesJson);
         user.PreferredTheme = Normalize(request.PreferredTheme) ?? "system";
+        
+        user.ProfileVisibility = request.ProfileVisibility;
+        user.PublicProfileFieldsJson = Normalize(request.PublicProfileFieldsJson);
     }
 
     internal static async Task<ProfileResponse> ToResponseAsync(UserManager<ApplicationUser> userManager, ApplicationUser user)
@@ -191,9 +281,11 @@ public sealed class ProfileController(
             user.TeachingExperience, user.MedicalSpecialization, user.ProfessionalCredentials,
             user.IntroductoryVideoUrl, user.SocialLinksJson,
             user.InstructorVerified, user.InstructorVerifiedAtUtc, user.InstructorVerificationNotes,
-            user.NotificationPreferencesJson, user.PreferredTheme,
+            user.NotificationPreferencesJson, user.DashboardPreferencesJson,
+            user.PreferredTheme,
             user.IsDeactivated, user.DeactivatedAtUtc,
             user.DeletionRequestedAtUtc, user.DeletionScheduledForUtc,
+            user.LifecycleState, user.ProfileVisibility, user.PublicProfileFieldsJson,
             roles.ToArray());
     }
 
@@ -291,7 +383,9 @@ public sealed class ProfileController(
         [StringLength(2048)] string? IntroductoryVideoUrl,
         [StringLength(4000)] string? SocialLinksJson,
         [StringLength(4000)] string? NotificationPreferencesJson,
-        [StringLength(20)] string? PreferredTheme);
+        [StringLength(20)] string? PreferredTheme,
+        ProfileVisibility ProfileVisibility,
+        [StringLength(4000)] string? PublicProfileFieldsJson);
 
     public sealed record ImageRequest([Required] string ImageDataUrl);
 
@@ -312,8 +406,10 @@ public sealed class ProfileController(
         string? TeachingExperience, string? MedicalSpecialization, string? ProfessionalCredentials,
         string? IntroductoryVideoUrl, string? SocialLinksJson,
         bool InstructorVerified, DateTimeOffset? InstructorVerifiedAtUtc, string? InstructorVerificationNotes,
-        string? NotificationPreferencesJson, string? PreferredTheme,
+        string? NotificationPreferencesJson, string? DashboardPreferencesJson,
+        string? PreferredTheme,
         bool IsDeactivated, DateTimeOffset? DeactivatedAtUtc,
         DateTimeOffset? DeletionRequestedAtUtc, DateTimeOffset? DeletionScheduledForUtc,
+        AccountLifecycleState LifecycleState, ProfileVisibility ProfileVisibility, string? PublicProfileFieldsJson,
         IReadOnlyCollection<string> Roles);
 }

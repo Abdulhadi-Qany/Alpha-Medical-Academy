@@ -83,6 +83,7 @@ public sealed class AiService(
         AiFeatures.Explain => _options.QuestionExplanation,
         AiFeatures.Personalized => _options.PersonalizedLearning,
         AiFeatures.InstructorContent => _options.InstructorContent,
+        AiFeatures.CourseQA => _options.CourseQA,
         _ => false
     };
 }

@@ -23,6 +23,23 @@ public sealed class StudentAssignmentsController(ApplicationDbContext dbContext)
             .Where(item => item.CourseId == courseId)
             .OrderBy(item => item.DueAtUtc == null).ThenBy(item => item.DueAtUtc).ThenBy(item => item.CreatedAtUtc)
             .ToListAsync(cancellationToken);
+
+        // Get student's group memberships for group assignments in this course
+        var groupAssignments = assignments.Where(a => a.GroupMode == AssignmentGroupMode.Group).Select(a => a.Id).ToList();
+        var groupMemberships = new Dictionary<Guid, Guid?>();
+        if (groupAssignments.Count > 0)
+        {
+            var memberships = await dbContext.GroupMemberships.AsNoTracking()
+                .Include(m => m.Group)
+                .Where(m => m.StudentUserId == studentId && groupAssignments.Contains(m.Group.AssignmentId))
+                .Select(m => new { m.Group.AssignmentId, m.GroupId })
+                .ToListAsync(cancellationToken);
+            foreach (var m in memberships)
+            {
+                groupMemberships[m.AssignmentId] = m.GroupId;
+            }
+        }
+
         var submissionRows = await dbContext.AssignmentSubmissions.AsNoTracking()
             .Where(item => item.StudentUserId == studentId && item.Assignment.CourseId == courseId)
             .OrderBy(item => item.AttemptNumber)
@@ -32,7 +49,8 @@ public sealed class StudentAssignmentsController(ApplicationDbContext dbContext)
                 Submission = new StudentSubmissionResponse(item.Id, item.AttemptNumber, item.Text, item.ExternalUrl,
                     item.Status.ToString(), item.IsLate, item.Score, item.Feedback, item.RubricScoresJson,
                     item.SubmittedAtUtc, item.ReviewedAtUtc,
-                    item.Attachments.Select(a => new AttachmentDto(a.Id, a.FileName, a.ContentType, a.SizeBytes)).ToList())
+                    item.Attachments.Select(a => new AttachmentDto(a.Id, a.FileName, a.ContentType, a.SizeBytes)).ToList(),
+                    item.GroupId)
             })
             .ToListAsync(cancellationToken);
         var submissionsByAssignment = submissionRows.GroupBy(item => item.AssignmentId)
@@ -49,14 +67,22 @@ public sealed class StudentAssignmentsController(ApplicationDbContext dbContext)
             var draft = history.FirstOrDefault(s => s.Status == "Draft");
             var mayResubmit = latest is null || draft is not null || assignment.AllowResubmissions && hasCompletedReview;
             var notStarted = latest is null;
+
+            // For group assignments, only the group leader (or any member if no leader) can submit
+            var groupId = groupMemberships.GetValueOrDefault(assignment.Id);
+            var canSubmitForGroup = assignment.GroupMode == AssignmentGroupMode.Individual
+                ? mayResubmit && (!deadlinePassed || assignment.AllowLateSubmissions)
+                : groupId.HasValue && mayResubmit && (!deadlinePassed || assignment.AllowLateSubmissions);
+
             return new StudentAssignmentResponse(assignment.Id, assignment.Title, assignment.Description,
                 assignment.Instructions, assignment.SectionId, assignment.LessonId, assignment.MaxScore,
                 assignment.PassingMarks, assignment.StartsAtUtc, assignment.DueAtUtc,
                 assignment.LateSubmissionPolicy, assignment.ResubmissionPolicy, assignment.AllowLateSubmissions,
                 assignment.AllowResubmissions, assignment.AllowedFileTypes, assignment.MaxUploadSizeMb,
                 assignment.ReferenceAttachments, assignment.RubricJson, assignment.AllowExternalLink,
+                assignment.GroupMode, groupId,
                 notStarted ? "NotStarted" : latest!.Status, history,
-                mayResubmit && (!deadlinePassed || assignment.AllowLateSubmissions), deadlinePassed);
+                canSubmitForGroup, deadlinePassed);
         }).ToArray();
         Response.Headers.CacheControl = "no-store";
         return Ok(response);
@@ -71,6 +97,18 @@ public sealed class StudentAssignmentsController(ApplicationDbContext dbContext)
         var assignment = await dbContext.CourseAssignments.AsNoTracking()
             .SingleOrDefaultAsync(item => item.Id == assignmentId && item.CourseId == courseId, cancellationToken);
         if (assignment is null) return NotFound();
+
+        // For group assignments, get the student's group
+        Guid? groupId = null;
+        if (assignment.GroupMode == AssignmentGroupMode.Group)
+        {
+            var membership = await dbContext.GroupMemberships.AsNoTracking()
+                .Include(m => m.Group)
+                .SingleOrDefaultAsync(m => m.StudentUserId == studentId && m.Group.AssignmentId == assignmentId, cancellationToken);
+            if (membership is null)
+                return Forbid();
+            groupId = membership.GroupId;
+        }
 
         var existingDraft = await dbContext.AssignmentSubmissions
             .Where(item => item.AssignmentId == assignmentId && item.StudentUserId == studentId
@@ -104,6 +142,7 @@ public sealed class StudentAssignmentsController(ApplicationDbContext dbContext)
             Id = Guid.NewGuid(),
             AssignmentId = assignmentId,
             StudentUserId = studentId,
+            GroupId = groupId,
             AttemptNumber = (latest?.AttemptNumber ?? 0) + 1,
             Text = request.Text?.Trim() ?? string.Empty,
             ExternalUrl = NormalizeOptional(request.ExternalUrl),
@@ -125,11 +164,37 @@ public sealed class StudentAssignmentsController(ApplicationDbContext dbContext)
             .SingleOrDefaultAsync(item => item.Id == assignmentId && item.CourseId == courseId, cancellationToken);
         if (assignment is null) return NotFound();
 
+        // For group assignments, get the student's group
+        Guid? groupId = null;
+        if (assignment.GroupMode == AssignmentGroupMode.Group)
+        {
+            var membership = await dbContext.GroupMemberships.AsNoTracking()
+                .Include(m => m.Group)
+                .SingleOrDefaultAsync(m => m.StudentUserId == studentId && m.Group.AssignmentId == assignmentId, cancellationToken);
+            if (membership is null)
+                return Forbid();
+            groupId = membership.GroupId;
+        }
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        var latest = await dbContext.AssignmentSubmissions
-            .Where(item => item.AssignmentId == assignmentId && item.StudentUserId == studentId)
+        
+        // For group assignments, check submissions at group level
+        var submissionQuery = dbContext.AssignmentSubmissions
+            .Where(item => item.AssignmentId == assignmentId);
+        
+        if (assignment.GroupMode == AssignmentGroupMode.Group && groupId.HasValue)
+        {
+            submissionQuery = submissionQuery.Where(item => item.GroupId == groupId.Value);
+        }
+        else
+        {
+            submissionQuery = submissionQuery.Where(item => item.StudentUserId == studentId);
+        }
+
+        var latest = await submissionQuery
             .OrderByDescending(item => item.AttemptNumber)
             .FirstOrDefaultAsync(cancellationToken);
+        
         var hasCompletedReview = latest?.Status is AssignmentSubmissionStatus.Graded
             or AssignmentSubmissionStatus.ReturnedForRevision or AssignmentSubmissionStatus.Rejected;
         var existingDraft = latest?.Status == AssignmentSubmissionStatus.Draft ? latest : null;
@@ -167,6 +232,7 @@ public sealed class StudentAssignmentsController(ApplicationDbContext dbContext)
                 Id = Guid.NewGuid(),
                 AssignmentId = assignmentId,
                 StudentUserId = studentId,
+                GroupId = groupId,
                 AttemptNumber = (latest?.AttemptNumber ?? 0) + 1,
                 Text = request.Text?.Trim() ?? string.Empty,
                 ExternalUrl = NormalizeOptional(request.ExternalUrl),
@@ -228,7 +294,8 @@ public sealed class StudentAssignmentsController(ApplicationDbContext dbContext)
         new(submission.Id, submission.AttemptNumber, submission.Text, submission.ExternalUrl,
             submission.Status.ToString(), submission.IsLate, submission.Score, submission.Feedback,
             submission.RubricScoresJson, submission.SubmittedAtUtc, submission.ReviewedAtUtc,
-            submission.Attachments.Select(a => new AttachmentDto(a.Id, a.FileName, a.ContentType, a.SizeBytes)).ToList());
+            submission.Attachments.Select(a => new AttachmentDto(a.Id, a.FileName, a.ContentType, a.SizeBytes)).ToList(),
+            submission.GroupId);
 
     public sealed record DraftRequest([StringLength(20000)] string? Text, [StringLength(2000)] string? ExternalUrl);
 
@@ -243,11 +310,12 @@ public sealed class StudentAssignmentsController(ApplicationDbContext dbContext)
         Guid? SectionId, Guid? LessonId, int MaxScore, int PassingMarks, DateTimeOffset? StartsAtUtc,
         DateTimeOffset? DueAtUtc, string? LateSubmissionPolicy, string? ResubmissionPolicy,
         bool AllowLateSubmissions, bool AllowResubmissions, string AllowedFileTypes, int MaxUploadSizeMb,
-        string? ReferenceAttachments, string? RubricJson, bool AllowExternalLink, string Status,
+        string? ReferenceAttachments, string? RubricJson, bool AllowExternalLink,
+        AssignmentGroupMode GroupMode, Guid? GroupId, string Status,
         IReadOnlyCollection<StudentSubmissionResponse> SubmissionHistory, bool CanSubmit, bool IsPastDeadline);
 
     public sealed record StudentSubmissionResponse(Guid Id, int AttemptNumber, string Text, string? ExternalUrl,
         string Status, bool IsLate, int? Score, string? Feedback, string? RubricScoresJson,
         DateTimeOffset SubmittedAtUtc, DateTimeOffset? ReviewedAtUtc,
-        IReadOnlyCollection<AttachmentDto> Attachments);
+        IReadOnlyCollection<AttachmentDto> Attachments, Guid? GroupId);
 }

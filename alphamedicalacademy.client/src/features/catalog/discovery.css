@@ -168,3 +168,159 @@
     justify-content: flex-start;
   }
 }
+
+/* Active filters display */
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper-alt);
+  font-size: 11px;
+}
+
+.active-filters-label {
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.active-filters-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--blue-deep);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.active-filters-clear {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--teal);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.active-filters-clear:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--paper-alt);
+}
+
+/* Enhanced empty state */
+.discovery-empty {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.discovery-empty-hint {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* Recommended course card with reasons */
+.recommended-course-card {
+  position: relative;
+}
+
+.recommended-course-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--teal), var(--blue-deep));
+  border-radius: 4px 4px 0 0;
+  opacity: 0.6;
+}
+
+.recommendation-reasons {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--paper-alt);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 11px;
+}
+
+.recommendation-badge {
+  color: var(--teal);
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.recommendation-reasons > span:first-of-type {
+  font-weight: 700;
+  color: var(--blue-deep);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  font-size: 10px;
+}
+
+.reasons-list {
+  margin: 8px 0 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+}
+
+.reasons-list li {
+  margin: 4px 0;
+  padding-left: 4px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.reasons-list li span {
+  color: var(--teal);
+  margin-right: 6px;
+  font-weight: 700;
+}
+
+/* Course card rating display */
+.course-card-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 2px 8px;
+  background: var(--paper-alt);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--teal);
+}
+
+.course-card-rating .rating-count {
+  color: var(--muted);
+  font-weight: 500;
+}

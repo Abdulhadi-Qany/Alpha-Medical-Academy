@@ -155,6 +155,51 @@ public sealed class CertificateAdministrationController(
         return Ok(ToItem(updated!));
     }
 
+    [HttpPost("{id:guid}/correct")]
+    [Authorize(Policy = PermissionCatalog.CertificatesManage)]
+    public async Task<IActionResult> Correct(Guid id, [FromBody] CorrectionRequest request, CancellationToken cancellationToken)
+    {
+        var certificate = await dbContext.CourseCertificates.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (certificate is null) return NotFound();
+
+        // Create a new corrected certificate with updated details
+        var corrected = new CourseCertificate
+        {
+            Id = Guid.NewGuid(),
+            EnrollmentId = certificate.EnrollmentId,
+            CertificateNumber = certificate.CertificateNumber, // Same certificate number
+            VerificationCode = CertificateCodes.NewVerificationCode(), // New verification code
+            RecipientName = request.RecipientName ?? certificate.RecipientName,
+            CourseTitle = request.CourseTitle ?? certificate.CourseTitle,
+            InstructorName = request.InstructorName ?? certificate.InstructorName,
+            CompletionDateUtc = request.CompletionDateUtc ?? certificate.CompletionDateUtc,
+            IssuedAtUtc = DateTimeOffset.UtcNow,
+            UpdatedAtUtc = DateTimeOffset.UtcNow,
+            Status = CertificateStatus.Issued,
+            CertificateType = certificate.CertificateType,
+            LearningHours = certificate.LearningHours,
+            TemplateId = certificate.TemplateId,
+            IsCorrected = true,
+            CorrectionReason = request.Reason,
+            CorrectedFromCertificateId = certificate.Id,
+            CorrectedAtUtc = DateTimeOffset.UtcNow,
+            CorrectedByUserId = TryGetUserId()
+        };
+
+        dbContext.CourseCertificates.Add(corrected);
+
+        // Mark original as corrected (but keep for audit)
+        certificate.Status = CertificateStatus.Revoked;
+        certificate.RevokedAtUtc = DateTimeOffset.UtcNow;
+        certificate.RevocationReason = $"Corrected: {request.Reason}";
+        certificate.RevokedByUserId = TryGetUserId();
+        certificate.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return CreatedAtAction(nameof(GetHistory), new { id = corrected.Id }, ToItem(corrected));
+    }
+
     [HttpGet("{id:guid}/download")]
     public async Task<IActionResult> Download(Guid id, CancellationToken cancellationToken)
     {
@@ -254,6 +299,8 @@ public sealed class CertificateAdministrationController(
         c.VerificationCount,
         c.LastVerifiedAtUtc,
         c.IsReissued,
+        c.CertificateType,
+        c.LearningHours,
         StudentUserId = c.Enrollment?.StudentUserId,
         CourseId = c.Enrollment?.CourseId
     };
@@ -263,4 +310,5 @@ public sealed class CertificateAdministrationController(
     public sealed record RevokeRequest(string? Reason);
     public sealed record AttendanceRequest(Guid EnrollmentId, DateTimeOffset SessionDateUtc, AttendanceStatus Status, string? Notes);
     public sealed record ApprovalRequest(string? Notes);
+    public sealed record CorrectionRequest(string? RecipientName, string? CourseTitle, string? InstructorName, DateTimeOffset? CompletionDateUtc, string Reason);
 }

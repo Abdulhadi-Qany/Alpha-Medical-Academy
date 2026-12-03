@@ -1,5 +1,14 @@
 namespace AlphaMedicalAcademy.Server.Data;
 
+public enum CertificateType
+{
+    Completion,
+    Achievement,
+    Mastery,
+    Participation,
+    ProfessionalDevelopment
+}
+
 public sealed class CourseCertificate
 {
     public Guid Id { get; set; }
@@ -25,6 +34,10 @@ public sealed class CourseCertificate
 
     public CertificateStatus Status { get; set; } = CertificateStatus.Issued;
 
+    public CertificateType CertificateType { get; set; } = CertificateType.Completion;
+
+    public decimal LearningHours { get; set; }
+
     public DateTimeOffset? RevokedAtUtc { get; set; }
 
     public string? RevocationReason { get; set; }
@@ -40,6 +53,17 @@ public sealed class CourseCertificate
     public bool IsReissued { get; set; }
 
     public Guid? ReissuedFromCertificateId { get; set; }
+
+    // Correction workflow
+    public bool IsCorrected { get; set; }
+
+    public string? CorrectionReason { get; set; }
+
+    public Guid? CorrectedFromCertificateId { get; set; }
+
+    public DateTimeOffset? CorrectedAtUtc { get; set; }
+
+    public Guid? CorrectedByUserId { get; set; }
 
     public Enrollment Enrollment { get; set; } = null!;
 

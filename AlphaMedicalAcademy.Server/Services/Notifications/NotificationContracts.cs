@@ -12,9 +12,8 @@ public sealed record NotificationDispatch(
     string Title,
     string Message,
     string? Link,
-    string? TemplateKey);
-
-public sealed record RenderedMessage(string Subject, string BodyHtml);
+    string? TemplateKey,
+    string? Culture = null);
 
 public interface INotificationChannelProvider
 {

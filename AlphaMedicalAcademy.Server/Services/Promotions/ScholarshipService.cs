@@ -137,7 +137,11 @@ public sealed class ScholarshipService(ApplicationDbContext dbContext)
                 AmountPaid = amountPaid,
                 Currency = application.Scholarship.Currency,
                 ScholarshipReference = application.Id.ToString(),
-                ExpiresAtUtc = expiresAt
+                ExpiresAtUtc = expiresAt,
+                CourseVersion = course.Version ?? "1.0",
+                TermsAccepted = true,
+                TermsAcceptedAtUtc = now,
+                TransactionReference = $"SCH-{application.Id}"
             });
         }
 

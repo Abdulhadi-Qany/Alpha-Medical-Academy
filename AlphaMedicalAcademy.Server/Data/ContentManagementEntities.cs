@@ -105,6 +105,8 @@ public sealed class EducationalResource
 
     public string? FilePath { get; set; }
 
+    public string? StorageKey { get; set; }
+
     public string? OriginalFileName { get; set; }
 
     public string? ContentType { get; set; }
@@ -123,7 +125,37 @@ public sealed class EducationalResource
 
     public string? SourceReference { get; set; }
 
+    public string? Citation { get; set; }
+
+    public string? Authors { get; set; }
+
+    public string? PublicationYear { get; set; }
+
+    public string? Doi { get; set; }
+
+    public string? Isbn { get; set; }
+
+    public string? Version { get; set; } = "1.0";
+
+    public int VersionNumber { get; set; } = 1;
+
+    public Guid? PreviousVersionId { get; set; }
+
+    public EducationalResource? PreviousVersion { get; set; }
+
+    public ICollection<EducationalResource> NextVersions { get; set; } = new List<EducationalResource>();
+
+    public string? Caption { get; set; }
+
+    public string? AltText { get; set; }
+
+    public string? ContentLanguage { get; set; } = "en";
+
+    public string? Transcript { get; set; }
+
     public int DownloadCount { get; set; }
+
+    public int PreviewCount { get; set; }
 
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
@@ -211,6 +243,128 @@ public sealed class LessonNote
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public ApplicationUser Student { get; set; } = null!;
+
+    public CourseLesson Lesson { get; set; } = null!;
+}
+
+public sealed class LessonCompletion
+{
+    public Guid Id { get; set; }
+
+    public Guid LessonId { get; set; }
+
+    public Guid StudentUserId { get; set; }
+
+    public DateTimeOffset CompletedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public int TimeSpentSeconds { get; set; }
+
+    public CompletionStatus Status { get; set; } = CompletionStatus.Completed;
+
+    public CourseLesson Lesson { get; set; } = null!;
+
+    public ApplicationUser Student { get; set; } = null!;
+}
+
+public enum CompletionStatus
+{
+    NotStarted,
+    InProgress,
+    Completed,
+    Skipped
+}
+
+public sealed class LessonReference
+{
+    public Guid Id { get; set; }
+
+    public Guid LessonId { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public string? Authors { get; set; }
+
+    public string? PublicationYear { get; set; }
+
+    public string? JournalOrPublisher { get; set; }
+
+    public string? Doi { get; set; }
+
+    public string? Url { get; set; }
+
+    public string? Citation { get; set; }
+
+    public ReferenceType Type { get; set; } = ReferenceType.Book;
+
+    public int DisplayOrder { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public CourseLesson Lesson { get; set; } = null!;
+}
+
+public enum ReferenceType
+{
+    Book,
+    JournalArticle,
+    ConferencePaper,
+    Website,
+    Video,
+    Audio,
+    Document,
+    Standard,
+    Guideline,
+    Other
+}
+
+public sealed class ResourceAudit
+{
+    public Guid Id { get; set; }
+
+    public Guid ResourceId { get; set; }
+
+    public string Action { get; set; } = string.Empty;
+
+    public Guid? UserId { get; set; }
+
+    public string? UserName { get; set; }
+
+    public string? OldValuesJson { get; set; }
+
+    public string? NewValuesJson { get; set; }
+
+    public string? IpAddress { get; set; }
+
+    public string? UserAgent { get; set; }
+
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public EducationalResource Resource { get; set; } = null!;
+
+    public ApplicationUser? User { get; set; }
+}
+
+public sealed class ExternalLinkValidation
+{
+    public Guid Id { get; set; }
+
+    public Guid LessonId { get; set; }
+
+    public string Url { get; set; } = string.Empty;
+
+    public bool IsValid { get; set; }
+
+    public int? StatusCode { get; set; }
+
+    public string? ErrorMessage { get; set; }
+
+    public DateTimeOffset CheckedAtUtc { get; set; }
+
+    public int RedirectCount { get; set; }
+
+    public string? FinalUrl { get; set; }
 
     public CourseLesson Lesson { get; set; } = null!;
 }

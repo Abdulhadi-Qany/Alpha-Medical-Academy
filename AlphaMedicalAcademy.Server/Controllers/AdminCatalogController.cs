@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text.RegularExpressions;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services.Caching;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [ApiController]
 [Route("api/v1/admin/catalog")]
 [Authorize(Policy = PermissionCatalog.CoursesManage)]
-public sealed class AdminCatalogController(ApplicationDbContext dbContext) : ControllerBase
+public sealed class AdminCatalogController(ApplicationDbContext dbContext, ICacheInvalidationService cacheInvalidation) : ControllerBase
 {
     private static readonly Regex SlugPattern = new("^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
@@ -36,6 +37,9 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext) : Con
         var department = new Department { Id = Guid.NewGuid(), Name = name, Slug = slug, Description = request.Description.Trim() };
         dbContext.Departments.Add(department);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/departments", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/facets", cancellationToken);
         return Created($"/api/v1/admin/catalog/departments/{department.Id}", new DepartmentResponse(department.Id, department.Name, department.Slug, department.Description, department.IsActive));
     }
 
@@ -57,6 +61,9 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext) : Con
         department.IsActive = request.IsActive;
         department.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/departments", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/facets", cancellationToken);
         return Ok(new DepartmentResponse(department.Id, department.Name, department.Slug, department.Description, department.IsActive));
     }
 
@@ -80,6 +87,9 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext) : Con
         var category = new CourseCategory { Id = Guid.NewGuid(), Name = name, Slug = slug, Description = request.Description.Trim() };
         dbContext.CourseCategories.Add(category);
         await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/categories", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/facets", cancellationToken);
         return Created($"/api/v1/admin/catalog/categories/{category.Id}", new CategoryResponse(category.Id, category.Name, category.Slug, category.Description, category.IsActive));
     }
 
@@ -101,6 +111,9 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext) : Con
         category.IsActive = request.IsActive;
         category.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/categories", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/facets", cancellationToken);
         return Ok(new CategoryResponse(category.Id, category.Name, category.Slug, category.Description, category.IsActive));
     }
 

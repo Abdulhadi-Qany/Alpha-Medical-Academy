@@ -13,12 +13,13 @@ import {
   type Deadline,
   type Feedback,
   type Grade,
+  type LiveClassSummary,
   type RecentActivity,
   type UpcomingAssessment,
   type WeeklyActivityDay,
 } from '../features/dashboard/dashboardApi';
 
-const allWidgets = ['statistics', 'learning', 'courses', 'academic'] as const;
+const allWidgets = ['statistics', 'learning', 'courses', 'academic', 'liveClasses', 'profile'] as const;
 type WidgetKey = (typeof allWidgets)[number];
 
 const widgetLabels: Record<WidgetKey, string> = {
@@ -26,6 +27,8 @@ const widgetLabels: Record<WidgetKey, string> = {
   learning: 'Learning overview',
   courses: 'Course widgets',
   academic: 'Academic widgets',
+  liveClasses: 'Live classes',
+  profile: 'Profile completion',
 };
 
 function messageFor(error: unknown): string {
@@ -293,6 +296,25 @@ export function DashboardPage() {
         </section>
       )}
 
+      {show('liveClasses') && (
+        <section className="dashboard-section" aria-labelledby="dashboard-live-classes">
+          <h2 id="dashboard-live-classes">Live classes</h2>
+          <div className="live-classes-content">
+            {dashboard.liveClasses.upcoming.length === 0
+              ? <p className="dashboard-panel-note">No upcoming live classes. <Link to="/courses">Browse courses</Link> with live sessions to join.</p>
+              : <div className="live-class-grid">{dashboard.liveClasses.upcoming.map((lc) => <LiveClassCard lc={lc} key={lc.id} />)}</div>
+            }
+          </div>
+        </section>
+      )}
+
+      {show('profile') && (
+        <section className="dashboard-section" aria-labelledby="dashboard-profile">
+          <h2 id="dashboard-profile">Profile completion</h2>
+          <ProfileCompletionWidget percent={dashboard.header.profileCompletionPercent} />
+        </section>
+      )}
+
       <section className="dashboard-section" aria-labelledby="dashboard-preferences">
         <h2 id="dashboard-preferences">Personalization</h2>
         <p className="dashboard-panel-note">Choose which dashboard sections to display.</p>
@@ -449,5 +471,61 @@ function AnnouncementList({ items }: { items: Announcement[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function LiveClassCard({ lc }: { lc: LiveClassSummary }) {
+  const isLive = lc.status === 'Live';
+  const canJoin = isLive || lc.status === 'Scheduled';
+  return (
+    <div className="live-class-card">
+      <div className="live-class-header">
+        <h3>{lc.title}</h3>
+        <span className={`live-class-status ${lc.status.toLowerCase()}`}>{lc.status}</span>
+      </div>
+      <p className="live-class-course">{lc.courseTitle}</p>
+      <p className="live-class-instructor">With {lc.instructorName}</p>
+      <div className="live-class-meta">
+        <span>{formatDateTime(lc.scheduledAtUtc)}</span>
+        <span>{lc.durationMinutes} min</span>
+      </div>
+      {lc.description && <p className="live-class-description">{lc.description}</p>}
+      <div className="live-class-actions">
+        {canJoin && lc.meetingUrl && (
+          <a className="button button-primary" href={lc.meetingUrl} target="_blank" rel="noopener">
+            {isLive ? 'Join now' : 'Join when live'}
+          </a>
+        )}
+        {lc.recordingUrl && (
+          <a className="button button-outline" href={lc.recordingUrl} target="_blank" rel="noopener">
+            View recording
+          </a>
+        )}
+        {canJoin && !lc.meetingUrl && (
+          <span className="live-class-note">Join link available when class starts</span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProfileCompletionWidget({ percent }: { percent: number }) {
+  const ringStyle: React.CSSProperties = {
+    '--completion': `${percent}%`
+  } as React.CSSProperties;
+  return (
+    <div className="profile-completion-widget">
+      <div className="profile-completion-ring" style={ringStyle} role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`Profile completion: ${percent}%`}>
+        <span className="profile-completion-value">{percent}%</span>
+      </div>
+      <p className="profile-completion-message">
+        {percent === 100
+          ? 'Your profile is complete! 🎉'
+          : percent >= 75
+          ? 'Great progress — just a few more details to add.'
+          : 'Add more information to help instructors and classmates know you better.'}
+      </p>
+      <Link className="button button-outline" to="/student/account">Edit profile</Link>
+    </div>
   );
 }

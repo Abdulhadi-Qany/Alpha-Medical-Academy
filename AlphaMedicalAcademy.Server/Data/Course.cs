@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json;
 
 namespace AlphaMedicalAcademy.Server.Data;
 
@@ -8,6 +9,7 @@ public enum CourseStatus
     PendingReview,
     Approved,
     Published,
+    Unpublished,
     Rejected,
     Archived
 }
@@ -17,6 +19,13 @@ public enum CourseDifficulty
     Beginner,
     Intermediate,
     Advanced
+}
+
+public enum CourseVisibility
+{
+    Public,
+    Private,
+    Unlisted
 }
 
 public sealed class Course
@@ -31,13 +40,21 @@ public sealed class Course
 
     public string FullDescription { get; set; } = string.Empty;
 
+    public string? TargetAudience { get; set; }
+
     public string? ThumbnailUrl { get; set; }
+
+    public string? BannerUrl { get; set; }
 
     public string? PromotionalVideoUrl { get; set; }
 
     public string? Keywords { get; set; }
 
     public bool IsFeatured { get; set; }
+
+    public string? MetaTitle { get; set; }
+
+    public string? MetaDescription { get; set; }
 
     public Guid DepartmentId { get; set; }
 
@@ -65,7 +82,25 @@ public sealed class Course
 
     public bool CertificateAvailable { get; set; }
 
+    public CertificateType CertificateType { get; set; } = CertificateType.Completion;
+
+    public decimal LearningHours { get; set; }
+
     public CourseStatus Status { get; set; } = CourseStatus.Draft;
+
+    public CourseVisibility Visibility { get; set; } = CourseVisibility.Public;
+
+    public DateTimeOffset? EnrollmentStartUtc { get; set; }
+
+    public DateTimeOffset? EnrollmentEndUtc { get; set; }
+
+    public DateTimeOffset? CourseStartUtc { get; set; }
+
+    public DateTimeOffset? CourseEndUtc { get; set; }
+
+    public int? MaxCapacity { get; set; }
+
+    public string Version { get; set; } = "1.0";
 
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
@@ -73,11 +108,15 @@ public sealed class Course
 
     public DateTimeOffset? PublishedAtUtc { get; set; }
 
+    public DateTimeOffset? UnpublishedAtUtc { get; set; }
+
     public Guid? ReviewedByUserId { get; set; }
 
     public DateTimeOffset? ReviewedAtUtc { get; set; }
 
     public string? RejectionReason { get; set; }
+
+    public string? ReviewerComments { get; set; }
 
     public Department Department { get; set; } = null!;
 
@@ -108,4 +147,16 @@ public sealed class Course
     public CourseCompletionSettings? CompletionSettings { get; set; }
 
     public ICollection<CourseCurriculumItem> CurriculumItems { get; set; } = new List<CourseCurriculumItem>();
+
+    public ICollection<CourseRevision> Revisions { get; set; } = new List<CourseRevision>();
+
+    public ICollection<CourseCurriculumTopic> Topics { get; set; } = new List<CourseCurriculumTopic>();
+
+    public ICollection<CourseCurriculumMilestone> Milestones { get; set; } = new List<CourseCurriculumMilestone>();
+
+    public ICollection<CourseTag> CourseTags { get; set; } = new List<CourseTag>();
+
+    public ICollection<CourseFaq> Faqs { get; set; } = new List<CourseFaq>();
+
+    public ICollection<CourseWaitlist> Waitlist { get; set; } = new List<CourseWaitlist>();
 }

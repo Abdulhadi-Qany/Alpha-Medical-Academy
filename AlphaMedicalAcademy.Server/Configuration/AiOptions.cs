@@ -42,4 +42,5 @@ public sealed class AiOptions
     public bool QuestionExplanation { get; set; } = true;
     public bool PersonalizedLearning { get; set; } = true;
     public bool InstructorContent { get; set; } = true;
+    public bool CourseQA { get; set; } = true;
 }

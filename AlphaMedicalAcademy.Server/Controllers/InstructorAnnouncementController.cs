@@ -3,6 +3,7 @@ using AlphaMedicalAcademy.Server.Services.Instructor;
 using AlphaMedicalAcademy.Server.Services.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
@@ -39,6 +40,7 @@ public sealed class InstructorAnnouncementController(
 
     [HttpPost]
     [Authorize(Policy = "instructors.manage")]
+    [EnableRateLimiting("announcements")]
     public async Task<IActionResult> Create(Guid courseId, [FromBody] InstructorAnnouncementInput input, CancellationToken cancellationToken)
     {
         var profile = await GetCurrentInstructorProfileAsync(cancellationToken);

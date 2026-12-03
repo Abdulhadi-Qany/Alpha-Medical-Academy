@@ -2,6 +2,23 @@ using Microsoft.AspNetCore.Identity;
 
 namespace AlphaMedicalAcademy.Server.Data;
 
+public enum AccountLifecycleState
+{
+    PendingVerification = 0,
+    Active = 1,
+    Suspended = 2,
+    DeletionRequested = 3,
+    Deleted = 4
+}
+
+public enum ProfileVisibility
+{
+    Private = 0,
+    VisibleToInstructors = 1,
+    VisibleToClassmates = 2,
+    Public = 3
+}
+
 public sealed class ApplicationUser : IdentityUser<Guid>
 {
     public string FirstName { get; set; } = string.Empty;
@@ -76,7 +93,14 @@ public sealed class ApplicationUser : IdentityUser<Guid>
 
     public string? PreferredTheme { get; set; } = "system";
 
+    // Privacy & visibility
+    public ProfileVisibility ProfileVisibility { get; set; } = ProfileVisibility.Private;
+
+    public string? PublicProfileFieldsJson { get; set; }
+
     // Account lifecycle
+    public AccountLifecycleState LifecycleState { get; set; } = AccountLifecycleState.PendingVerification;
+
     public bool IsDeactivated { get; set; }
 
     public DateTimeOffset? DeactivatedAtUtc { get; set; }

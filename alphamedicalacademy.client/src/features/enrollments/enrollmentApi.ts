@@ -2,6 +2,7 @@ import { apiRequest } from '../../services/api';
 
 export type EnrollmentStatus = 'Pending' | 'Active' | 'Completed' | 'Suspended' | 'Cancelled' | 'Expired' | 'Refunded';
 export type EnrollmentMethod = 'Free' | 'Paid' | 'Subscription' | 'Scholarship' | 'InstitutionSponsored' | 'Administrator' | 'InvitationOnly';
+export type WaitlistStatus = 'Waiting' | 'Notified' | 'Enrolled' | 'Expired' | 'Cancelled';
 
 export interface EnrollRequest {
   method?: EnrollmentMethod;
@@ -11,6 +12,8 @@ export interface EnrollRequest {
   scholarshipReference?: string;
   sponsorUserId?: string;
   expiresAtUtc?: string;
+  termsAccepted?: boolean;
+  transactionReference?: string;
 }
 
 export interface StudentEnrollmentResponse {
@@ -29,6 +32,27 @@ export interface StudentEnrollmentResponse {
   amountPaid: number;
   currency: string;
   canAccess: boolean;
+  courseVersion?: string | null;
+  termsAccepted?: boolean;
+  termsAcceptedAtUtc?: string | null;
+  transactionReference?: string | null;
+}
+
+export interface WaitlistEntryResponse {
+  waitlistId: string;
+  courseId: string;
+  courseTitle: string;
+  position: number;
+  status: WaitlistStatus;
+  joinedAtUtc: string;
+  notifiedAtUtc?: string | null;
+  expiresAtUtc?: string | null;
+}
+
+export interface JoinWaitlistResponse {
+  waitlistId: string;
+  position: number;
+  joinedAtUtc: string;
 }
 
 export interface EnrollmentHistoryEntryResponse {
@@ -122,6 +146,22 @@ export async function cancelEnrollment(id: string): Promise<StudentEnrollmentRes
 
 export async function reactivateEnrollment(id: string): Promise<StudentEnrollmentResponse> {
   return apiRequest<StudentEnrollmentResponse>(`/enrollments/${id}/reactivate`, { method: 'POST' });
+}
+
+export async function joinWaitlist(courseId: string): Promise<JoinWaitlistResponse> {
+  return apiRequest<JoinWaitlistResponse>(`/enrollments/courses/${courseId}/waitlist`, {
+    method: 'POST',
+  });
+}
+
+export async function leaveWaitlist(courseId: string): Promise<void> {
+  return apiRequest<void>(`/enrollments/courses/${courseId}/waitlist`, {
+    method: 'DELETE',
+  });
+}
+
+export async function getMyWaitlistStatus(courseId: string): Promise<WaitlistEntryResponse> {
+  return apiRequest<WaitlistEntryResponse>(`/enrollments/courses/${courseId}/waitlist/me`);
 }
 
 export async function listEnrollmentsAdmin(params: {

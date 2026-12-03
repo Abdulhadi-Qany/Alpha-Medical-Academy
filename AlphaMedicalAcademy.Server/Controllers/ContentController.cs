@@ -4,6 +4,7 @@ using System.Security;
 using AlphaMedicalAcademy.Server.Configuration;
 using AlphaMedicalAcademy.Server.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -127,13 +128,15 @@ public sealed class ContentController(
             .Where(course => course.Instructor != null
                 && (course.Instructor.FirstName + " " + course.Instructor.LastName) == instructor.Name)
             .OrderByDescending(course => course.CreatedAtUtc)
-            .Select(course => new CatalogController.CourseSummaryResponse(
+            .Select(course => new CatalogController.CatalogCourseSummaryResponse(
                 course.Id, course.Title, course.Slug, course.ShortDescription, course.ThumbnailUrl,
                 course.DepartmentId, course.Department.Name, course.Department.Slug, course.Category.Name,
                 course.Difficulty.ToString(), course.Language, course.DurationMinutes, course.Price,
                 course.DiscountPrice, course.CertificateAvailable,
                 course.Instructor == null ? null : course.Instructor.FirstName + " " + course.Instructor.LastName,
-                dbContext.Enrollments.Count(enrollment => enrollment.CourseId == course.Id)))
+                dbContext.Enrollments.Count(enrollment => enrollment.CourseId == course.Id),
+                dbContext.CourseReviews.Where(r => r.CourseId == course.Id).Average(r => (double?)r.Rating) ?? 0,
+                dbContext.CourseReviews.Count(r => r.CourseId == course.Id)))
             .ToListAsync(cancellationToken);
         return Ok(new InstructorProfileResponse(
             instructor.Slug, instructor.Name, instructor.Headline, instructor.Bio, instructor.AvatarUrl,
@@ -203,6 +206,7 @@ public sealed class ContentController(
     }
 
     [HttpPost("contact")]
+    [EnableRateLimiting("contact")]
     public async Task<IActionResult> Contact([FromBody] ContactRequest request, CancellationToken cancellationToken)
     {
         if (request is null
@@ -211,6 +215,10 @@ public sealed class ContentController(
             || string.IsNullOrWhiteSpace(request.Message))
         {
             return BadRequest(new ProblemDetails { Status = 400, Title = "Name, email, and message are required." });
+        }
+        if (!string.IsNullOrWhiteSpace(request.Website))
+        {
+            return Ok(new NewsletterResponse("Thank you — your message has been sent to the academy team."));
         }
         var email = request.Email.Trim();
         if (email.Length > 256 || !email.Contains('@'))
@@ -309,13 +317,13 @@ public sealed class ContentController(
     public sealed record TestimonialResponse(string StudentName, string Role, string Quote, int Rating, string? AvatarUrl);
     public sealed record MembershipPlanResponse(string Name, string Slug, string Tagline, decimal MonthlyPrice, decimal? YearlyPrice, string Currency, IReadOnlyCollection<string> Features, bool IsFeatured, string CtaLabel);
     public sealed record InstructorSummary(string Slug, string Name, string Headline, string Bio, string? AvatarUrl, string Department, IReadOnlyCollection<string> Specialties);
-    public sealed record InstructorProfileResponse(string Slug, string Name, string Headline, string Bio, string? AvatarUrl, string Department, IReadOnlyCollection<string> Specialties, IReadOnlyCollection<CatalogController.CourseSummaryResponse> Courses);
+    public sealed record InstructorProfileResponse(string Slug, string Name, string Headline, string Bio, string? AvatarUrl, string Department, IReadOnlyCollection<string> Specialties, IReadOnlyCollection<CatalogController.CatalogCourseSummaryResponse> Courses);
     public sealed record FaqResponse(string Question, string Answer, string Category);
     public sealed record StatResponse(string Label, string Value);
     public sealed record BenefitResponse(string Title, string Description, string Icon);
     public sealed record StepResponse(string Title, string Description);
     public sealed record NewsletterRequest(string Email);
-    public sealed record ContactRequest(string Name, string Email, string? Subject, string Message);
+    public sealed record ContactRequest(string Name, string Email, string? Subject, string Message, string? Website);
     public sealed record NewsletterResponse(string Message);
     public sealed record PagedContentResponse<T>(IReadOnlyCollection<T> Items, int Page, int PageSize, int TotalCount);
 }

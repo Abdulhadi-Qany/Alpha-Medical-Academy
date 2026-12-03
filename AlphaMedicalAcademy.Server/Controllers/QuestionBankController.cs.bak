@@ -1,0 +1,419 @@
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using AlphaMedicalAcademy.Server.Data;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace AlphaMedicalAcademy.Server.Controllers;
+
+[ApiController]
+[Route("api/v1/question-bank")]
+[Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+public sealed class QuestionBankController(
+    ApplicationDbContext dbContext,
+    UserManager<ApplicationUser> userManager) : ControllerBase
+{
+    [HttpGet("categories")]
+    public async Task<IActionResult> GetCategories(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? search = null,
+        [FromQuery] bool? isActive = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var query = dbContext.QuestionCategories.AsNoTracking()
+            .Where(c => c.CreatedByUserId == userId);
+
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(c => c.Name.Contains(search));
+
+        if (isActive.HasValue)
+            query = query.Where(c => c.IsActive == isActive.Value);
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderBy(c => c.Position)
+            .ThenBy(c => c.Name)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(c => new CategoryDto(c.Id, c.Name, c.Description, c.IconUrl, c.IsActive, c.Position, c.QuestionCount))
+            .ToListAsync(cancellationToken);
+
+        return Ok(new PagedResponse<CategoryDto>(items, page, pageSize, total));
+    }
+
+    [HttpGet("categories/{categoryId:guid}")]
+    public async Task<IActionResult> GetCategory(Guid categoryId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var category = await dbContext.QuestionCategories.AsNoTracking()
+            .Where(c => c.Id == categoryId && c.CreatedByUserId == userId)
+            .Select(c => new CategoryDto(c.Id, c.Name, c.Description, c.IconUrl, c.IsActive, c.Position, c.QuestionCount))
+            .FirstOrDefaultAsync(cancellationToken);
+        if (category is null) return NotFound(new ProblemDetails { Status = 404, Title = "Category not found" });
+
+        return Ok(category);
+    }
+
+    [HttpPost("categories")]
+    public async Task<IActionResult> CreateCategory(CreateCategoryRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var category = new QuestionCategory
+        {
+            Id = Guid.NewGuid(),
+            Name = request.Name.Trim(),
+            Description = request.Description.Trim(),
+            IconUrl = request.IconUrl,
+            IsActive = true,
+            Position = request.Position,
+            CreatedByUserId = userId,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        dbContext.QuestionCategories.Add(category);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new CategoryDto(category.Id, category.Name, category.Description, category.IconUrl, category.IsActive, category.Position, 0));
+    }
+
+    [HttpPut("categories/{categoryId:guid}")]
+    public async Task<IActionResult> UpdateCategory(Guid categoryId, UpdateCategoryRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var category = await dbContext.QuestionCategories
+            .FirstOrDefaultAsync(c => c.Id == categoryId && c.CreatedByUserId == userId, cancellationToken);
+        if (category is null) return NotFound(new ProblemDetails { Status = 404, Title = "Category not found" });
+
+        if (request.Name != null) category.Name = request.Name.Trim();
+        if (request.Description != null) category.Description = request.Description.Trim();
+        if (request.IconUrl != null) category.IconUrl = request.IconUrl;
+        if (request.IsActive.HasValue) category.IsActive = request.IsActive.Value;
+        if (request.Position.HasValue) category.Position = request.Position.Value;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new CategoryDto(category.Id, category.Name, category.Description, category.IconUrl, category.IsActive, category.Position, category.QuestionCount));
+    }
+
+    [HttpDelete("categories/{categoryId:guid}")]
+    public async Task<IActionResult> DeleteCategory(Guid categoryId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var category = await dbContext.QuestionCategories
+            .FirstOrDefaultAsync(c => c.Id == categoryId && c.CreatedByUserId == userId, cancellationToken);
+        if (category is null) return NotFound(new ProblemDetails { Status = 404, Title = "Category not found" });
+
+        if (category.QuestionCount > 0)
+            return Conflict(new ProblemDetails { Status = 409, Title = "Cannot delete category with existing questions" });
+
+        dbContext.QuestionCategories.Remove(category);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("categories/{categoryId:guid}/topics")]
+    public async Task<IActionResult> GetTopics(
+        Guid categoryId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? search = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var category = await dbContext.QuestionCategories
+            .FirstOrDefaultAsync(c => c.Id == categoryId && c.CreatedByUserId == userId, cancellationToken);
+        if (category is null) return NotFound(new ProblemDetails { Status = 404, Title = "Category not found" });
+
+        var query = dbContext.QuestionTopics.AsNoTracking()
+            .Where(t => t.CategoryId == categoryId);
+
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(t => t.Name.Contains(search));
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderBy(t => t.Position)
+            .ThenBy(t => t.Name)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(t => new TopicDto(t.Id, t.Name, t.Description, t.Position, t.QuestionCount))
+            .ToListAsync(cancellationToken);
+
+        return Ok(new PagedResponse<TopicDto>(items, page, pageSize, total));
+    }
+
+    [HttpPost("categories/{categoryId:guid}/topics")]
+    public async Task<IActionResult> CreateTopic(Guid categoryId, CreateQuestionBankTopicRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var category = await dbContext.QuestionCategories
+            .FirstOrDefaultAsync(c => c.Id == categoryId && c.CreatedByUserId == userId, cancellationToken);
+        if (category is null) return NotFound(new ProblemDetails { Status = 404, Title = "Category not found" });
+
+        var maxPos = await dbContext.QuestionTopics
+            .Where(t => t.CategoryId == categoryId)
+            .MaxAsync(t => (int?)t.Position) ?? 0;
+
+        var topic = new QuestionTopic
+        {
+            Id = Guid.NewGuid(),
+            CategoryId = categoryId,
+            Name = request.Name.Trim(),
+            Description = request.Description.Trim(),
+            Position = request.Position > 0 ? request.Position : maxPos + 1,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        dbContext.QuestionTopics.Add(topic);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new TopicDto(topic.Id, topic.Name, topic.Description, topic.Position, 0));
+    }
+
+    [HttpGet("questions")]
+    public async Task<IActionResult> GetQuestions(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] Guid? categoryId = null,
+        [FromQuery] Guid? topicId = null,
+        [FromQuery] string? search = null,
+        [FromQuery] string? difficulty = null,
+        [FromQuery] string? type = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var query = dbContext.Questions.AsNoTracking()
+            .Where(q => q.CreatedByUserId == userId);
+
+        if (categoryId.HasValue)
+            query = query.Where(q => q.CategoryId == categoryId.Value);
+
+        if (topicId.HasValue)
+            query = query.Where(q => q.TopicId == topicId.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+            query = query.Where(q => q.Stem.Contains(search));
+
+        if (!string.IsNullOrWhiteSpace(difficulty) && Enum.TryParse<QuestionDifficulty>(difficulty, out var diff))
+            query = query.Where(q => q.Difficulty == diff);
+
+        if (!string.IsNullOrWhiteSpace(type) && Enum.TryParse<QuestionType>(type, out var qType))
+            query = query.Where(q => q.Type == qType);
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(q => q.CreatedAtUtc)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(q => new QuestionDto(q.Id, q.Type, q.Difficulty, q.Stem, q.CorrectAnswer, q.Explanation, q.Points, q.CategoryId, q.TopicId, q.IsActive, q.CreatedAtUtc))
+            .ToListAsync(cancellationToken);
+
+        return Ok(new PagedResponse<QuestionDto>(items, page, pageSize, total));
+    }
+
+    [HttpPost("questions")]
+    public async Task<IActionResult> CreateQuestion(CreateQuestionRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        if (!Enum.TryParse<QuestionType>(request.Type, out var type))
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid question type" });
+        if (!Enum.TryParse<QuestionDifficulty>(request.Difficulty, out var diff))
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid difficulty" });
+
+        var category = await dbContext.QuestionCategories
+            .FirstOrDefaultAsync(c => c.Id == request.CategoryId, cancellationToken);
+        if (category is null) return NotFound(new ProblemDetails { Status = 404, Title = "Category not found" });
+
+        var topic = request.TopicId.HasValue
+            ? await dbContext.QuestionTopics.FirstOrDefaultAsync(t => t.Id == request.TopicId.Value, cancellationToken)
+            : null;
+        if (request.TopicId.HasValue && topic is null)
+            return NotFound(new ProblemDetails { Status = 404, Title = "Topic not found" });
+
+        var question = new Question
+        {
+            Id = Guid.NewGuid(),
+            Type = type,
+            Difficulty = diff,
+            Stem = request.Stem.Trim(),
+            CorrectAnswer = request.CorrectAnswer.Trim(),
+            Explanation = request.Explanation?.Trim(),
+            Points = request.Points,
+            CategoryId = request.CategoryId,
+            TopicId = request.TopicId,
+            IsActive = true,
+            CreatedByUserId = userId,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        dbContext.Questions.Add(question);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new QuestionDto(question.Id, question.Type, question.Difficulty, question.Stem, question.CorrectAnswer, question.Explanation, question.Points, question.CategoryId, question.TopicId, question.IsActive, question.CreatedAtUtc));
+    }
+
+    [HttpPut("questions/{questionId:guid}")]
+    public async Task<IActionResult> UpdateQuestion(Guid questionId, UpdateQuestionRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var question = await dbContext.Questions
+            .FirstOrDefaultAsync(q => q.Id == questionId && q.CreatedByUserId == userId, cancellationToken);
+        if (question is null) return NotFound(new ProblemDetails { Status = 404, Title = "Question not found" });
+
+        if (request.Stem != null) question.Stem = request.Stem.Trim();
+        if (request.CorrectAnswer != null) question.CorrectAnswer = request.CorrectAnswer.Trim();
+        if (request.Explanation != null) question.Explanation = request.Explanation?.Trim();
+        if (request.Points.HasValue) question.Points = request.Points.Value;
+        if (request.IsActive.HasValue) question.IsActive = request.IsActive.Value;
+        if (request.Difficulty != null && Enum.TryParse<QuestionDifficulty>(request.Difficulty, out var diff)) question.Difficulty = diff;
+        if (request.Type != null && Enum.TryParse<QuestionType>(request.Type, out var type)) question.Type = type;
+        if (request.CategoryId.HasValue)
+        {
+            var category = await dbContext.QuestionCategories.FirstOrDefaultAsync(c => c.Id == request.CategoryId.Value, cancellationToken);
+            if (category is null) return NotFound(new ProblemDetails { Status = 404, Title = "Category not found" });
+            question.CategoryId = request.CategoryId.Value;
+        }
+        if (request.TopicId.HasValue)
+        {
+            var topic = await dbContext.QuestionTopics.FirstOrDefaultAsync(t => t.Id == request.TopicId.Value, cancellationToken);
+            if (topic is null) return NotFound(new ProblemDetails { Status = 404, Title = "Topic not found" });
+            question.TopicId = request.TopicId.Value;
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new QuestionDto(question.Id, question.Type, question.Difficulty, question.Stem, question.CorrectAnswer, question.Explanation, question.Points, question.CategoryId, question.TopicId, question.IsActive, question.CreatedAtUtc));
+    }
+
+    [HttpDelete("questions/{questionId:guid}")]
+    public async Task<IActionResult> DeleteQuestion(Guid questionId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var question = await dbContext.Questions
+            .FirstOrDefaultAsync(q => q.Id == questionId && q.CreatedByUserId == userId, cancellationToken);
+        if (question is null) return NotFound(new ProblemDetails { Status = 404, Title = "Question not found" });
+
+        dbContext.Questions.Remove(question);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
+    [HttpGet("tags")]
+    public async Task<IActionResult> GetTags(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        var tags = await dbContext.QuestionTags.AsNoTracking()
+            .Where(t => t.CreatedByUserId == userId)
+            .OrderBy(t => t.Name)
+            .Select(t => new TagDto(t.Id, t.Name, t.Color))
+            .ToListAsync(cancellationToken);
+
+        return Ok(tags);
+    }
+
+    [HttpPost("tags")]
+    public async Task<IActionResult> CreateTag(CreateTagRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin)
+            return Forbid();
+
+        if (await dbContext.QuestionTags.AnyAsync(t => t.Name == request.Name && t.CreatedByUserId == userId, cancellationToken))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Tag already exists" });
+
+        var tag = new QuestionTag
+        {
+            Id = Guid.NewGuid(),
+            Name = request.Name.Trim(),
+            Color = request.Color ?? "#3B82F6",
+            CreatedByUserId = userId,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+
+        dbContext.QuestionTags.Add(tag);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new TagDto(tag.Id, tag.Name, tag.Color));
+    }
+
+    private bool TryGetUserId(out Guid userId) =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out userId);
+
+    public sealed record PagedResponse<T>(IReadOnlyCollection<T> Items, int Page, int PageSize, int TotalCount);
+    public sealed record CategoryDto(Guid Id, string Name, string Description, string? IconUrl, bool IsActive, int Position, int QuestionCount);
+    public sealed record TopicDto(Guid Id, string Name, string Description, int Position, int QuestionCount);
+    public sealed record QuestionDto(Guid Id, QuestionType Type, QuestionDifficulty Difficulty, string Stem, string CorrectAnswer, string? Explanation, int Points, Guid CategoryId, Guid? TopicId, bool IsActive, DateTimeOffset CreatedAtUtc);
+    public sealed record TagDto(Guid Id, string Name, string Color);
+    public sealed record CreateCategoryRequest(string Name, string Description, string? IconUrl, int Position = 0);
+    public sealed record UpdateCategoryRequest(string? Name = null, string? Description = null, string? IconUrl = null, int? Position = null, bool? IsActive = null);
+    public sealed record CreateQuestionBankTopicRequest(Guid CategoryId, string Name, string Description, int Position = 0);
+    public sealed record CreateTagRequest(string Name, string? Color = null);
+    public sealed record CreateQuestionRequest([Required] string Type, [Required] string Difficulty, [Required, StringLength(5000)] string Stem, [Required, StringLength(5000)] string CorrectAnswer, [StringLength(5000)] string? Explanation, [Range(1, 100)] int Points, [Required] Guid CategoryId, Guid? TopicId);
+    public sealed record UpdateQuestionRequest([StringLength(5000)] string? Stem, [StringLength(5000)] string? CorrectAnswer, [StringLength(5000)] string? Explanation, int? Points, bool? IsActive, string? Difficulty, string? Type, Guid? CategoryId, Guid? TopicId);
+}

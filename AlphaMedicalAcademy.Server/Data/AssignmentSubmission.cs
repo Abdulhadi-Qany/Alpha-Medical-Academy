@@ -20,6 +20,8 @@ public sealed class AssignmentSubmission
 
     public Guid StudentUserId { get; set; }
 
+    public Guid? GroupId { get; set; }
+
     public int AttemptNumber { get; set; }
 
     public string Text { get; set; } = string.Empty;
@@ -46,6 +48,8 @@ public sealed class AssignmentSubmission
     public CourseAssignment Assignment { get; set; } = null!;
 
     public ApplicationUser Student { get; set; } = null!;
+
+    public AssignmentGroup? Group { get; set; }
 
     public ApplicationUser? Reviewer { get; set; }
 

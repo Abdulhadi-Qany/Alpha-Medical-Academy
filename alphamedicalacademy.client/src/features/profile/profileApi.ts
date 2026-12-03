@@ -1,5 +1,8 @@
 import { apiRequest } from '../../services/api';
 
+export type AccountLifecycleState = 'PendingVerification' | 'Active' | 'Suspended' | 'DeletionRequested' | 'Deleted';
+export type ProfileVisibility = 'Private' | 'VisibleToInstructors' | 'VisibleToClassmates' | 'Public';
+
 export interface Profile {
   id: string;
   email: string;
@@ -31,11 +34,15 @@ export interface Profile {
   instructorVerifiedAtUtc: string | null;
   instructorVerificationNotes: string | null;
   notificationPreferencesJson: string | null;
+  dashboardPreferencesJson: string | null;
   preferredTheme: string | null;
   isDeactivated: boolean;
   deactivatedAtUtc: string | null;
   deletionRequestedAtUtc: string | null;
   deletionScheduledForUtc: string | null;
+  lifecycleState: AccountLifecycleState;
+  profileVisibility: ProfileVisibility;
+  publicProfileFieldsJson: string | null;
   roles: string[];
 }
 
@@ -64,7 +71,10 @@ export interface ProfileUpdate {
   introductoryVideoUrl: string | null;
   socialLinksJson: string | null;
   notificationPreferencesJson: string | null;
+  dashboardPreferencesJson: string | null;
   preferredTheme: string | null;
+  profileVisibility: ProfileVisibility;
+  publicProfileFieldsJson: string | null;
 }
 
 export interface SecurityHistoryEntry {
@@ -78,6 +88,65 @@ export interface SecurityHistoryEntry {
 
 export interface ProfileMessage {
   message: string;
+}
+
+export interface DataExport {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  phoneNumber: string | null;
+  country: string | null;
+  address: string | null;
+  dateOfBirth: string | null;
+  biography: string | null;
+  preferredLanguage: string | null;
+  timeZone: string | null;
+  educationBackground: string | null;
+  institution: string | null;
+  academicLevel: string | null;
+  areasOfInterest: string | null;
+  specializationInterests: string | null;
+  learningGoals: string | null;
+  professionalBiography: string | null;
+  qualifications: string | null;
+  degrees: string | null;
+  teachingExperience: string | null;
+  medicalSpecialization: string | null;
+  professionalCredentials: string | null;
+  introductoryVideoUrl: string | null;
+  socialLinksJson: string | null;
+  instructorVerified: boolean;
+  instructorVerifiedAtUtc: string | null;
+  instructorVerificationNotes: string | null;
+  notificationPreferencesJson: string | null;
+  dashboardPreferencesJson: string | null;
+  preferredTheme: string | null;
+  profileVisibility: ProfileVisibility;
+  publicProfileFieldsJson: string | null;
+  lifecycleState: AccountLifecycleState;
+  isDeactivated: boolean;
+  deactivatedAtUtc: string | null;
+  deletionRequestedAtUtc: string | null;
+  deletionScheduledForUtc: string | null;
+  createdAtUtc: string;
+  termsAccepted: boolean;
+  termsAcceptedAtUtc: string | null;
+  roles: string[];
+  securityHistory: SecurityHistoryEntry[];
+  enrollments: EnrollmentExport[];
+  exportGeneratedAtUtc: string;
+}
+
+export interface EnrollmentExport {
+  courseId: string;
+  title: string;
+  status: string;
+  enrolledAtUtc: string;
+  completedAtUtc: string | null;
+  method: string;
+  amountPaid: number;
+  currency: string;
 }
 
 export async function getProfile(): Promise<Profile> {
@@ -106,8 +175,23 @@ export async function requestAccountDeletion(): Promise<ProfileMessage> {
   return apiRequest<ProfileMessage>('/profile/deletion-request', { method: 'POST' });
 }
 
+export async function cancelAccountDeletion(): Promise<ProfileMessage> {
+  return apiRequest<ProfileMessage>('/profile/cancel-deletion', { method: 'POST' });
+}
+
+export async function confirmAccountDeletion(password: string): Promise<ProfileMessage> {
+  return apiRequest<ProfileMessage>('/auth/deletion/confirm', {
+    method: 'POST',
+    body: JSON.stringify({ password })
+  });
+}
+
 export async function getSecurityHistory(): Promise<SecurityHistoryEntry[]> {
   return apiRequest<SecurityHistoryEntry[]>('/profile/security-history');
+}
+
+export async function exportProfileData(): Promise<DataExport> {
+  return apiRequest<DataExport>('/profile/export');
 }
 
 export function toProfileUpdate(profile: Profile): ProfileUpdate {
@@ -136,6 +220,9 @@ export function toProfileUpdate(profile: Profile): ProfileUpdate {
     introductoryVideoUrl: profile.introductoryVideoUrl,
     socialLinksJson: profile.socialLinksJson,
     notificationPreferencesJson: profile.notificationPreferencesJson,
+    dashboardPreferencesJson: profile.dashboardPreferencesJson,
     preferredTheme: profile.preferredTheme,
+    profileVisibility: profile.profileVisibility,
+    publicProfileFieldsJson: profile.publicProfileFieldsJson,
   };
 }

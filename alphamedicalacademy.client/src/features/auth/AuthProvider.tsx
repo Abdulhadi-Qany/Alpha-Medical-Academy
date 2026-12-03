@@ -61,11 +61,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setAccessToken(null);
       setUser(null);
     },
-    async register(firstName, lastName, email, phoneNumber, password, confirmPassword, termsAccepted) {
+    async register(firstName, lastName, email, phoneNumber, password, confirmPassword, termsAccepted, country, timeZone, preferredLanguage) {
       setServiceError(null);
       await apiRequest<void>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ firstName, lastName, email, phoneNumber, password, confirmPassword, termsAccepted }),
+        body: JSON.stringify({ firstName, lastName, email, phoneNumber, password, confirmPassword, termsAccepted, country, timeZone, preferredLanguage }),
       });
     },
     async signOut() {

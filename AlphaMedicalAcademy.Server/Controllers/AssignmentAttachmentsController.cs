@@ -42,7 +42,16 @@ public sealed class AssignmentAttachmentsController(
             .Include(s => s.Assignment)
             .SingleOrDefaultAsync(s => s.Id == submissionId, cancellationToken);
         if (submission is null) return NotFound();
-        if (submission.StudentUserId != userId) return Forbid();
+        
+        // Check if user can upload to this submission
+        var canUpload = submission.StudentUserId == userId;
+        if (!canUpload && submission.GroupId.HasValue)
+        {
+            canUpload = await dbContext.GroupMemberships.AsNoTracking()
+                .AnyAsync(m => m.GroupId == submission.GroupId.Value && m.StudentUserId == userId, cancellationToken);
+        }
+        if (!canUpload) return Forbid();
+        
         if (submission.Status is not (AssignmentSubmissionStatus.Draft or AssignmentSubmissionStatus.Submitted or AssignmentSubmissionStatus.Late))
             return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "Attachments can only be added to a draft or your own submission." });
 
@@ -106,7 +115,15 @@ public sealed class AssignmentAttachmentsController(
             .Include(a => a.Submission)
             .SingleOrDefaultAsync(a => a.Id == attachmentId, cancellationToken);
         if (attachment is null) return NotFound();
-        if (attachment.Submission.StudentUserId != userId) return Forbid();
+        
+        // Allow deletion by attachment uploader (check via submission's student or group membership)
+        var canDelete = attachment.Submission.StudentUserId == userId;
+        if (!canDelete && attachment.Submission.GroupId.HasValue)
+        {
+            canDelete = await dbContext.GroupMemberships.AsNoTracking()
+                .AnyAsync(m => m.GroupId == attachment.Submission.GroupId.Value && m.StudentUserId == userId, cancellationToken);
+        }
+        if (!canDelete) return Forbid();
 
         if (System.IO.File.Exists(attachment.StoredPath))
             System.IO.File.Delete(attachment.StoredPath);
@@ -117,9 +134,19 @@ public sealed class AssignmentAttachmentsController(
 
     private bool CanAccess(AssignmentSubmission submission, Guid userId)
     {
+        // Direct owner or instructor/admin
         if (submission.StudentUserId == userId) return true;
         if (submission.Assignment.Course.InstructorUserId == userId) return true;
-        return User.HasClaim(PermissionCatalog.ClaimType, PermissionCatalog.CoursesReview);
+        if (User.HasClaim(PermissionCatalog.ClaimType, PermissionCatalog.CoursesReview)) return true;
+
+        // Group members can access group submission attachments
+        if (submission.GroupId.HasValue)
+        {
+            return dbContext.GroupMemberships.AsNoTracking()
+                .Any(m => m.GroupId == submission.GroupId.Value && m.StudentUserId == userId);
+        }
+
+        return false;
     }
 
     private static HashSet<string> ParseAllowedExtensions(string? value)
