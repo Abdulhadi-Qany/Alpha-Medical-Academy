@@ -181,8 +181,9 @@ export function PublicLayout() {
               )}
             </div>
             <NavLink to="/departments">Departments</NavLink>
-            <NavLink to="/instructors">Instructors</NavLink>
-            <NavLink to="/blog">Journal</NavLink>
+            <NavLink to="/learning-pathways">Learning Pathways</NavLink>
+            <NavLink to="/about">About</NavLink>
+            <NavLink to="/admissions">Admissions</NavLink>
             <div className="nav-dropdown">
               <button
                 aria-expanded={desktopMenu === 'more'}
@@ -194,7 +195,8 @@ export function PublicLayout() {
               </button>
               {desktopMenu === 'more' && (
                 <div className="nav-dropdown-panel">
-                  <NavLink to="/about">About us</NavLink>
+                  <NavLink to="/instructors">Instructors</NavLink>
+                  <NavLink to="/blog">Journal</NavLink>
                   <NavLink to="/news">News</NavLink>
                   <NavLink to="/testimonials">Testimonials</NavLink>
                   <NavLink to="/pricing">Pricing</NavLink>
@@ -386,11 +388,13 @@ export function PublicLayout() {
               <Link to="/courses">Courses</Link>
               <Link to="/categories">Categories</Link>
               <Link to="/departments">Departments</Link>
+              <Link to="/learning-pathways">Learning Pathways</Link>
               <Link to="/instructors">Instructors</Link>
             </div>
             <div>
               <h3>Academy</h3>
-              <Link to="/about">About us</Link>
+              <Link to="/about">About</Link>
+              <Link to="/admissions">Admissions</Link>
               <Link to="/blog">Journal</Link>
               <Link to="/news">News</Link>
               <Link to="/testimonials">Testimonials</Link>

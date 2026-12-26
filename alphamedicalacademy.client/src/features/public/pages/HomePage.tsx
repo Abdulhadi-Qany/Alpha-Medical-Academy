@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowDown, ArrowRight, ArrowUpRight, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Route, Search, Sparkles } from 'lucide-react';
 import { apiRequest } from '../../../services/api';
 import { CourseCard } from '../../catalog/CourseCard';
 import type { CourseSummary, Department, PagedResult } from '../../catalog/types';
 import {
+  getContentPage,
+  getFaqItems,
   getHomeContent,
   getHowItWorksSteps,
   getInstructors,
@@ -16,9 +18,12 @@ import {
 } from '../api';
 import { ArticleCard, NewsletterForm, PlanCard, SectionHeading, Stars, StateSection } from '../components';
 import { errorMessage } from '../utils';
+import { initials } from '../richText';
 import { useSeo } from '../useSeo';
 import type {
   BlogPostSummary,
+  ContentPage,
+  FaqItem,
   HomeContent,
   HowItWorksStep,
   InstructorSummary,
@@ -30,6 +35,7 @@ import type {
 
 interface HomeData {
   home?: HomeContent;
+  contentPage?: ContentPage | null;
   departments: Department[];
   featured: CourseSummary[];
   popular: CourseSummary[];
@@ -41,6 +47,7 @@ interface HomeData {
   testimonials: Testimonial[];
   plans: MembershipPlan[];
   articles: BlogPostSummary[];
+  faqs: FaqItem[];
 }
 
 const emptyData: HomeData = {
@@ -55,6 +62,7 @@ const emptyData: HomeData = {
   testimonials: [],
   plans: [],
   articles: [],
+  faqs: [],
 };
 
 export function HomePage() {
@@ -75,6 +83,7 @@ export function HomePage() {
 
     Promise.all([
       safe(getHomeContent(), 'home'),
+      safe(getContentPage('learning-pathways').catch(() => null), 'pathways'),
       safe(apiRequest<Department[]>('/departments'), 'departments'),
       safe(apiRequest<PagedResult<CourseSummary>>('/courses?page=1&pageSize=3&sort=newest'), 'featured'),
       safe(apiRequest<PagedResult<CourseSummary>>('/courses?page=1&pageSize=3&sort=popular'), 'popular'),
@@ -86,10 +95,12 @@ export function HomePage() {
       safe(getTestimonials(), 'testimonials'),
       safe(getMembershipPlans(), 'plans'),
       safe(getBlogPosts({ pageSize: 3 }), 'articles'),
-    ]).then(([home, departments, featured, popular, fresh, instructors, stats, benefits, steps, testimonials, plans, articles]) => {
+      safe(getFaqItems(), 'faqs'),
+    ]).then(([home, pathways, departments, featured, popular, fresh, instructors, stats, benefits, steps, testimonials, plans, articles, faqs]) => {
       if (!active) return;
       setData({
         home: home ?? undefined,
+        contentPage: pathways ?? null,
         departments: departments ?? [],
         featured: featured?.items ?? [],
         popular: popular?.items ?? [],
@@ -101,6 +112,7 @@ export function HomePage() {
         testimonials: testimonials ?? [],
         plans: plans ?? [],
         articles: articles?.items ?? [],
+        faqs: (faqs ?? []).slice(0, 5),
       });
       setLoading(false);
     });
@@ -112,7 +124,7 @@ export function HomePage() {
 
   const hero = data.home?.page;
   const title = hero?.metaTitle ?? 'Alpha Medical Academy — Learn Medicine. Advance Knowledge. Transform Healthcare.';
-  const description = hero?.metaDescription ?? 'Professional healthcare education from expert educators. Browse courses in medicine, nursing, pharmacy and allied health.';
+  const description = hero?.metaDescription ?? 'Explore high-quality medical education, develop professional knowledge and build the skills that support your journey in healthcare.';
 
   useSeo({
     title,
@@ -140,16 +152,32 @@ export function HomePage() {
     setReloadKey((key) => key + 1);
   };
 
+  const [openFaq, setOpenFaq] = useState<Set<number>>(new Set());
+  function toggleFaq(index: number) {
+    setOpenFaq((current) => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
+
   return (
     <>
       <section className="hero-section">
         <div className="hero-copy">
           <div className="eyebrow">
-            <span className="eyebrow-dot" /> A new standard in medical learning
+            <span className="eyebrow-dot" /> ONLINE MEDICAL EDUCATION
           </div>
-          <h1>{hero?.title ?? 'Knowledge that moves healthcare forward.'}</h1>
+          <h1>
+            Learn Medicine.
+            <br />
+            Advance Knowledge.
+            <br />
+            Transform Healthcare.
+          </h1>
           <p className="hero-description">
-            {hero?.subtitle ?? 'Learn from expert educators, build practical knowledge, and take the next step in your healthcare journey.'}
+            {hero?.subtitle ?? 'Explore high-quality medical education, develop professional knowledge and build the skills that support your journey in healthcare.'}
           </p>
           <form className="hero-search" onSubmit={handleSearch} role="search">
             <label className="sr-only" htmlFor="hero-course-search">
@@ -163,15 +191,15 @@ export function HomePage() {
           </form>
           <div className="hero-actions">
             <Link className="button button-primary button-large" to="/courses">
-              Explore courses <span aria-hidden="true"><ArrowRight size={16} /></span>
+              Explore Courses <span aria-hidden="true"><ArrowRight size={16} /></span>
             </Link>
-            <Link className="text-link" to="/about">
-              Discover our approach <span aria-hidden="true"><ArrowDown size={16} /></span>
+            <Link className="text-link" to="/learning-pathways">
+              Discover Learning Pathways <span aria-hidden="true"><ArrowRight size={16} /></span>
             </Link>
           </div>
           <div className="hero-note">
             <span className="note-icon" aria-hidden="true"><Sparkles size={16} /></span>
-            <span>Created for the people who care for people.</span>
+            <span>Learn About Alpha Medical Academy — <Link to="/about">read our story</Link>.</span>
           </div>
         </div>
         <div className="hero-art" aria-label="Illustration of a medical learner studying">
@@ -224,10 +252,29 @@ export function HomePage() {
         </section>
       )}
 
+      <section className="pub-benefits-section">
+        <SectionHeading eyebrow="Why learn with us" title="Learning, built around you." />
+        {data.benefits.length > 0 ? (
+          <div className="pub-benefit-grid">
+            {data.benefits.map((benefit) => (
+              <article className="pub-benefit-card" key={benefit.title}>
+                <span className="pub-benefit-icon" aria-hidden="true"><Sparkles size={22} /></span>
+                <h3>{benefit.title}</h3>
+                <p>{benefit.description}</p>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <StateSection state="empty">
+            <p>Learning benefits will appear here once published.</p>
+          </StateSection>
+        )}
+      </section>
+
       <section className="departments-section" id="programs">
         <SectionHeading
           eyebrow="A world of healthcare knowledge"
-          title="Explore your field."
+          title="Explore Medical Departments"
           action={
             <Link className="text-link" to="/departments">
               All departments <span aria-hidden="true"><ArrowRight size={16} /></span>
@@ -264,7 +311,7 @@ export function HomePage() {
       <section className="featured-section">
         <SectionHeading
           eyebrow="Learn from the academy"
-          title="Featured courses."
+          title="Explore Our Featured Courses"
           action={
             <Link className="text-link" to="/courses">
               View catalog <span aria-hidden="true"><ArrowRight size={16} /></span>
@@ -334,24 +381,9 @@ export function HomePage() {
         </section>
       )}
 
-      {data.benefits.length > 0 && (
-        <section className="pub-benefits-section">
-          <SectionHeading eyebrow="Why learn with us" title="Learning, built around you." />
-          <div className="pub-benefit-grid">
-            {data.benefits.map((benefit) => (
-              <article className="pub-benefit-card" key={benefit.title}>
-                <span className="pub-benefit-icon" aria-hidden="true"><Sparkles size={22} /></span>
-                <h3>{benefit.title}</h3>
-                <p>{benefit.description}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {data.steps.length > 0 && (
-        <section className="pub-steps-section">
-          <SectionHeading eyebrow="How it works" title="From sign-up to certificate." />
+      <section className="pub-steps-section">
+        <SectionHeading eyebrow="How it works" title="How the Learning Experience Works" />
+        {data.steps.length > 0 ? (
           <ol className="pub-steps">
             {data.steps.map((step, index) => (
               <li className="pub-step" key={step.title}>
@@ -363,38 +395,46 @@ export function HomePage() {
               </li>
             ))}
           </ol>
-        </section>
-      )}
+        ) : (
+          <StateSection state="empty">
+            <p>Learning steps will appear here once published.</p>
+          </StateSection>
+        )}
+      </section>
 
-      {data.instructors.length > 0 && (
-        <section className="pub-instructors-section">
-          <SectionHeading
-            eyebrow="Learn from the best"
-            title="Top instructors."
-            action={
-              <Link className="text-link" to="/instructors">
-                Meet all educators <span aria-hidden="true"><ArrowRight size={16} /></span>
+      <section className="pub-instructors-section">
+        <SectionHeading
+          eyebrow="Learn from the best"
+          title="Learn from Experienced Educators"
+          action={
+            <Link className="text-link" to="/instructors">
+              Meet all educators <span aria-hidden="true"><ArrowRight size={16} /></span>
+            </Link>
+          }
+        />
+        {errors.instructors ? (
+          <StateSection state="error" message={errors.instructors} onRetry={retry} />
+        ) : loading ? (
+          <StateSection state="loading" />
+        ) : data.instructors.length > 0 ? (
+          <div className="pub-instructor-grid">
+            {data.instructors.slice(0, 4).map((instructor) => (
+              <Link className="pub-instructor-card" key={instructor.slug} to={`/instructors/${encodeURIComponent(instructor.slug)}`}>
+                <span className="pub-instructor-avatar" aria-hidden="true">
+                  {instructor.avatarUrl ? <img src={instructor.avatarUrl} alt="" loading="lazy" /> : initials(instructor.name)}
+                </span>
+                <h3>{instructor.name}</h3>
+                <span className="pub-instructor-headline">{instructor.headline}</span>
+                <span className="pub-instructor-dept">{instructor.department}</span>
               </Link>
-            }
-          />
-          {errors.instructors ? (
-            <StateSection state="error" message={errors.instructors} onRetry={retry} />
-          ) : (
-            <div className="pub-instructor-grid">
-              {data.instructors.slice(0, 4).map((instructor) => (
-                <Link className="pub-instructor-card" key={instructor.slug} to={`/instructors/${encodeURIComponent(instructor.slug)}`}>
-                  <span className="pub-instructor-avatar" aria-hidden="true">
-                    {instructor.avatarUrl ? <img src={instructor.avatarUrl} alt="" loading="lazy" /> : initials(instructor.name)}
-                  </span>
-                  <h3>{instructor.name}</h3>
-                  <span className="pub-instructor-headline">{instructor.headline}</span>
-                  <span className="pub-instructor-dept">{instructor.department}</span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+            ))}
+          </div>
+        ) : (
+          <StateSection state="empty">
+            <p>Instructor profiles will appear here once published.</p>
+          </StateSection>
+        )}
+      </section>
 
       {data.testimonials.length > 0 && (
         <section className="pub-testimonials-section">
@@ -417,6 +457,23 @@ export function HomePage() {
           )}
         </section>
       )}
+
+      <section className="pub-steps-section" style={{ background: 'var(--paper)' }}>
+        <SectionHeading eyebrow="Learning pathways" title="Build Your Medical Learning Journey" />
+        <div className="pub-benefit-grid" style={{ gridTemplateColumns: '1fr' }}>
+          <article className="pub-benefit-card" style={{ display: 'flex', alignItems: 'center', gap: 16, justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <div>
+              <h3 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Route size={20} aria-hidden="true" /> Structured learning pathways
+              </h3>
+              <p>{data.contentPage?.subtitle ?? 'Explore related courses through structured learning pathways designed for progressive medical knowledge.'}</p>
+            </div>
+            <Link className="button button-primary" to="/learning-pathways">
+              Explore Pathways <span aria-hidden="true"><ArrowRight size={16} /></span>
+            </Link>
+          </article>
+        </div>
+      </section>
 
       {data.plans.length > 0 && (
         <section className="pub-plans-section">
@@ -444,8 +501,8 @@ export function HomePage() {
       {data.articles.length > 0 && (
         <section className="pub-articles-section">
           <SectionHeading
-            eyebrow="From the journal"
-            title="Latest articles."
+            eyebrow="Latest insights"
+            title="Latest Insights and Learning Resources"
             action={
               <Link className="text-link" to="/blog">
                 All articles <span aria-hidden="true"><ArrowRight size={16} /></span>
@@ -464,6 +521,43 @@ export function HomePage() {
         </section>
       )}
 
+      {data.faqs.length > 0 && (
+        <section className="pub-steps-section">
+          <SectionHeading
+            eyebrow="FAQ"
+            title="Frequently Asked Questions"
+            action={
+              <Link className="text-link" to="/faq">
+                View all FAQs <span aria-hidden="true"><ArrowRight size={16} /></span>
+              </Link>
+            }
+          />
+          <div className="pub-faq-list" style={{ maxWidth: 820, margin: '0 auto' }}>
+            {data.faqs.map((item, index) => {
+              const isOpen = openFaq.has(index);
+              return (
+                <div className={`pub-faq-item${isOpen ? ' is-open' : ''}`} key={`${item.category}:${item.question}`}>
+                  <button
+                    aria-expanded={isOpen}
+                    className="pub-faq-question"
+                    onClick={() => toggleFaq(index)}
+                    type="button"
+                  >
+                    <span>{item.question}</span>
+                    <span className="pub-faq-icon" aria-hidden="true">{isOpen ? '−' : '+'}</span>
+                  </button>
+                  {isOpen && (
+                    <div className="pub-faq-answer">
+                      <p>{item.answer}</p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <section className="pub-newsletter-section">
         <div className="pub-newsletter-copy">
           <div className="eyebrow">Stay in the know</div>
@@ -475,23 +569,21 @@ export function HomePage() {
 
       <section className="closing-section">
         <div>
-          <div className="eyebrow">Your next chapter starts here</div>
+          <div className="eyebrow">Start Your Medical Learning Journey</div>
           <h2>Make room for what’s next.</h2>
+          <p style={{ color: 'rgba(255,255,255,0.75)', maxWidth: 520, marginTop: 12 }}>
+            Explore available courses, understand the learning options and take the next step toward your educational goals.
+          </p>
         </div>
-        <Link className="button button-light button-large" to="/register">
-          Create your account <span aria-hidden="true"><ArrowUpRight size={16} /></span>
-        </Link>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          <Link className="button button-light button-large" to="/courses">
+            Explore Courses <span aria-hidden="true"><ArrowUpRight size={16} /></span>
+          </Link>
+          <Link className="button button-outline button-large" style={{ color: '#fff', borderColor: 'rgba(255,255,255,0.4)' }} to="/admissions">
+            View Admissions Information <span aria-hidden="true"><ArrowRight size={16} /></span>
+          </Link>
+        </div>
       </section>
     </>
   );
-}
-
-function initials(name: string): string {
-  return name
-    .replace(/^Dr\.?\s|^Prof\.?\s|^Sister\s/i, '')
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
 }

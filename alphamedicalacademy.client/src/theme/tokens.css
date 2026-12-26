@@ -1,39 +1,39 @@
 :root {
-  /* Alpha Medical Academy Brand Palette */
-  --color-brand-primary: #05696B;
-  --color-brand-primary-hover: #045456;
-  --color-brand-primary-light: #D9EEEE;
-  --color-brand-accent: #EDB23D;
-  --color-brand-accent-hover: #D49B2E;
-  --color-brand-accent-light: #FFF8E1;
+  /* Alpha Medical Academy Brand Palette - Modern Clinical Elegance */
+  --color-brand-primary: #0B6F6A;
+  --color-brand-primary-hover: #075653;
+  --color-brand-primary-light: #E4F1EE;
+  --color-brand-accent: #D9A441;
+  --color-brand-accent-hover: #C9932F;
+  --color-brand-accent-light: #FBF3E3;
 
   /* Semantic Colors - Light Theme */
-  --color-bg-primary: #FFFFFF;
-  --color-bg-secondary: #F8FAFA;
-  --color-bg-tertiary: #EEF2F2;
-  --color-bg-inverse: #05696B;
+  --color-bg-primary: #F5F8F7;
+  --color-bg-secondary: #FFFFFF;
+  --color-bg-tertiary: #E4F1EE;
+  --color-bg-inverse: #0B6F6A;
 
-  --color-text-primary: #1A2A2A;
-  --color-text-secondary: #4A5A5A;
-  --color-text-tertiary: #7A8A8A;
+  --color-text-primary: #183331;
+  --color-text-secondary: #637775;
+  --color-text-tertiary: #8A9E9C;
   --color-text-inverse: #FFFFFF;
-  --color-text-link: #05696B;
-  --color-text-link-hover: #045456;
+  --color-text-link: #0B6F6A;
+  --color-text-link-hover: #075653;
 
-  --color-border-subtle: #E8ECEC;
-  --color-border-default: #D9EEEE;
+  --color-border-subtle: #DCE7E4;
+  --color-border-default: #DCE7E4;
   --color-border-strong: #B8CCCC;
-  --color-border-focus: #05696B;
+  --color-border-focus: #0B6F6A;
   --color-border-error: #C62828;
 
   --color-status-success: #2E7D32;
   --color-status-success-bg: #E8F5E9;
-  --color-status-warning: #EDB23D;
-  --color-status-warning-bg: #FFF8E1;
+  --color-status-warning: #D9A441;
+  --color-status-warning-bg: #FBF3E3;
   --color-status-error: #C62828;
   --color-status-error-bg: #FFEBEE;
-  --color-status-info: #05696B;
-  --color-status-info-bg: #E0F2F1;
+  --color-status-info: #0B6F6A;
+  --color-status-info-bg: #E4F1EE;
 
   /* Typography */
   --font-family-sans: 'Plus Jakarta Sans', 'Segoe UI', Inter, system-ui, sans-serif;
@@ -118,52 +118,52 @@
   --dir-end: right;
 
   /* Legacy design tokens used by App.css and feature stylesheets */
-  --blue: #123b63;
-  --blue-deep: #0c2d4d;
-  --teal: #16a6a1;
-  --gold: #e7b65b;
-  --ink: #182433;
-  --muted: #647284;
-  --line: #e5eaf0;
+  --blue: #0B6F6A;
+  --blue-deep: #075653;
+  --teal: #0B6F6A;
+  --gold: #D9A441;
+  --ink: #183331;
+  --muted: #637775;
+  --line: #DCE7E4;
   --paper: #ffffff;
-  --canvas: #f7f9fc;
+  --canvas: #F5F8F7;
   --serif: Georgia, 'Times New Roman', serif;
-  --color-primary: #123b63;
-  --color-border: #e5eaf0;
-  --color-bg-hover: #eff6f5;
+  --color-primary: #0B6F6A;
+  --color-border: #DCE7E4;
+  --color-bg-hover: #E4F1EE;
   --color-bg-elevated: #ffffff;
-  --color-text-muted: #647284;
+  --color-text-muted: #637775;
   --color-danger: #a42b32;
   --color-danger-light: #fff4f2;
 }
 
 :root[data-theme='dark'] {
-  /* Semantic Colors - Dark Theme (derived from brand) */
-  --color-bg-primary: #0D1F1F;
-  --color-bg-secondary: #142A2A;
-  --color-bg-tertiary: #1C3535;
-  --color-bg-inverse: #D9EEEE;
+  /* Semantic Colors - Dark Theme - Modern Clinical Elegance */
+  --color-bg-primary: #0B1919;
+  --color-bg-secondary: #112625;
+  --color-bg-tertiary: #193332;
+  --color-bg-inverse: #45B8AA;
 
-  --color-text-primary: #F0F7F7;
-  --color-text-secondary: #B8CCCC;
-  --color-text-tertiary: #8A9E9E;
-  --color-text-inverse: #05696B;
-  --color-text-link: #4DD0D0;
-  --color-text-link-hover: #7EE0E0;
+  --color-text-primary: #F1F7F5;
+  --color-text-secondary: #A9BFBA;
+  --color-text-tertiary: #7A9490;
+  --color-text-inverse: #0B1919;
+  --color-text-link: #45B8AA;
+  --color-text-link-hover: #65C9BC;
 
-  --color-border-subtle: #1C3535;
-  --color-border-default: #2A4545;
-  --color-border-strong: #3A5A5A;
-  --color-border-focus: #4DD0D0;
+  --color-border-subtle: #294341;
+  --color-border-default: #294341;
+  --color-border-strong: #3A5553;
+  --color-border-focus: #45B8AA;
   --color-border-error: #EF5350;
 
   --color-status-success: #66BB6A;
   --color-status-success-bg: #1B3A1D;
-  --color-status-warning: #EDB23D;
+  --color-status-warning: #E5B65A;
   --color-status-warning-bg: #3A3210;
   --color-status-error: #EF5350;
   --color-status-error-bg: #3A1B1B;
-  --color-status-info: #4DD0D0;
+  --color-status-info: #45B8AA;
   --color-status-info-bg: #103535;
 
   /* Shadows - Dark */
@@ -174,18 +174,20 @@
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.4);
 
   /* Legacy design tokens - dark theme */
-  --blue: #9bc8f0;
-  --blue-deep: #c1e0f7;
-  --ink: #e8eef4;
-  --muted: #a4b1bf;
-  --line: #293846;
-  --paper: #182430;
-  --canvas: #111a23;
-  --color-primary: #9bc8f0;
-  --color-border: #293846;
-  --color-bg-hover: #1c3535;
-  --color-bg-elevated: #182430;
-  --color-text-muted: #a4b1bf;
+  --blue: #45B8AA;
+  --blue-deep: #E5F1EE;
+  --teal: #45B8AA;
+  --gold: #E5B65A;
+  --ink: #F1F7F5;
+  --muted: #A9BFBA;
+  --line: #294341;
+  --paper: #112625;
+  --canvas: #0B1919;
+  --color-primary: #45B8AA;
+  --color-border: #294341;
+  --color-bg-hover: #193332;
+  --color-bg-elevated: #193332;
+  --color-text-muted: #A9BFBA;
   --color-danger: #ef8f8f;
   --color-danger-light: #3a1b1b;
 

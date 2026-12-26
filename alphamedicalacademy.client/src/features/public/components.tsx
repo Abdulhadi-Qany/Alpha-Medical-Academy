@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, Sparkles, Star } from 'lucide-react';
+import { ArrowRight, BookOpen, Check, Clock, Sparkles, Star, User } from 'lucide-react';
 import { subscribeToNewsletter } from './api';
 import { errorMessage, formatPlanPrice } from './utils';
 import type { BlogPostSummary, MembershipPlan } from './types';
@@ -131,21 +131,26 @@ export function NewsletterForm() {
 export function ArticleCard({ post }: { post: BlogPostSummary }) {
   const date = new Date(post.publishedAtUtc);
   return (
-    <article className="pub-article-card">
+    <article className="pub-article-card blog-article-card">
       <Link className="pub-article-image" to={`/blog/${encodeURIComponent(post.slug)}`} aria-label={`Read ${post.title}`}>
         {post.coverImageUrl ? (
           <img src={post.coverImageUrl} alt="" loading="lazy" />
         ) : (
           <span className="pub-article-placeholder" aria-hidden="true">
-            <Sparkles size={28} />
+            <BookOpen size={30} />
           </span>
         )}
         <span className="pub-article-category">{post.category}</span>
+        <span className="pub-article-readtime">
+          <Clock size={11} aria-hidden="true" /> {post.readingMinutes} min
+        </span>
       </Link>
       <div className="pub-article-body">
         <div className="pub-article-meta">
-          <span>{post.authorName}</span>
-          <time dateTime={post.publishedAtUtc}>{date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}</time>
+          <span className="pub-article-author">
+            <User size={12} aria-hidden="true" /> {post.authorName}
+          </span>
+          <time dateTime={post.publishedAtUtc}>{date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
         </div>
         <h3>
           <Link to={`/blog/${encodeURIComponent(post.slug)}`}>{post.title}</Link>
