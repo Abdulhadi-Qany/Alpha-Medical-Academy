@@ -1,15 +1,30 @@
 ﻿#root { min-height: 100vh; }
 .site-shell { min-height: 100vh; overflow: hidden; background: var(--canvas); }
-.site-header { height: 82px; max-width: 1440px; margin: auto; padding: 0 7.5%; display: flex; align-items: center; justify-content: space-between; gap: 30px; border-bottom: 1px solid var(--line); }
+.site-header { height: 82px; max-width: 1600px; margin: auto; padding: 0 5%; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); }
 .brand { display: inline-flex; align-items: center; gap: 11px; flex-shrink: 0; }
 .brand-mark { width: 35px; height: 35px; display: grid; place-items: center; color: #fff; background: var(--blue); border-radius: 11px 11px 11px 3px; font-family: var(--serif); font-size: 24px; font-weight: 700; }
 .brand-name { color: var(--blue-deep); font-family: var(--serif); font-size: 16px; letter-spacing: -.3px; }
 .brand-name strong { font-weight: 700; }
-.main-nav, .header-actions { display: flex; align-items: center; gap: 30px; }
+.main-nav, .header-actions { display: flex; align-items: center; gap: 16px; }
 .main-nav { height: 100%; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .03em; }
 .main-nav a { transition: color .2s ease; }
 .main-nav a:hover, .main-nav a.active { color: var(--blue); }
-.header-actions { gap: 13px; }
+.header-actions { gap: 8px; flex-wrap: nowrap; }
+.site-header .header-search-form { width: 126px; height: 36px; }
+.site-header .theme-toggle { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.site-header .theme-toggle span { display: none; }
+.site-header .theme-toggle select { height: 34px; max-width: 92px; padding: 0 4px; border: 1px solid var(--line); border-radius: 5px; color: var(--ink); background: var(--paper); font-size: 10px; }
+.site-header .lang-trigger { padding: 4px 7px; border-color: var(--line); border-radius: 5px; background: var(--paper); color: var(--ink); font-size: 12px; }
+.header-actions .button { min-height: 38px; padding: 0 12px; font-size: 11px; }
+.header-actions .header-join { padding: 0 10px; }
+@media (max-width: 1240px) {
+  .site-header .header-search { display: none; }
+}
+@media (max-width: 1120px) {
+  .site-header { height: 70px; }
+  .site-header .desktop-nav { display: none; }
+  .site-header .mobile-toggle { display: flex; }
+}
 .button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 0 19px; border: 1px solid transparent; border-radius: 5px; font-size: 12px; font-weight: 650; cursor: pointer; transition: background .2s ease, transform .2s ease, border-color .2s ease; }
 .button:hover { transform: translateY(-1px); }
 .button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid rgba(22,166,161,.45); outline-offset: 3px; }
@@ -94,7 +109,7 @@
 .site-footer { max-width: 1440px; min-height: 84px; margin: auto; padding: 20px 7.5%; display: flex; align-items: center; justify-content: space-between; gap: 20px; color: var(--muted); font-size: 10px; }
 .brand-footer .brand-mark { width: 29px; height: 29px; font-size: 19px; }
 .brand-footer .brand-name { font-size: 13px; }
-.auth-page { min-height: calc(100vh - 166px); padding: 54px 7.5%; display: grid; grid-template-columns: .9fr 1.1fr; gap: 9%; align-items: center; }
+.auth-page { min-height: calc(100vh - 166px); padding: 54px 7.5%; display: grid; grid-template-columns: .9fr 1.1fr; gap: 9%; align-items: center; direction: ltr; }
 .auth-decoration { min-height: 490px; position: relative; display: flex; align-items: end; overflow: hidden; padding: 45px; border-radius: 7px; background: linear-gradient(145deg,#123b63 8%,#0d314f 67%,#126b70); }
 .auth-decoration-orbit { position: absolute; top: -90px; right: -80px; width: 430px; height: 430px; border: 1px solid rgba(142,222,215,.35); border-radius: 50%; box-shadow: 0 0 0 35px rgba(255,255,255,.025),0 0 0 70px rgba(255,255,255,.025); }
 .auth-decoration-mark { position: absolute; top: 43px; right: 65px; color: rgba(231,182,91,.75); font-family: var(--serif); font-size: 70px; }

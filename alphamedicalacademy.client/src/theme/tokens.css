@@ -116,6 +116,25 @@
   --direction: ltr;
   --dir-start: left;
   --dir-end: right;
+
+  /* Legacy design tokens used by App.css and feature stylesheets */
+  --blue: #123b63;
+  --blue-deep: #0c2d4d;
+  --teal: #16a6a1;
+  --gold: #e7b65b;
+  --ink: #182433;
+  --muted: #647284;
+  --line: #e5eaf0;
+  --paper: #ffffff;
+  --canvas: #f7f9fc;
+  --serif: Georgia, 'Times New Roman', serif;
+  --color-primary: #123b63;
+  --color-border: #e5eaf0;
+  --color-bg-hover: #eff6f5;
+  --color-bg-elevated: #ffffff;
+  --color-text-muted: #647284;
+  --color-danger: #a42b32;
+  --color-danger-light: #fff4f2;
 }
 
 :root[data-theme='dark'] {
@@ -153,6 +172,22 @@
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.35);
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.4);
+
+  /* Legacy design tokens - dark theme */
+  --blue: #9bc8f0;
+  --blue-deep: #c1e0f7;
+  --ink: #e8eef4;
+  --muted: #a4b1bf;
+  --line: #293846;
+  --paper: #182430;
+  --canvas: #111a23;
+  --color-primary: #9bc8f0;
+  --color-border: #293846;
+  --color-bg-hover: #1c3535;
+  --color-bg-elevated: #182430;
+  --color-text-muted: #a4b1bf;
+  --color-danger: #ef8f8f;
+  --color-danger-light: #3a1b1b;
 
   color-scheme: dark;
 }
