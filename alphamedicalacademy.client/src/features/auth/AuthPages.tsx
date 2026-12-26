@@ -64,7 +64,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         return;
       }
       const me = await apiRequest<User>('/auth/me');
-      const defaultDestination = me.roles?.includes('SuperAdministrator') || me.roles?.includes('Administrator')
+      const defaultDestination = me.roles?.includes('SuperAdministrator')
         ? '/admin'
         : me.roles?.includes('Instructor')
           ? '/instructor'
@@ -93,7 +93,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       if (typeof code !== 'string') throw new Error('Enter your verification code.');
       await completeMfaLogin(email, password, code, rememberMe);
       const me = await apiRequest<User>('/auth/me');
-      const defaultDestination = me.roles?.includes('SuperAdministrator') || me.roles?.includes('Administrator')
+      const defaultDestination = me.roles?.includes('SuperAdministrator')
         ? '/admin'
         : me.roles?.includes('Instructor')
           ? '/instructor'

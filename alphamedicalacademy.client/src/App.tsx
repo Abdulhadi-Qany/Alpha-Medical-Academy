@@ -244,29 +244,29 @@ function App() {
 
         <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminUsersPage /></ProtectedRoute></ErrorBoundary>} path="admin/users" />
         <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminRolesPage /></ProtectedRoute></ErrorBoundary>} path="admin/roles" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager","FinanceOfficer"]}><AdminDashboardPage /></ProtectedRoute></ErrorBoundary>} path="admin/dashboard" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><AdminContentPage /></ProtectedRoute></ErrorBoundary>} path="admin/content" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminDashboardPage /></ProtectedRoute></ErrorBoundary>} path="admin/dashboard" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminContentPage /></ProtectedRoute></ErrorBoundary>} path="admin/content" />
         <Route element={<ErrorBoundary><ProtectedRoute permissions={["content-pages.manage"]}><AdminContentPagesPage /></ProtectedRoute></ErrorBoundary>} path="admin/content-pages" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><AdminInstructorsPage /></ProtectedRoute></ErrorBoundary>} path="admin/instructors" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminInstructorsPage /></ProtectedRoute></ErrorBoundary>} path="admin/instructors" />
         <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminProfileReviewPage /></ProtectedRoute></ErrorBoundary>} path="admin/profiles/:id" />
         <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminSystemPage /></ProtectedRoute></ErrorBoundary>} path="admin/system" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><QuizManagementPage /></ProtectedRoute></ErrorBoundary>} path="admin/quizzes" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><QuestionBankPage /></ProtectedRoute></ErrorBoundary>} path="admin/question-bank" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><ExamManagementPage /></ProtectedRoute></ErrorBoundary>} path="admin/exams" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><CertificateAdministrationPage /></ProtectedRoute></ErrorBoundary>} path="admin/certificates" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><CertificateTemplatesPage /></ProtectedRoute></ErrorBoundary>} path="admin/certificate-templates" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager","FinanceOfficer"]}><AdminPaymentsPage /></ProtectedRoute></ErrorBoundary>} path="admin/payments" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><QuizManagementPage /></ProtectedRoute></ErrorBoundary>} path="admin/quizzes" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><QuestionBankPage /></ProtectedRoute></ErrorBoundary>} path="admin/question-bank" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><ExamManagementPage /></ProtectedRoute></ErrorBoundary>} path="admin/exams" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><CertificateAdministrationPage /></ProtectedRoute></ErrorBoundary>} path="admin/certificates" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><CertificateTemplatesPage /></ProtectedRoute></ErrorBoundary>} path="admin/certificate-templates" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminPaymentsPage /></ProtectedRoute></ErrorBoundary>} path="admin/payments" />
         <Route element={<ErrorBoundary><ProtectedRoute><CheckoutPage /></ProtectedRoute></ErrorBoundary>} path="checkout" />
         <Route element={<ErrorBoundary><ProtectedRoute><MyPaymentsPage /></ProtectedRoute></ErrorBoundary>} path="payments" />
         <Route element={<ErrorBoundary><ProtectedRoute><PaymentReturnPage /></ProtectedRoute></ErrorBoundary>} path="payments/return" />
         <Route element={<ErrorBoundary><ProtectedRoute><MembershipAccountPage /></ProtectedRoute></ErrorBoundary>} path="student/membership" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","FinanceOfficer"]}><AdminMembershipsPage /></ProtectedRoute></ErrorBoundary>} path="admin/memberships" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminMembershipsPage /></ProtectedRoute></ErrorBoundary>} path="admin/memberships" />
         <Route element={<ErrorBoundary><ProtectedRoute><ScholarshipsPage /></ProtectedRoute></ErrorBoundary>} path="scholarships" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","FinanceOfficer"]}><AdminPromotionsPage /></ProtectedRoute></ErrorBoundary>} path="admin/promotions" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","FinanceOfficer"]}><FinancialDashboardPage /></ProtectedRoute></ErrorBoundary>} path="admin/financial/dashboard" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","FinanceOfficer"]}><InvoicesPage /></ProtectedRoute></ErrorBoundary>} path="admin/financial/invoices" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","FinanceOfficer"]}><RefundsPage /></ProtectedRoute></ErrorBoundary>} path="admin/financial/refunds" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","FinanceOfficer"]}><ReportsPage /></ProtectedRoute></ErrorBoundary>} path="admin/financial/reports" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminPromotionsPage /></ProtectedRoute></ErrorBoundary>} path="admin/promotions" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><FinancialDashboardPage /></ProtectedRoute></ErrorBoundary>} path="admin/financial/dashboard" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><InvoicesPage /></ProtectedRoute></ErrorBoundary>} path="admin/financial/invoices" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><RefundsPage /></ProtectedRoute></ErrorBoundary>} path="admin/financial/refunds" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><ReportsPage /></ProtectedRoute></ErrorBoundary>} path="admin/financial/reports" />
         <Route element={<ErrorBoundary><ProtectedRoute roles={["Instructor"]}><InstructorDashboardPage /></ProtectedRoute></ErrorBoundary>} path="instructor/dashboard" />
         <Route element={<ErrorBoundary><ProtectedRoute roles={["Instructor"]}><CourseManagementPage /></ProtectedRoute></ErrorBoundary>} path="instructor/courses" />
         <Route element={<ErrorBoundary><ProtectedRoute roles={["Instructor"]}><StudentManagementPage /></ProtectedRoute></ErrorBoundary>} path="instructor/students" />
@@ -296,14 +296,14 @@ function App() {
           <Route element={<HelpSupportPage />} path="instructor/settings/help" />
           <Route element={<AccountManagementPage />} path="instructor/settings/account" />
         </Route>
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><EnrollmentManagementPage /></ProtectedRoute></ErrorBoundary>} path="admin/enrollments" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><DepartmentManagementPage /></ProtectedRoute></ErrorBoundary>} path="admin/departments" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><AdminDepartmentsPage /></ProtectedRoute></ErrorBoundary>} path="admin/departments/manage" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><AdminCategoriesPage /></ProtectedRoute></ErrorBoundary>} path="admin/categories/manage" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><AdminCourseTypesPage /></ProtectedRoute></ErrorBoundary>} path="admin/course-types/manage" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><AdminSubcategoriesPage /></ProtectedRoute></ErrorBoundary>} path="admin/subcategories/manage" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><AdminAcademicProgramsPage /></ProtectedRoute></ErrorBoundary>} path="admin/academic-programs/manage" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager"]}><AdminTagsPage /></ProtectedRoute></ErrorBoundary>} path="admin/tags/manage" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><EnrollmentManagementPage /></ProtectedRoute></ErrorBoundary>} path="admin/enrollments" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><DepartmentManagementPage /></ProtectedRoute></ErrorBoundary>} path="admin/departments" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminDepartmentsPage /></ProtectedRoute></ErrorBoundary>} path="admin/departments/manage" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminCategoriesPage /></ProtectedRoute></ErrorBoundary>} path="admin/categories/manage" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminCourseTypesPage /></ProtectedRoute></ErrorBoundary>} path="admin/course-types/manage" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminSubcategoriesPage /></ProtectedRoute></ErrorBoundary>} path="admin/subcategories/manage" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminAcademicProgramsPage /></ProtectedRoute></ErrorBoundary>} path="admin/academic-programs/manage" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminTagsPage /></ProtectedRoute></ErrorBoundary>} path="admin/tags/manage" />
         <Route element={<ErrorBoundary><ProtectedRoute permissions={["moderation.manage"]}><ModerationPage /></ProtectedRoute></ErrorBoundary>} path="admin/community/moderation" />
         <Route element={<ErrorBoundary><ProtectedRoute permissions={["messaging.manage"]}><MessagingAdministrationPage /></ProtectedRoute></ErrorBoundary>} path="admin/messaging" />
         <Route element={<ErrorBoundary><ProtectedRoute><CourseManagementList /></ProtectedRoute></ErrorBoundary>} path="course-management" />
@@ -312,7 +312,7 @@ function App() {
         <Route element={<ErrorBoundary><ProtectedRoute><CurriculumBuilder /></ProtectedRoute></ErrorBoundary>} path="course-management/:id/curriculum" />
         <Route element={<ErrorBoundary><ProtectedRoute><LessonContentEditor /></ProtectedRoute></ErrorBoundary>} path="course-management/:id/content" />
         <Route element={<ErrorBoundary><ProtectedRoute><EducationalResourceManager /></ProtectedRoute></ErrorBoundary>} path="course-management/:id/resources" />
-        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Administrator","AcademicManager","Instructor"]}><InstructorGradebookPage /></ProtectedRoute></ErrorBoundary>} path="instructor/courses/:courseId/gradebook" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Instructor"]}><InstructorGradebookPage /></ProtectedRoute></ErrorBoundary>} path="instructor/courses/:courseId/gradebook" />
         <Route element={<ErrorBoundary><ProtectedRoute><AcademicReviewPage /></ProtectedRoute></ErrorBoundary>} path="academic/review" />
         <Route element={<NotFoundPage />} path="*" />
       </Routes>

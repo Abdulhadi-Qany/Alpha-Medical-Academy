@@ -33,7 +33,7 @@ export function EnrollmentManagementPage() {
   });
 
   const { user } = useAuth();
-  const isAdmin = user?.roles?.includes('SuperAdministrator') || user?.roles?.includes('Administrator') || user?.roles?.includes('AcademicManager');
+  const isAdmin = user?.roles?.includes('SuperAdministrator') ?? false;
 
   const [data, setData] = useState<PagedEnrollmentsResponse | null>(null);
   const [loading, setLoading] = useState(false);
@@ -186,7 +186,7 @@ const [detailModal, setDetailModal] = useState<{ open: boolean; enrollmentId?: s
       <section className="admin-page">
         <div className="access-denied">
           <h1>Access Denied</h1>
-          <p>Administrator privileges required.</p>
+          <p>SuperAdministrator privileges required.</p>
         </div>
       </section>
     );

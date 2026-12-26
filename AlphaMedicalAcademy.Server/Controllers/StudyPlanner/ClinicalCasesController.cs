@@ -363,7 +363,7 @@ public sealed class ClinicalCasesController(ApplicationDbContext dbContext, ICur
 
         // Check if user can comment (author, instructor, or peer review enabled)
         var isAuthor = clinicalCase.StudentUserId == studentId;
-        var isInstructor = User.IsInRole("Instructor") || User.IsInRole("Administrator");
+        var isInstructor = User.IsInRole("Instructor") || User.IsInRole("SuperAdministrator");
         var canComment = isAuthor || isInstructor || clinicalCase.AllowPeerReview;
 
         if (!canComment) return Forbid();

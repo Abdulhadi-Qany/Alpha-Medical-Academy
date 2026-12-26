@@ -18,14 +18,14 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext, ICach
     private static readonly Regex SlugPattern = new("^[a-z0-9]+(?:-[a-z0-9]+)*$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     [HttpGet("departments")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> GetDepartments(CancellationToken cancellationToken) =>
         Ok(await dbContext.Departments.AsNoTracking().OrderBy(item => item.Name)
             .Select(item => new DepartmentResponse(item.Id, item.Name, item.Slug, item.Description, item.IsActive))
             .ToListAsync(cancellationToken));
 
     [HttpPost("departments")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> CreateDepartment(DepartmentRequest request, CancellationToken cancellationToken)
     {
         if (!SlugPattern.IsMatch(request.Slug)) return InvalidSlug();
@@ -44,7 +44,7 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext, ICach
     }
 
     [HttpPut("departments/{id:guid}")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> UpdateDepartment(Guid id, DepartmentRequest request, CancellationToken cancellationToken)
     {
         if (!SlugPattern.IsMatch(request.Slug)) return InvalidSlug();
@@ -68,14 +68,14 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext, ICach
     }
 
     [HttpGet("categories")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> GetCategories(CancellationToken cancellationToken) =>
         Ok(await dbContext.CourseCategories.AsNoTracking().OrderBy(item => item.Name)
             .Select(item => new CategoryResponse(item.Id, item.Name, item.Slug, item.Description, item.IsActive))
             .ToListAsync(cancellationToken));
 
     [HttpPost("categories")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> CreateCategory(CategoryRequest request, CancellationToken cancellationToken)
     {
         if (!SlugPattern.IsMatch(request.Slug)) return InvalidSlug();
@@ -94,7 +94,7 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext, ICach
     }
 
     [HttpPut("categories/{id:guid}")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> UpdateCategory(Guid id, CategoryRequest request, CancellationToken cancellationToken)
     {
         if (!SlugPattern.IsMatch(request.Slug)) return InvalidSlug();

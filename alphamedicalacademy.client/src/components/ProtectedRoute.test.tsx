@@ -54,7 +54,7 @@ describe('ProtectedRoute', () => {
     });
 
     it('redirects when the user lacks the required role', () => {
-        renderAt('/secret', baseUser, false, { roles: ['Administrator'] });
+        renderAt('/secret', baseUser, false, { roles: ['SuperAdministrator'] });
         expect(screen.getByText('Student Home')).toBeInTheDocument();
     });
 

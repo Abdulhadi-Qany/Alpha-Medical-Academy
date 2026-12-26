@@ -56,9 +56,7 @@ public sealed class AnalyticsController(AnalyticsService analytics) : Controller
         };
     }
 
-    private bool IsAnalyst() =>
-        User.IsInRole("SuperAdministrator") || User.IsInRole("Administrator")
-        || User.IsInRole("AcademicManager") || User.IsInRole("FinanceOfficer");
+    private bool IsAnalyst() => User.IsInRole("SuperAdministrator");
 
     public sealed record AnalyticsQuery(
         DateTimeOffset? From = null,

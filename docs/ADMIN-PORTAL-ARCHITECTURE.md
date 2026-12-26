@@ -28,8 +28,8 @@ Located in `src/features/admin/` with 15+ pages covering all major admin workflo
 20+ admin controllers: AdminDashboard, AdminUsers, AdminRoles, AdminCatalog, AdminContent, AdminPayments, AdminNotifications, AdminSystem, AdminAssessments, etc.
 
 ## Authorization Boundaries
-- Super Admin: full platform authority
-- Admin: permitted operations only
-- Specialized roles: Academic Manager, Course Reviewer, Finance Officer, Content Manager, etc.
-- Backend enforces all authorization via policies
+- SuperAdministrator: full platform administration for admin routes and APIs
+- Instructor: owned courses and related teaching resources
+- Student: learner-owned resources and enrollments
+- Backend enforces all authorization via policies and role checks
 - Frontend visibility is not security enforcement

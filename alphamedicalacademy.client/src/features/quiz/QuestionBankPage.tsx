@@ -27,7 +27,7 @@ export function QuestionBankPage() {
   });
 
   const { user } = useAuth();
-  const isAdmin = user?.roles?.includes('SuperAdministrator') || user?.roles?.includes('Administrator') || user?.roles?.includes('AcademicManager');
+  const isAdmin = user?.roles?.includes('SuperAdministrator') ?? false;
 
   const [questions, setQuestions] = useState<{ items: any[]; page: number; pageSize: number; totalCount: number } | null>(null);
   const [categories, setCategories] = useState<any[]>([]);
@@ -318,7 +318,7 @@ export function QuestionBankPage() {
       <section className="admin-page">
         <div className="access-denied">
           <h1>Access Denied</h1>
-          <p>Administrator privileges required.</p>
+          <p>SuperAdministrator privileges required.</p>
         </div>
       </section>
     );

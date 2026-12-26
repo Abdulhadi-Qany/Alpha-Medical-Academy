@@ -9,7 +9,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/instructor/assessments")]
-[Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+[Authorize(Roles = "SuperAdministrator,Instructor")]
 public sealed class InstructorAssessmentController(ApplicationDbContext dbContext) : ControllerBase
 {
     [HttpGet("dashboard")]

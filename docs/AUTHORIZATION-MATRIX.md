@@ -5,17 +5,10 @@
 | Role | Scope |
 |---|---|
 | SuperAdministrator | Protected platform-wide administration |
-| Administrator | General administrative operations |
-| AcademicManager | Academic catalog, courses, departments, enrollments, assessments |
 | Instructor | Owned courses, lessons, assessments, grading, students, earnings |
-| TeachingAssistant | Limited course/lesson/assessment assistance |
 | Student | Learner-owned resources and enrollments |
-| CourseReviewer | Course review and approval |
-| FinanceOfficer | Payments, subscriptions, refunds, finance, reports |
-| ContentManager | Content pages, public website content, catalog content |
-| ExaminationOfficer | Examinations and assessment operations |
-| CertificateManager | Certificate issuance, viewing, export |
-| CustomerSupportAgent | Scoped support, messaging, notifications, users/students view |
+
+The platform supports only these three built-in roles. The role seeder removes any other role at startup.
 
 ## Permission families
 

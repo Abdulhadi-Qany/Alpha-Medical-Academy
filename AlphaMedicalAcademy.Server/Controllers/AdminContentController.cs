@@ -386,7 +386,7 @@ public sealed class AdminContentController(
     }
 
     private bool CanManage() =>
-        User.IsInRole("SuperAdministrator") || User.IsInRole("Administrator")
+        User.IsInRole("SuperAdministrator")
         || User.HasClaim(PermissionCatalog.ClaimType, PermissionCatalog.CoursesManage);
 
     public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Page, int PageSize, int Total);

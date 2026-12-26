@@ -265,17 +265,17 @@ flowchart TD
 | StudentAssignmentsController | /learning/courses/{id}/assignments | view, submit, dashboard | Enrolled Student |
 | InstructorAssignmentsController | /instructor/courses/{id}/assignments | manage, grade submissions | Instructor |
 | EnrollmentsController | /enrollments | mine, enroll (free) | Authenticated |
-| EnrollmentManagementController | /admin/enrollments | admin enrollment management | Admin |
+| EnrollmentManagementController | /admin/enrollments | admin enrollment management | SuperAdministrator |
 | WishlistController | /wishlist | mine, add, remove | Authenticated |
 | CertificatesController | /certificates | eligibility, issue, verify | Student/Public |
-| CertificateTemplatesController | /admin/certificate-templates | CRUD templates | Admin |
-| CertificateAdministrationController | /admin/certificates | review, approve, revoke | Admin |
-| QuizManagementController | /admin/quizzes | CRUD quizzes, questions | Admin |
+| CertificateTemplatesController | /admin/certificate-templates | CRUD templates | SuperAdministrator |
+| CertificateAdministrationController | /admin/certificates | review, approve, revoke | SuperAdministrator |
+| QuizManagementController | /admin/quizzes | CRUD quizzes, questions | SuperAdministrator |
 | QuizDeliveryController | /student/quiz | take quiz, submit | Student |
-| QuestionBankController | /admin/question-bank | question bank management | Admin |
-| ExamManagementController | /admin/exams | CRUD exams | Admin |
+| QuestionBankController | /admin/question-bank | question bank management | SuperAdministrator |
+| ExamManagementController | /admin/exams | CRUD exams | SuperAdministrator |
 | ExamDeliveryController | /student/exam | take exam | Student |
-| ExamResultsController | /admin/exam-results | results, grading | Admin |
+| ExamResultsController | /admin/exam-results | results, grading | SuperAdministrator |
 | GradebookController | /instructor/courses/{id}/gradebook | grades, export | Instructor/Admin |
 | StudentResultsController | /student/courses/{id}/results | student grade view | Student |
 | DashboardController | /dashboard | student dashboard data | Authenticated |
@@ -288,36 +288,36 @@ flowchart TD
 | CommunityController | /community | forum discussions | Authenticated |
 | CommunityModerationController | /admin/community/moderation | moderation actions | Moderator |
 | MessagingController | /messages | conversations, messages | Authenticated |
-| MessagingAdministrationController | /admin/messaging | admin messaging | Admin |
+| MessagingAdministrationController | /admin/messaging | admin messaging | SuperAdministrator |
 | NotificationsController | /notifications | list, unread count, mark read | Authenticated |
 | PaymentsController | /payments | create order, webhooks | Authenticated |
 | CheckoutController | /checkout | checkout session | Authenticated |
 | MembershipsController | /memberships | plans, subscribe | Authenticated |
-| AdminMembershipsController | /admin/memberships | admin management | Admin |
+| AdminMembershipsController | /admin/memberships | admin management | SuperAdministrator |
 | CouponsController | /coupons | validate, apply | Authenticated |
-| AdminPromotionsController | /admin/promotions | coupons, campaigns, scholarships | Admin |
+| AdminPromotionsController | /admin/promotions | coupons, campaigns, scholarships | SuperAdministrator |
 | ScholarshipsController | /scholarships | apply, list | Authenticated |
-| FinancialDashboardController | /admin/financial/dashboard | financial overview | FinanceOfficer |
-| FinancialReportsController | /admin/financial/reports | reports, export | FinanceOfficer |
-| InvoicesController | /admin/financial/invoices | invoice management | FinanceOfficer |
-| RefundsController | /admin/financial/refunds | refund processing | FinanceOfficer |
-| AdminUsersController | /admin/users | user directory, search | SuperAdmin |
-| AdminRolesController | /admin/roles | role CRUD, permissions | SuperAdmin |
-| AdminDashboardController | /admin/dashboard | admin overview | Admin+ |
-| AdminContentController | /admin/content | site content management | Admin+ |
-| AdminSystemController | /admin/system | settings, audit logs | SuperAdmin |
-| AdminInstructorsController | /admin/instructors | instructor applications | Admin+ |
-| AdminInstitutionsController | /admin/institutions | organization management | Admin+ |
-| AdminCatalogController | /admin/catalog | departments, categories | Admin+ |
-| AdminAssessmentsController | /admin/assessments | assessment oversight | Admin+ |
-| AdminPaymentsController | /admin/payments | payment oversight | FinanceOfficer |
-| AdminRefundsController | /admin/refunds | refund oversight | FinanceOfficer |
-| AdminNotificationsController | /admin/notifications | notification oversight | Admin+ |
-| AdminScholarshipsController | /admin/scholarships | scholarship oversight | Admin+ |
-| AdminMembershipsController | /admin/memberships | membership oversight | FinanceOfficer |
-| AdminInstructorApplicationsController | /admin/instructor-applications | application review | Admin+ |
-| AdminCourseContentController | /admin/course-content | content oversight | Admin+ |
-| AnalyticsController | /analytics | platform analytics | Admin+ |
+| FinancialDashboardController | /admin/financial/dashboard | financial overview | SuperAdministrator |
+| FinancialReportsController | /admin/financial/reports | reports, export | SuperAdministrator |
+| InvoicesController | /admin/financial/invoices | invoice management | SuperAdministrator |
+| RefundsController | /admin/financial/refunds | refund processing | SuperAdministrator |
+| AdminUsersController | /admin/users | user directory, search | SuperAdministrator |
+| AdminRolesController | /admin/roles | role permissions | SuperAdministrator |
+| AdminDashboardController | /admin/dashboard | admin overview | SuperAdministrator |
+| AdminContentController | /admin/content | site content management | SuperAdministrator |
+| AdminSystemController | /admin/system | settings, audit logs | SuperAdministrator |
+| AdminInstructorsController | /admin/instructors | instructor applications | SuperAdministrator |
+| AdminInstitutionsController | /admin/institutions | organization management | SuperAdministrator |
+| AdminCatalogController | /admin/catalog | departments, categories | SuperAdministrator |
+| AdminAssessmentsController | /admin/assessments | assessment oversight | SuperAdministrator |
+| AdminPaymentsController | /admin/payments | payment oversight | SuperAdministrator |
+| AdminRefundsController | /admin/refunds | refund oversight | SuperAdministrator |
+| AdminNotificationsController | /admin/notifications | notification oversight | SuperAdministrator |
+| AdminScholarshipsController | /admin/scholarships | scholarship oversight | SuperAdministrator |
+| AdminMembershipsController | /admin/memberships | membership oversight | SuperAdministrator |
+| AdminInstructorApplicationsController | /admin/instructor-applications | application review | SuperAdministrator |
+| AdminCourseContentController | /admin/course-content | content oversight | SuperAdministrator |
+| AnalyticsController | /analytics | platform analytics | SuperAdministrator |
 | AiController | /ai | AI recommendations, usage | Authenticated |
 | LiveClassesController | /live-classes | schedule, join, recordings | Student/Instructor |
 | InstructorDashboardController | /instructor/dashboard | instructor overview | Instructor |
@@ -332,9 +332,9 @@ flowchart TD
 | InstructorQuestionBankController | /instructor/question-bank | question bank | Instructor |
 | InstructorExamController | /instructor/exams | exam management | Instructor |
 | InstructorDiscussionController | /instructor/discussions | discussion oversight | Instructor |
-| DepartmentController | /departments | department CRUD | Admin+ |
-| CategoryController | /categories | category CRUD | Admin+ |
-| InstitutionsController | /institutions | organization CRUD | Admin+ |
+| DepartmentController | /departments | department CRUD | SuperAdministrator |
+| CategoryController | /categories | category CRUD | SuperAdministrator |
+| InstitutionsController | /institutions | organization CRUD | SuperAdministrator |
 | EducationalResourceController | /resources | resource management | Instructor/Admin |
 | LessonNotesController | /lesson-notes | student notes | Student |
 | ProfileController | /auth/me, /auth/profile | user profile | Authenticated |
@@ -393,36 +393,36 @@ flowchart TD
 | /course-management/:id/resources | EducationalResourceManager | PublicLayout | Protected |
 | /student/enrollments | MyEnrollmentsPage | PublicLayout | Protected |
 | /student/enrollments/history | EnrollmentHistoryPage | PublicLayout | Protected |
-| /admin/users | AdminUsersPage | PublicLayout | SuperAdmin |
-| /admin/roles | AdminRolesPage | PublicLayout | SuperAdmin |
-| /admin/dashboard | AdminDashboardPage | PublicLayout | Admin+ |
-| /admin/content | AdminContentPage | PublicLayout | Admin+ |
-| /admin/instructors | AdminInstructorsPage | PublicLayout | Admin+ |
-| /admin/profiles/:id | AdminProfileReviewPage | PublicLayout | SuperAdmin |
-| /admin/system | AdminSystemPage | PublicLayout | SuperAdmin |
+| /admin/users | AdminUsersPage | PublicLayout | SuperAdministrator |
+| /admin/roles | AdminRolesPage | PublicLayout | SuperAdministrator |
+| /admin/dashboard | AdminDashboardPage | PublicLayout | SuperAdministrator |
+| /admin/content | AdminContentPage | PublicLayout | SuperAdministrator |
+| /admin/instructors | AdminInstructorsPage | PublicLayout | SuperAdministrator |
+| /admin/profiles/:id | AdminProfileReviewPage | PublicLayout | SuperAdministrator |
+| /admin/system | AdminSystemPage | PublicLayout | SuperAdministrator |
 | /student/achievements | AchievementsPage | PublicLayout | Protected |
 | /student/progress | ProgressDashboard | PublicLayout | Protected |
 | /student/quizzes | QuizDashboardPage | PublicLayout | Protected |
 | /student/quiz/:quizId | QuizDeliveryPage | PublicLayout | Protected |
-| /admin/quizzes | QuizManagementPage | PublicLayout | Admin+ |
-| /admin/question-bank | QuestionBankPage | PublicLayout | Admin+ |
+| /admin/quizzes | QuizManagementPage | PublicLayout | SuperAdministrator |
+| /admin/question-bank | QuestionBankPage | PublicLayout | SuperAdministrator |
 | /student/exams | ExamDashboardPage | PublicLayout | Protected |
 | /student/exam/:examId | ExamDeliveryPage | PublicLayout | Protected |
-| /admin/exams | ExamManagementPage | PublicLayout | Admin+ |
-| /admin/certificates | CertificateAdministrationPage | PublicLayout | Admin+ |
-| /admin/certificate-templates | CertificateTemplatesPage | PublicLayout | Admin+ |
-| /admin/payments | AdminPaymentsPage | PublicLayout | Admin+ |
+| /admin/exams | ExamManagementPage | PublicLayout | SuperAdministrator |
+| /admin/certificates | CertificateAdministrationPage | PublicLayout | SuperAdministrator |
+| /admin/certificate-templates | CertificateTemplatesPage | PublicLayout | SuperAdministrator |
+| /admin/payments | AdminPaymentsPage | PublicLayout | SuperAdministrator |
 | /checkout | CheckoutPage | PublicLayout | Protected |
 | /payments | MyPaymentsPage | PublicLayout | Protected |
 | /payments/return | PaymentReturnPage | PublicLayout | Protected |
 | /student/membership | MembershipAccountPage | PublicLayout | Protected |
-| /admin/memberships | AdminMembershipsPage | PublicLayout | Admin+ |
+| /admin/memberships | AdminMembershipsPage | PublicLayout | SuperAdministrator |
 | /scholarships | ScholarshipsPage | PublicLayout | Protected |
-| /admin/promotions | AdminPromotionsPage | PublicLayout | Admin+ |
-| /admin/financial/dashboard | FinancialDashboardPage | PublicLayout | Admin+ |
-| /admin/financial/invoices | InvoicesPage | PublicLayout | Admin+ |
-| /admin/financial/refunds | RefundsPage | PublicLayout | Admin+ |
-| /admin/financial/reports | ReportsPage | PublicLayout | Admin+ |
+| /admin/promotions | AdminPromotionsPage | PublicLayout | SuperAdministrator |
+| /admin/financial/dashboard | FinancialDashboardPage | PublicLayout | SuperAdministrator |
+| /admin/financial/invoices | InvoicesPage | PublicLayout | SuperAdministrator |
+| /admin/financial/refunds | RefundsPage | PublicLayout | SuperAdministrator |
+| /admin/financial/reports | ReportsPage | PublicLayout | SuperAdministrator |
 | /instructor/dashboard | InstructorDashboardPage | PublicLayout | Instructor |
 | /instructor/courses (alt) | CourseManagementPage | PublicLayout | Instructor |
 | /instructor/students | StudentManagementPage | PublicLayout | Instructor |
@@ -437,8 +437,8 @@ flowchart TD
 | /instructor/courses/:courseId/gradebook | InstructorGradebookPage | PublicLayout | Instructor+ |
 | /live-classes | LiveClassesPage | PublicLayout | Protected |
 | /student/courses/:courseId/results | StudentResultsPage | PublicLayout | Protected |
-| /admin/enrollments | EnrollmentManagementPage | PublicLayout | Admin+ |
-| /admin/departments | DepartmentManagementPage | PublicLayout | Admin+ |
+| /admin/enrollments | EnrollmentManagementPage | PublicLayout | SuperAdministrator |
+| /admin/departments | DepartmentManagementPage | PublicLayout | SuperAdministrator |
 | /community | CommunityPage | PublicLayout | Protected |
 | /community/:id | DiscussionDetailPage | PublicLayout | Protected |
 | /admin/community/moderation | ModerationPage | PublicLayout | Permission: moderation.manage |
@@ -472,7 +472,7 @@ flowchart TD
 
 ### 6.2 Authorization Model
 
-- **Role-Based:** 12 built-in roles (SuperAdministrator, Administrator, AcademicManager, Instructor, TeachingAssistant, Student, CourseReviewer, FinanceOfficer, ContentManager, ExaminationOfficer, CertificateManager, CustomerSupportAgent)
+- **Role-Based:** 3 built-in roles (SuperAdministrator, Instructor, Student)
 - **Permission-Based:** 33 resource groups × 10 actions = 330+ granular permissions
 - **Policy Registration:** All permissions registered as policies at startup
 - **Controller-Level:** `[Authorize(Policy = "permission")]` or `[Authorize(Roles = "...")]`

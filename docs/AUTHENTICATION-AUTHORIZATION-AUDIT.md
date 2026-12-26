@@ -53,20 +53,13 @@ Existing refresh rows receive a unique family ID through migration `202612220645
 
 ## Roles
 
-The source-defined roles are:
+The platform has three built-in roles:
 
 - SuperAdministrator
-- Administrator
-- AcademicManager
 - Instructor
-- TeachingAssistant
 - Student
-- CourseReviewer
-- FinanceOfficer
-- ContentManager
-- ExaminationOfficer
-- CertificateManager
-- CustomerSupportAgent
+
+No other roles are supported. The role seeder removes any other role at startup.
 
 The role seeder uses versioned permission claims and protects role assignments with server-side checks.
 

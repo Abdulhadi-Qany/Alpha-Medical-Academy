@@ -9,7 +9,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/instructor/media")]
-[Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+[Authorize(Roles = "SuperAdministrator,Instructor")]
 public sealed class InstructorMediaLibraryController(
     ApplicationDbContext dbContext,
     UserManager<ApplicationUser> userManager) : ControllerBase
@@ -26,8 +26,7 @@ public sealed class InstructorMediaLibraryController(
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
-            await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
@@ -115,8 +114,7 @@ public sealed class InstructorMediaLibraryController(
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
-            await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
 
         var resources = await dbContext.EducationalResources.AsNoTracking()
             .Include(resource => resource.Lesson).ThenInclude(lesson => lesson.Section).ThenInclude(section => section.Course)
@@ -319,8 +317,7 @@ public sealed class InstructorMediaLibraryController(
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return false;
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
-            await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
         return isAdmin || course.InstructorUserId == userId ||
             course.Instructors.Any(instructor => instructor.InstructorUserId == userId);
     }

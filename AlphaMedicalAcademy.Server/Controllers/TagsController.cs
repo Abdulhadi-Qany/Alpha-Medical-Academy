@@ -11,7 +11,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/admin/tags")]
-[Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+[Authorize(Roles = "SuperAdministrator")]
 public sealed class TagsController(
     ApplicationDbContext dbContext,
     UserManager<ApplicationUser> userManager) : ControllerBase

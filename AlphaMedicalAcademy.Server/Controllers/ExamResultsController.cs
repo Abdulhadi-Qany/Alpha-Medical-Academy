@@ -8,7 +8,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/admin/exams")]
-[Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+[Authorize(Roles = "SuperAdministrator")]
 public sealed class ExamResultsController(ApplicationDbContext dbContext) : ControllerBase
 {
     [HttpGet("{id:guid}/attempts")]

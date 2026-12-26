@@ -44,7 +44,7 @@ export function QuizManagementPage() {
   });
 
   const { user } = useAuth();
-  const isAdmin = user?.roles?.includes('SuperAdministrator') || user?.roles?.includes('Administrator') || user?.roles?.includes('AcademicManager');
+  const isAdmin = user?.roles?.includes('SuperAdministrator') ?? false;
 
   const [quizzes, setQuizzes] = useState<{ items: any[]; page: number; pageSize: number; totalCount: number } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -253,7 +253,7 @@ export function QuizManagementPage() {
       <section className="admin-page">
         <div className="access-denied">
           <h1>Access Denied</h1>
-          <p>Administrator privileges required.</p>
+          <p>SuperAdministrator privileges required.</p>
         </div>
       </section>
     );

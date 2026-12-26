@@ -84,6 +84,26 @@ public static class RoleSeeder
             }
         }
 
+        var staleRoles = (await roleManager.Roles.ToListAsync())
+            .Where(role => !BuiltInRoleNames.Contains(role.Name ?? string.Empty))
+            .ToList();
+        foreach (var role in staleRoles)
+        {
+            var roleName = role.Name ?? string.Empty;
+            foreach (var member in await userManager.GetUsersInRoleAsync(roleName))
+            {
+                await userManager.RemoveFromRoleAsync(member, roleName);
+            }
+
+            foreach (var claim in await roleManager.GetClaimsAsync(role))
+            {
+                await roleManager.RemoveClaimAsync(role, claim);
+            }
+
+            await roleManager.DeleteAsync(role);
+            logger.LogInformation("Removed unsupported role {RoleName}", roleName);
+        }
+
         var email = configuration["Bootstrap:SuperAdministrator:Email"];
         var password = configuration["Bootstrap:SuperAdministrator:Password"];
         if (string.IsNullOrWhiteSpace(email) != string.IsNullOrWhiteSpace(password))

@@ -58,7 +58,7 @@ public sealed record CurriculumPreviewDto(Guid CourseId, string CourseTitle, str
 
 [ApiController]
 [Route("api/v1/curriculum")]
-[Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+[Authorize(Roles = "SuperAdministrator,Instructor")]
 public sealed class CurriculumController(
     ApplicationDbContext dbContext,
     UserManager<ApplicationUser> userManager) : ControllerBase
@@ -1201,8 +1201,7 @@ public sealed class CurriculumController(
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return false;
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
-            await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
         return isAdmin || course.InstructorUserId == userId ||
             course.Instructors.Any(instructor => instructor.InstructorUserId == userId &&
                 (instructor.IsCourseOwner || instructor.Role is InstructorRole.CoInstructor));

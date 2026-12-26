@@ -17,8 +17,6 @@ export function AdminRolesPage() {
   const [groups, setGroups] = useState<PermissionGroup[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [permissionEdits, setPermissionEdits] = useState<Record<string, string[]>>({});
-  const [renameEdits, setRenameEdits] = useState<Record<string, string>>({});
-  const [newRoleName, setNewRoleName] = useState('');
   const [roleSearch, setRoleSearch] = useState('');
   const [memberSearch, setMemberSearch] = useState('');
   const [submittedMemberSearch, setSubmittedMemberSearch] = useState('');
@@ -71,7 +69,6 @@ export function AdminRolesPage() {
 
   const filteredRoles = useMemo(() => roles.filter((role) => role.name.toLowerCase().includes(roleSearch.trim().toLowerCase())), [roles, roleSearch]);
   const selectedPermissions = selectedRole ? permissionEdits[selectedRole.id] ?? selectedRole.permissions : [];
-  const renameValue = selectedRole ? renameEdits[selectedRole.id] ?? selectedRole.name : '';
   const selectedSet = new Set(selectedPermissions);
   const hasPermissionChanges = selectedRole !== null && !sameValues(selectedRole.permissions, selectedPermissions);
   const currentMembers = members && members.roleId === selectedRoleId ? members.page : null;
@@ -95,16 +92,6 @@ export function AdminRolesPage() {
     });
   }
 
-  async function createRole(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      const created = await apiRequest<Role>('/admin/roles', { method: 'POST', body: JSON.stringify({ name: newRoleName, permissions: [] }) });
-      setNewRoleName(''); setSelectedId(created.id); setNotice(`Role ${created.name} created.`); setRefresh((value) => value + 1);
-    } catch (requestError) { setError(messageFor(requestError)); }
-    finally { setSaving(false); }
-  }
-
   async function savePermissions() {
     if (!selectedRole) return;
     setSaving(true); setError(null); setNotice(null);
@@ -113,28 +100,6 @@ export function AdminRolesPage() {
       setPermissionEdits((current) => { const updated = { ...current }; delete updated[selectedRole.id]; return updated; });
       setNotice('Permission changes saved. Existing sessions may need a new sign-in to receive updated claims.');
       setRefresh((value) => value + 1);
-    } catch (requestError) { setError(messageFor(requestError)); }
-    finally { setSaving(false); }
-  }
-
-  async function renameRole(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedRole) return;
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await apiRequest(`/admin/roles/${selectedRole.id}`, { method: 'PUT', body: JSON.stringify({ name: renameValue }) });
-      setRenameEdits((current) => { const updated = { ...current }; delete updated[selectedRole.id]; return updated; });
-      setNotice('Role name updated.'); setRefresh((value) => value + 1);
-    } catch (requestError) { setError(messageFor(requestError)); }
-    finally { setSaving(false); }
-  }
-
-  async function deleteRole() {
-    if (!selectedRole || !window.confirm(`Delete the ${selectedRole.name} role? This cannot be undone.`)) return;
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await apiRequest(`/admin/roles/${selectedRole.id}`, { method: 'DELETE' });
-      setSelectedId(''); setNotice(`Role ${selectedRole.name} deleted.`); setRefresh((value) => value + 1);
     } catch (requestError) { setError(messageFor(requestError)); }
     finally { setSaving(false); }
   }
@@ -148,15 +113,14 @@ export function AdminRolesPage() {
       <header className="learning-header"><div className="eyebrow">Platform administration</div><h1>Roles and permissions</h1><p>Manage access with server-enforced permission claims. Resource ownership and enrollment checks remain independently enforced by their APIs.</p></header>
       {error && <div className="catalog-error catalog-error-panel" role="alert">{error}</div>}
       {notice && <div className="admin-role-notice" role="status">{notice}</div>}
-      <div className="admin-role-toolbar"><label className="form-field"><span>Filter roles</span><input value={roleSearch} onChange={(event) => setRoleSearch(event.target.value)} placeholder="Search role names" /></label><form onSubmit={(event) => void createRole(event)} className="admin-role-create"><label className="form-field"><span>Create custom role</span><input value={newRoleName} maxLength={50} minLength={3} pattern="[A-Za-z][A-Za-z0-9_-]*" onChange={(event) => setNewRoleName(event.target.value)} placeholder="e.g. RegionalCoordinator" required /></label><button className="button button-primary" type="submit" disabled={saving}>Create role</button></form></div>
+      <div className="admin-role-toolbar"><label className="form-field"><span>Filter roles</span><input value={roleSearch} onChange={(event) => setRoleSearch(event.target.value)} placeholder="Search role names" /></label></div>
       {loading ? <div className="catalog-loading" role="status">Loading roles and permissions…</div> : roles.length === 0 ? <div className="empty-panel"><h2>No roles configured</h2><p>Role definitions will appear here after the role catalog has been initialized.</p></div> : <div className="admin-role-workspace">
         <aside className="admin-role-list" aria-label="Roles">
-          {filteredRoles.map((role) => <button key={role.id} type="button" className={`admin-role-list-item${role.id === selectedId ? ' is-selected' : ''}`} onClick={() => setSelectedId(role.id)} aria-current={role.id === selectedId ? 'true' : undefined}><span>{role.name}</span><small>{role.userCount} {role.userCount === 1 ? 'user' : 'users'}{role.isBuiltIn ? ' · built-in' : ''}</small></button>)}
+          {filteredRoles.map((role) => <button key={role.id} type="button" className={`admin-role-list-item${role.id === selectedId ? ' is-selected' : ''}`} onClick={() => setSelectedId(role.id)} aria-current={role.id === selectedId ? 'true' : undefined}><span>{role.name}</span><small>{role.userCount} {role.userCount === 1 ? 'user' : 'users'} · built-in</small></button>)}
           {filteredRoles.length === 0 && <p className="admin-role-empty">No roles match this filter.</p>}
         </aside>
         {selectedRole && <div className="admin-role-detail">
-          <div className="admin-role-detail-heading"><div><div className="eyebrow">{selectedRole.isBuiltIn ? 'Built-in role' : 'Custom role'}</div><h2>{selectedRole.name}</h2><p>{selectedRole.userCount} assigned {selectedRole.userCount === 1 ? 'user' : 'users'}</p></div><div className="admin-role-actions"><button className="button button-outline" type="button" onClick={() => { setShowMembers((current) => !current); setMembersPage(1); setActiveTab('members'); }}>{showMembers ? 'Hide users' : 'View users'}</button>{!selectedRole.isBuiltIn && <button className="button button-outline is-danger" type="button" disabled={saving || selectedRole.userCount > 0} title={selectedRole.userCount > 0 ? 'Reassign users before deleting this role.' : undefined} onClick={() => void deleteRole()}>Delete role</button>}</div></div>
-          {!selectedRole.isBuiltIn && <form className="admin-role-rename" onSubmit={(event) => void renameRole(event)}><label className="form-field"><span>Role name</span><input value={renameValue} maxLength={50} minLength={3} pattern="[A-Za-z][A-Za-z0-9_-]*" onChange={(event) => selectedRole && setRenameEdits((current) => ({ ...current, [selectedRole.id]: event.target.value }))} required /></label><button className="button button-outline" type="submit" disabled={saving || renameValue === selectedRole.name}>Rename</button></form>}
+          <div className="admin-role-detail-heading"><div><div className="eyebrow">Built-in role</div><h2>{selectedRole.name}</h2><p>{selectedRole.userCount} assigned {selectedRole.userCount === 1 ? 'user' : 'users'}</p></div><div className="admin-role-actions"><button className="button button-outline" type="button" onClick={() => { setShowMembers((current) => !current); setMembersPage(1); setActiveTab('members'); }}>{showMembers ? 'Hide users' : 'View users'}</button></div></div>
           <div className="admin-role-tabs" role="tablist">
             <button role="tab" className={activeTab === 'permissions' ? 'is-active' : ''} onClick={() => setActiveTab('permissions')}>Permissions</button>
             <button role="tab" className={activeTab === 'members' ? 'is-active' : ''} onClick={() => { setShowMembers(true); setMembersPage(1); setActiveTab('members'); }}>Members</button>

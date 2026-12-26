@@ -11,7 +11,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/admin/enrollments")]
-[Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+[Authorize(Roles = "SuperAdministrator")]
 public sealed class EnrollmentManagementController(
     ApplicationDbContext dbContext,
     IEnrollmentService enrollmentService) : ControllerBase

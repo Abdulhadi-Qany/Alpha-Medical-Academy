@@ -13,7 +13,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/resources")]
-[Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+[Authorize(Roles = "SuperAdministrator,Instructor")]
 public sealed class EducationalResourceController(
     ApplicationDbContext dbContext,
     UserManager<ApplicationUser> userManager,

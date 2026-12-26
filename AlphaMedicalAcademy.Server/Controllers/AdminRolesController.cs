@@ -2,7 +2,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Security.Claims;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Services;
@@ -46,100 +45,6 @@ public sealed class AdminRolesController(
 
     [HttpGet("permissions")]
     public IActionResult GetPermissions() => Ok(PermissionCatalog.Groups);
-
-    [HttpPost]
-    public async Task<IActionResult> CreateRole(CreateRoleRequest request)
-    {
-        var roleName = request.Name.Trim();
-        if (!IsValidRoleName(roleName))
-        {
-            return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
-            {
-                [nameof(request.Name)] = ["Use 3–50 letters, numbers, hyphens, or underscores; the name must start with a letter."]
-            }) { Status = StatusCodes.Status400BadRequest });
-        }
-
-        if (await roleManager.RoleExistsAsync(roleName))
-        {
-            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "A role with that name already exists." });
-        }
-
-        var requested = request.Permissions.ToHashSet(StringComparer.Ordinal);
-        var unknown = requested.Except(PermissionCatalog.All, StringComparer.Ordinal).ToArray();
-        if (unknown.Length > 0)
-        {
-            return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "The request contains unrecognized permissions.", Detail = string.Join(", ", unknown) });
-        }
-
-        await using var transaction = await dbContext.Database.BeginTransactionAsync();
-        var role = new IdentityRole<Guid>(roleName);
-        var createResult = await roleManager.CreateAsync(role);
-        if (!createResult.Succeeded) return IdentityFailure(createResult.Errors);
-
-        foreach (var permission in requested)
-        {
-            var claimResult = await roleManager.AddClaimAsync(role, new Claim(PermissionCatalog.ClaimType, permission));
-            if (!claimResult.Succeeded) return IdentityFailure(claimResult.Errors);
-        }
-
-        await transaction.CommitAsync();
-        await auditService.RecordAsync("RoleCreated", "Role", role.Id.ToString(),
-            $"Role '{roleName}' created with {requested.Count} permissions");
-        return CreatedAtAction(nameof(GetRoles), new RoleResponse(role.Id, roleName,
-            requested.Order(StringComparer.Ordinal).ToArray(), false, 0));
-    }
-
-    [HttpPut("{id:guid}")]
-    public async Task<IActionResult> RenameRole(Guid id, RenameRoleRequest request)
-    {
-        var role = await roleManager.FindByIdAsync(id.ToString());
-        if (role is null) return NotFound();
-        if (RoleSeeder.BuiltInRoleNames.Contains(role.Name ?? string.Empty))
-            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Built-in roles cannot be renamed." });
-
-        var roleName = request.Name.Trim();
-        if (!IsValidRoleName(roleName))
-        {
-            return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]>
-            {
-                [nameof(request.Name)] = ["Use 3–50 letters, numbers, hyphens, or underscores; the name must start with a letter."]
-            }) { Status = StatusCodes.Status400BadRequest });
-        }
-        var existing = await roleManager.FindByNameAsync(roleName);
-        if (existing is not null && existing.Id != role.Id)
-            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "A role with that name already exists." });
-
-        role.Name = roleName;
-        var result = await roleManager.UpdateAsync(role);
-        if (!result.Succeeded) return IdentityFailure(result.Errors);
-        var permissions = (await roleManager.GetClaimsAsync(role))
-            .Where(claim => claim.Type == PermissionCatalog.ClaimType).Select(claim => claim.Value)
-            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-        await auditService.RecordAsync("RoleRenamed", "Role", role.Id.ToString(),
-            $"Role renamed from '{role.Name}' to '{roleName}'");
-        return Ok(new RoleResponse(role.Id, roleName, permissions, false,
-            await dbContext.UserRoles.CountAsync(userRole => userRole.RoleId == role.Id)));
-    }
-
-    [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> DeleteRole(Guid id, CancellationToken cancellationToken)
-    {
-        var role = await roleManager.FindByIdAsync(id.ToString());
-        if (role is null) return NotFound();
-        if (RoleSeeder.BuiltInRoleNames.Contains(role.Name ?? string.Empty))
-            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Built-in roles cannot be deleted." });
-
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
-        if (await dbContext.UserRoles.AnyAsync(userRole => userRole.RoleId == role.Id, cancellationToken))
-            return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "A role assigned to users cannot be deleted. Reassign its users first." });
-
-        var result = await roleManager.DeleteAsync(role);
-        if (!result.Succeeded) return IdentityFailure(result.Errors);
-        await transaction.CommitAsync(cancellationToken);
-        await auditService.RecordAsync("RoleDeleted", "Role", role.Id.ToString(),
-            $"Role '{role.Name}' deleted");
-        return NoContent();
-    }
 
     [HttpGet("{id:guid}/users")]
     public async Task<IActionResult> GetRoleUsers(Guid id, [FromQuery] string? search, [FromQuery] int page = 1,
@@ -288,16 +193,10 @@ public sealed class AdminRolesController(
             await dbContext.UserRoles.CountAsync(userRole => userRole.RoleId == role.Id, cancellationToken)));
     }
 
-    private static bool IsValidRoleName(string value) =>
-        value.Length is >= 3 and <= 50 && Regex.IsMatch(value, "^[A-Za-z][A-Za-z0-9_-]*$", RegexOptions.CultureInvariant);
-
     private ObjectResult IdentityFailure(IEnumerable<IdentityError> errors) =>
         Problem(statusCode: StatusCodes.Status500InternalServerError,
             title: "The role could not be updated.", detail: string.Join("; ", errors.Select(error => error.Description)));
 
-    public sealed record CreateRoleRequest([Required, StringLength(50, MinimumLength = 3)] string Name,
-        [Required] IReadOnlyCollection<string> Permissions);
-    public sealed record RenameRoleRequest([Required, StringLength(50, MinimumLength = 3)] string Name);
     public sealed record UpdatePermissionsRequest([Required] IReadOnlyCollection<string> Permissions);
     public sealed record UpdateUserRolesRequest([Required] IReadOnlyCollection<string> Roles);
     public sealed record UserRolesResponse(Guid Id, string Email, IReadOnlyCollection<string> Roles);

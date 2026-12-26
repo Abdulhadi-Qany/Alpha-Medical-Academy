@@ -4,7 +4,7 @@ Scope: review of authentication, authorization, resource ownership, XSS, CSRF, S
 
 ## Verified controls
 - **Authentication**: ASP.NET Core Identity, JWT access tokens (short-lived) + rotating refresh tokens; email confirmation and password reset required.
-- **Authorization**: policy-based (`PermissionCatalog`) + role checks on admin controllers; per-resource ownership checks in student/instructor controllers. Analytics restricted to SuperAdministrator/Administrator/AcademicManager/FinanceOfficer; AI usage/availability to SuperAdministrator.
+- **Authorization**: policy-based (`PermissionCatalog`) + role checks on admin controllers; per-resource ownership checks in student/instructor controllers. Analytics restricted to SuperAdministrator; AI usage/availability to SuperAdministrator.
 - **SQL injection**: EF Core parameterized queries throughout (no string-concatenated SQL).
 - **XSS**: React escapes output by default; email bodies HTML-encode dynamic values (`EmailTemplateService`).
 - **Secrets**: SMTP/AI/payment keys read from configuration/environment, never logged; `SiteSetting` secret values masked in admin APIs.

@@ -24,13 +24,13 @@ Module 32 has been successfully completed, delivering comprehensive analytics re
 - `ProgressAnalyticsController` — Student progress tracking
 
 **Reports Implemented:**
-1. Revenue & Financial Reports (FinanceOfficer+)
-2. Enrollment Trends (AcademicManager+)
+1. Revenue & Financial Reports (SuperAdministrator)
+2. Enrollment Trends (SuperAdministrator)
 3. Course Completion Rates (Instructor+)
 4. Student Engagement Metrics (Instructor+)
-5. Instructor Performance (AcademicManager+)
+5. Instructor Performance (SuperAdministrator)
 6. Assessment Analytics (Instructor+)
-7. Certificate Issuance Tracking (Administrator+)
+7. Certificate Issuance Tracking (SuperAdministrator)
 8. System Audit Logs (SuperAdministrator)
 
 **Features:**
@@ -102,7 +102,7 @@ Module 32 has been successfully completed, delivering comprehensive analytics re
 ### Authorization
 - Students: Only enrolled course content
 - Instructors: Own courses + enrolled
-- Administrators: All content
+- SuperAdministrator: All content
 - Unauthenticated: 401 Unauthorized
 
 ---

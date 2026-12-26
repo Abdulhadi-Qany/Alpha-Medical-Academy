@@ -68,7 +68,7 @@ public sealed class Module32HardeningTests
     public async Task Analytics_AdminRole_CanListReports()
     {
         await using var db = NewContext();
-        var controller = BuildAnalyticsController(db, PrincipalWithRole("Administrator"));
+        var controller = BuildAnalyticsController(db, PrincipalWithRole("SuperAdministrator"));
         var result = controller.ListReports();
         Assert.IsInstanceOfType(result, typeof(OkObjectResult));
     }
@@ -92,21 +92,12 @@ public sealed class Module32HardeningTests
     }
 
     [TestMethod]
-    public async Task Analytics_FinanceOfficer_CanAccessFinancialReports()
+    public async Task Analytics_InstructorRole_IsForbidden()
     {
         await using var db = NewContext();
-        var controller = BuildAnalyticsController(db, PrincipalWithRole("FinanceOfficer"));
+        var controller = BuildAnalyticsController(db, PrincipalWithRole("Instructor"));
         var result = controller.ListReports();
-        Assert.IsInstanceOfType(result, typeof(OkObjectResult));
-    }
-
-    [TestMethod]
-    public async Task Analytics_AcademicManager_CanAccessAnalytics()
-    {
-        await using var db = NewContext();
-        var controller = BuildAnalyticsController(db, PrincipalWithRole("AcademicManager"));
-        var result = controller.ListReports();
-        Assert.IsInstanceOfType(result, typeof(OkObjectResult));
+        Assert.IsInstanceOfType(result, typeof(ForbidResult));
     }
 
     [TestMethod]

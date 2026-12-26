@@ -153,7 +153,7 @@ interface Dashboard {
 ### 5.2 Authorization Model
 | Layer | Implementation |
 |-------|----------------|
-| **Roles** | Student, Instructor, Administrator, SuperAdministrator, AcademicManager, FinanceOfficer |
+| **Roles** | Student, Instructor, SuperAdministrator |
 | **Permissions** | Claim-based via `PermissionCatalog` (60+ permissions like `courses.read`, `grading.manage`) |
 | **Policies** | `[Authorize(Roles="...")]`, `[Authorize(Permissions="...")]` |
 | **Frontend Guards** | `ProtectedRoute` component with `roles`/`permissions` props |

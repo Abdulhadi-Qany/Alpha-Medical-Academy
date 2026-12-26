@@ -79,10 +79,7 @@ export function ExamManagementPage() {
   });
 
   const { user } = useAuth();
-  const isAdmin =
-    user?.roles?.includes('SuperAdministrator') ||
-    user?.roles?.includes('Administrator') ||
-    user?.roles?.includes('AcademicManager');
+  const isAdmin = user?.roles?.includes('SuperAdministrator') ?? false;
 
   const [exams, setExams] = useState<{ items: ExamResponse[]; page: number; pageSize: number; totalCount: number } | null>(null);
   const [loading, setLoading] = useState(false);
@@ -242,7 +239,7 @@ export function ExamManagementPage() {
       <section className="admin-page">
         <div className="access-denied">
           <h1>Access Denied</h1>
-          <p>Administrator privileges required.</p>
+          <p>SuperAdministrator privileges required.</p>
         </div>
       </section>
     );

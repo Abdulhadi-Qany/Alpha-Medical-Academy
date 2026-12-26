@@ -90,7 +90,7 @@ Prompt 06 has been implemented by connecting the existing video, educational-res
 - Corrected frontend video bookmark and note API paths to prevent duplicated `/api/v1` prefixes.
 
 ## Security and Authorization
-- Central library endpoints require SuperAdministrator, Administrator, or Instructor roles.
+- Central library endpoints require SuperAdministrator or Instructor roles.
 - Resource and video records are filtered against course ownership/co-instructor authorization.
 - Attach, detach, and usage operations verify target/source course ownership.
 - Draft/revision lifecycle protection prevents direct attachment changes to published or archived curricula.

@@ -8,7 +8,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/admin/quizzes")]
-[Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+[Authorize(Roles = "SuperAdministrator")]
 public sealed class QuizManagementController(ApplicationDbContext dbContext) : ControllerBase
 {
     [HttpGet]

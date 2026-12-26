@@ -1,15 +1,12 @@
 # Admin RBAC and Permissions
 
 ## Role Architecture
-- Super Administrator — highest platform authority
-- Administrator — permitted platform operations
-- Academic Manager — departments, programs, academic structures
-- Course Reviewer — course review and approval
-- Finance Officer — payments, refunds, revenue, payouts
-- Content Manager — educational content, pages, media
-- Support Agent — authorized support operations
-- Examination Officer — exam scheduling, assessment administration
-- Certificate Manager — certificate issuance, verification, revocation
+The platform has three built-in roles:
+- SuperAdministrator — highest platform authority
+- Instructor — owned courses, lessons, assessments, grading, students, earnings
+- Student — learner-owned resources and enrollments
+
+Custom roles are not supported. The role seeder removes any role outside these three at startup.
 
 ## Permission System
 - Existing Identity claims-based authorization

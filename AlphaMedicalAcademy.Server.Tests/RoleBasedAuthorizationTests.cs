@@ -178,7 +178,7 @@ public async Task NonSuperAdmin_CannotPromoteSelfToSuperAdmin()
         var controller = new AdminRolesController(roleManager, userManager, db, BuildAuditService());
         controller.ControllerContext = new ControllerContext
         {
-            HttpContext = new DefaultHttpContext { User = PrincipalWithRoles(adminId, "Administrator") }
+            HttpContext = new DefaultHttpContext { User = PrincipalWithRoles(adminId, "Instructor") }
         };
 
         var result = await controller.UpdateUserRoles(adminId, 
@@ -229,9 +229,9 @@ public async Task NonSuperAdmin_CannotPromoteSelfToSuperAdmin()
         var roleManager = BuildRoleManager(db);
         await SeedRolesAsync(roleManager);
         
-        var role = new IdentityRole<Guid>("CustomTestRole");
-        await roleManager.CreateAsync(role);
-        await roleManager.AddClaimAsync(role, new Claim(PermissionCatalog.ClaimType, "courses.view"));
+        var role = await roleManager.FindByNameAsync("Instructor");
+        Assert.IsNotNull(role);
+        await roleManager.AddClaimAsync(role!, new Claim(PermissionCatalog.ClaimType, "courses.view"));
         
         var auditService = new TestAuditService();
         var controller = new AdminRolesController(roleManager, BuildUserManager(db), db, auditService);
@@ -240,7 +240,7 @@ public async Task NonSuperAdmin_CannotPromoteSelfToSuperAdmin()
             HttpContext = new DefaultHttpContext { User = PrincipalWithRoles(Guid.NewGuid(), "SuperAdministrator") }
         };
 
-        await controller.UpdatePermissions(role.Id, 
+        await controller.UpdatePermissions(role!.Id, 
             new AdminRolesController.UpdatePermissionsRequest(["courses.view", "courses.create"]), 
             CancellationToken.None);
 
@@ -258,9 +258,6 @@ public async Task NonSuperAdmin_CannotPromoteSelfToSuperAdmin()
         await SeedRolesAsync(roleManager);
         
         var userManager = BuildUserManager(db);
-        
-        var role = new IdentityRole<Guid>("CustomTestRole2");
-        await roleManager.CreateAsync(role);
         
         var user = new ApplicationUser 
         { 
@@ -282,7 +279,7 @@ public async Task NonSuperAdmin_CannotPromoteSelfToSuperAdmin()
         };
 
         await controller.UpdateUserRoles(user.Id, 
-            new AdminRolesController.UpdateUserRolesRequest(["CustomTestRole2"]), 
+            new AdminRolesController.UpdateUserRolesRequest(["Instructor"]), 
             CancellationToken.None);
 
         Assert.IsTrue(auditService.Logs.Any(l => l.Action == "UserRolesUpdated"));
@@ -292,7 +289,7 @@ public async Task NonSuperAdmin_CannotPromoteSelfToSuperAdmin()
     }
 
     [TestMethod]
-    public async Task BuiltInRole_CannotBeDeleted()
+    public async Task SuperAdministratorPermissions_CannotBeUpdated()
     {
         using var db = NewContext();
         var roleManager = BuildRoleManager(db);
@@ -304,8 +301,10 @@ public async Task NonSuperAdmin_CannotPromoteSelfToSuperAdmin()
             HttpContext = new DefaultHttpContext { User = PrincipalWithRoles(Guid.NewGuid(), "SuperAdministrator") }
         };
 
-        var role = await roleManager.FindByNameAsync("Student");
-        var result = await controller.DeleteRole(role!.Id, CancellationToken.None);
+        var role = await roleManager.FindByNameAsync("SuperAdministrator");
+        var result = await controller.UpdatePermissions(role!.Id,
+            new AdminRolesController.UpdatePermissionsRequest(["courses.view"]),
+            CancellationToken.None);
 
         Assert.IsInstanceOfType(result, typeof(ConflictObjectResult));
     }

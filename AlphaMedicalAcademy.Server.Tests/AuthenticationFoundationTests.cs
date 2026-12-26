@@ -106,7 +106,10 @@ public sealed class AuthenticationFoundationTests
         var actions = typeof(AdminRolesController).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
             .Where(method => method.GetCustomAttributes().Any(attribute => attribute.GetType().Name.StartsWith("Http", StringComparison.Ordinal)))
             .ToArray();
-        Assert.IsTrue(actions.Length >= 7);
+        Assert.IsTrue(actions.Length >= 6);
+        Assert.IsNull(typeof(AdminRolesController).GetMethod("CreateRole"));
+        Assert.IsNull(typeof(AdminRolesController).GetMethod("RenameRole"));
+        Assert.IsNull(typeof(AdminRolesController).GetMethod("DeleteRole"));
     }
 
     [TestMethod]

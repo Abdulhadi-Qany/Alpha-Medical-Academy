@@ -30,7 +30,7 @@ Alpha Medical Academy is a production-oriented online medical education and prof
 Client (React + Vite + Tailwind)
   ├── Student Portal
   ├── Instructor Portal
-  ├── Administrator Portal
+  ├── Admin Portal (SuperAdministrator)
   └── Shared UI Components (design system)
 
 Server (ASP.NET Core)

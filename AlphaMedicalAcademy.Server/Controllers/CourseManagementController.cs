@@ -12,7 +12,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/course-management")]
-[Authorize(Roles = "SuperAdministrator,Administrator,Reviewer,Instructor")]
+[Authorize(Roles = "SuperAdministrator,Instructor")]
 public sealed class CourseManagementController(
     ApplicationDbContext dbContext,
     UserManager<ApplicationUser> userManager,
@@ -43,8 +43,7 @@ public sealed class CourseManagementController(
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
 
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") || await userManager.IsInRoleAsync(user, "Administrator");
-        var isReviewer = await userManager.IsInRoleAsync(user, "Reviewer");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
 
         IQueryable<Course> query = dbContext.Courses.AsNoTracking()
             .Include(c => c.Instructor)
@@ -57,14 +56,7 @@ public sealed class CourseManagementController(
 
         if (!isAdmin)
         {
-            if (isReviewer)
-            {
-                query = query.Where(c => c.Status == CourseStatus.PendingReview || c.Status == CourseStatus.Approved || c.Status == CourseStatus.Rejected);
-            }
-            else
-            {
-                query = query.Where(c => c.InstructorUserId == userId || c.Instructors.Any(ci => ci.InstructorUserId == userId));
-            }
+            query = query.Where(c => c.InstructorUserId == userId || c.Instructors.Any(ci => ci.InstructorUserId == userId));
         }
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -159,14 +151,13 @@ public sealed class CourseManagementController(
     }
 
     [HttpGet("statistics")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> GetStatistics(CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
-            await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
 
         IQueryable<Course> query = dbContext.Courses.AsNoTracking();
         if (!isAdmin)
@@ -192,7 +183,7 @@ public sealed class CourseManagementController(
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
 
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") || await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
 
         var course = await dbContext.Courses.AsNoTracking()
             .Include(c => c.Department)
@@ -221,7 +212,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> CreateCourse(CreateCourseRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -345,14 +336,14 @@ public sealed class CourseManagementController(
     }
 
     [HttpPut("{id:guid}")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> UpdateCourse(Guid id, UpdateCourseRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
 
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") || await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
 
         var course = await dbContext.Courses
             .Include(c => c.Instructors)
@@ -477,7 +468,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/submit-for-review")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> SubmitForReview(Guid id, SubmitForReviewRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -537,7 +528,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/approve")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Reviewer")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> ApproveCourse(Guid id, ReviewDecisionRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -583,7 +574,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/reject")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Reviewer")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> RejectCourse(Guid id, ReviewDecisionRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -630,7 +621,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/publish")]
-    [Authorize(Roles = "SuperAdministrator,Administrator")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> PublishCourse(Guid id, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -667,7 +658,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/archive")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> ArchiveCourse(Guid id, ArchiveCourseRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -676,7 +667,7 @@ public sealed class CourseManagementController(
         var course = await dbContext.Courses.Include(item => item.Instructors)
             .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") || await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
@@ -709,7 +700,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/retire")]
-    [Authorize(Roles = "SuperAdministrator,Administrator")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> RetireCourse(Guid id, RetireCourseRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -740,7 +731,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("bulk-action")]
-    [Authorize(Roles = "SuperAdministrator,Administrator")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> BulkAction(BulkActionRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -841,14 +832,14 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/duplicate")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> DuplicateCourse(Guid id, DuplicateCourseRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
 
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") || await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
 
         var sourceCourse = await dbContext.Courses.AsNoTracking()
             .Include(c => c.LearningObjectives)
@@ -967,7 +958,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/thumbnail")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     [RequestSizeLimit(10 * 1024 * 1024)]
     public async Task<IActionResult> UploadThumbnail(Guid id, IFormFile file, CancellationToken cancellationToken)
     {
@@ -983,8 +974,7 @@ public sealed class CourseManagementController(
 
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
-            await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
@@ -1028,7 +1018,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/promotional-video")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     [RequestSizeLimit(500 * 1024 * 1024)]
     public async Task<IActionResult> UploadPromotionalVideo(Guid id, IFormFile file, CancellationToken cancellationToken)
     {
@@ -1044,8 +1034,7 @@ public sealed class CourseManagementController(
 
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
-            await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
@@ -1080,7 +1069,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> DeleteCourse(Guid id, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -1091,7 +1080,7 @@ public sealed class CourseManagementController(
 
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
-        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") || await userManager.IsInRoleAsync(user, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
@@ -1189,7 +1178,7 @@ public sealed class CourseManagementController(
     );
 
     [HttpGet("{id:guid}/readiness")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> GetReadiness(Guid id, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -1199,8 +1188,7 @@ public sealed class CourseManagementController(
             .Include(c => c.LearningObjectives)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (course is null) return NotFound();
-        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
-            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
@@ -1210,16 +1198,14 @@ public sealed class CourseManagementController(
     }
 
     [HttpGet("{id:guid}/submissions")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor,Reviewer")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> GetSubmissions(Guid id, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var course = await dbContext.Courses.Include(c => c.Instructors)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (course is null) return NotFound();
-        var isAdminOrReviewer = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
-            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator")
-            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Reviewer");
+        var isAdminOrReviewer = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdminOrReviewer && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId))
             return Forbid();
@@ -1241,7 +1227,7 @@ public sealed class CourseManagementController(
     }
 
     [HttpGet("{id:guid}/preview")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> Preview(Guid id, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
@@ -1255,8 +1241,7 @@ public sealed class CourseManagementController(
             .Include(c => c.CompletionSettings)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (course is null) return NotFound();
-        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
-            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId))
             return Forbid();
@@ -1264,15 +1249,14 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/restore")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> Restore(Guid id, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var course = await dbContext.Courses.Include(c => c.Instructors)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (course is null) return NotFound();
-        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
-            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
@@ -1291,15 +1275,14 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/unpublish")]
-    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
     public async Task<IActionResult> Unpublish(Guid id, UnpublishCourseRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var course = await dbContext.Courses.Include(c => c.Instructors)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (course is null) return NotFound();
-        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
-            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator");
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();

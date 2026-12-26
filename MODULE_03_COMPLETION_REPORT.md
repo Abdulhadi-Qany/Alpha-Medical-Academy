@@ -76,7 +76,7 @@ Public:
 - Existing `/api/v1/content/instructors/{slug}`
 - Public profile route `/instructors/{slug}`
 
-Administrator:
+SuperAdministrator:
 - `POST /api/v1/admin/instructors/{id}/profile/approve`
 - `POST /api/v1/admin/instructors/{id}/profile/request-correction`
 - `POST /api/v1/admin/instructors/{id}/profile/hide`

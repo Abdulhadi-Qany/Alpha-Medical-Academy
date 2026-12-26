@@ -12,7 +12,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/admin/subcategories")]
-[Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+[Authorize(Roles = "SuperAdministrator")]
 public sealed class CourseSubcategoryController(
     ApplicationDbContext dbContext,
     UserManager<ApplicationUser> userManager,

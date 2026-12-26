@@ -12,7 +12,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/lessons")]
-[Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+[Authorize(Roles = "SuperAdministrator,Instructor")]
 public sealed class LessonContentController(
     ApplicationDbContext dbContext,
     UserManager<ApplicationUser> userManager) : ControllerBase
@@ -217,7 +217,7 @@ public sealed class LessonContentController(
     }
 
     [HttpPost("{lessonId:guid}/review/{reviewId:guid}/decision")]
-    [Authorize(Roles = "SuperAdministrator,Administrator")]
+    [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> ReviewDecision(Guid lessonId, Guid reviewId,
         ReviewDecisionRequest request, CancellationToken cancellationToken)
     {

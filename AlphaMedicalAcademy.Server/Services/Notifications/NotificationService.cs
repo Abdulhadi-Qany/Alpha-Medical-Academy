@@ -492,13 +492,13 @@ public sealed class NotificationService(
                 .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
             if (user is null) return false;
             
-            // Check if user has any admin role
+            // Only the SuperAdministrator role can access admin notifications.
             var userRoles = await dbContext.UserRoles.AsNoTracking()
                 .Where(ur => ur.UserId == userId)
                 .Join(dbContext.Roles.AsNoTracking(), ur => ur.RoleId, r => r.Id, (ur, r) => r.Name)
                 .ToListAsync(cancellationToken);
             
-            return userRoles.Any(r => r != null && (r.Contains("Administrator", StringComparison.OrdinalIgnoreCase) || r.Contains("Admin", StringComparison.OrdinalIgnoreCase)));
+            return userRoles.Any(r => r == "SuperAdministrator");
         }
 
         // Public paths - allow

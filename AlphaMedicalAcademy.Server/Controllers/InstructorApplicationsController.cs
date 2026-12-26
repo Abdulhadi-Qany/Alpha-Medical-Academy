@@ -335,8 +335,8 @@ public sealed class InstructorApplicationsController(ApplicationDbContext dbCont
     public async Task<IActionResult> DownloadDocument(Guid applicationId, Guid documentId, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-        var canReview = User.IsInRole("AcademicManager") || User.IsInRole("SuperAdministrator") ||
-            User.IsInRole("Administrator") || User.HasClaim("permission", "instructor-applications.view");
+        var canReview = User.IsInRole("SuperAdministrator") ||
+            User.HasClaim("permission", "instructor-applications.view");
 
         var application = await dbContext.InstructorApplications
             .Include(a => a.Documents)

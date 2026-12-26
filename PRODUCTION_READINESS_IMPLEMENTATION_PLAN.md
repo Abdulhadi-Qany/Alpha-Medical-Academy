@@ -284,7 +284,7 @@ This document is the single authoritative implementation plan for making Alpha M
 | F34 | Calendar | Monthly/weekly/daily views, session events | Verified | Calendar pages |
 | F35 | Settings | Account, security, communication, appearance | Verified | Settings pages |
 
-### 3.3 Administrator Portal
+### 3.3 Admin Portal
 
 | # | Task | Details | Status |
 |---|---|---|---|

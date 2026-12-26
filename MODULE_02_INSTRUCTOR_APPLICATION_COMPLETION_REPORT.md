@@ -47,7 +47,7 @@ Applicant:
 - `DELETE /api/v1/instructor-applications/{id}/documents/{documentId}`
 - `GET /api/v1/instructor-applications/{id}/documents/{documentId}/download`
 
-Administrator:
+SuperAdministrator:
 - `GET /api/v1/admin/instructor-applications`
 - `GET /api/v1/admin/instructor-applications/{id}`
 - `POST /api/v1/admin/instructor-applications/{id}/review`
@@ -65,7 +65,7 @@ Onboarding:
 
 - Applicant ownership is derived from server-side claims.
 - Draft, status, submission, resubmission, withdrawal and document endpoints require authentication.
-- Administrator review actions require existing instructor-application permissions.
+- SuperAdministrator review actions require existing instructor-application permissions.
 - Document downloads enforce owner or authorized-reviewer access.
 - Uploads validate extension, MIME type, file signature and 20 MB maximum size.
 - Server-side generated storage keys prevent path traversal.

@@ -204,7 +204,7 @@ public sealed class CompetencyTrackerController(ApplicationDbContext dbContext, 
     }
 
     [HttpPost("assessments/{competencyId:guid}/submit")]
-    [Authorize(Roles = "Instructor,Administrator,SuperAdministrator,AcademicManager")]
+    [Authorize(Roles = "Instructor,SuperAdministrator")]
     public async Task<IActionResult> SubmitAssessment(
         Guid competencyId,
         [FromBody] SubmitAssessmentRequest request,

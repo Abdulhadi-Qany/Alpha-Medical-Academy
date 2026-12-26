@@ -12,7 +12,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/admin/course-types")]
-[Authorize(Roles = "SuperAdministrator,Administrator,AcademicManager")]
+[Authorize(Roles = "SuperAdministrator")]
 public sealed class CourseTypeEntityController(
     ApplicationDbContext dbContext,
     UserManager<ApplicationUser> userManager,
