@@ -238,32 +238,130 @@
 }
 
 @media (max-width: 1024px) {
+  .portal-shell {
+    grid-template-columns: 64px 1fr;
+  }
+
+  .portal-sidebar {
+    width: 64px;
+    max-width: none;
+    transform: none;
+    box-shadow: none;
+    overflow: hidden auto;
+  }
+
+  .portal-sidebar .portal-sidebar-header {
+    padding: var(--space-2);
+    justify-content: center;
+  }
+
+  .portal-sidebar .portal-brand {
+    justify-content: center;
+  }
+
+  .portal-sidebar .portal-brand-text,
+  .portal-sidebar .nav-label,
+  .portal-sidebar .nav-section-title,
+  .portal-sidebar .sidebar-toggle,
+  .portal-sidebar .coming-soon-badge {
+    display: none;
+  }
+
+  .portal-sidebar .portal-nav {
+    padding: var(--space-2);
+  }
+
+  .portal-sidebar .nav-section {
+    margin-bottom: var(--space-2);
+  }
+
+  .portal-sidebar .nav-link {
+    justify-content: center;
+    padding: var(--space-2);
+  }
+
+  .portal-sidebar .portal-sidebar-footer {
+    display: none;
+  }
+
+  .portal-sidebar .portal-sidebar-footer .theme-toggle span {
+    display: none;
+  }
+
+  .portal-sidebar .portal-sidebar-footer .theme-toggle select {
+    width: 100%;
+    padding: var(--space-1);
+  }
+
+  .portal-sidebar.mobile-open {
+    position: sticky;
+    top: 0;
+    z-index: 41;
+    width: 280px;
+    max-width: 85vw;
+    transform: none;
+    box-shadow: var(--shadow-xl);
+  }
+
+  .portal-sidebar.mobile-open .portal-sidebar-header {
+    padding: var(--space-4);
+    justify-content: space-between;
+  }
+
+  .portal-sidebar.mobile-open .portal-brand {
+    justify-content: flex-start;
+  }
+
+  .portal-sidebar.mobile-open .portal-brand-text,
+  .portal-sidebar.mobile-open .nav-label {
+    display: inline;
+  }
+
+  .portal-sidebar.mobile-open .nav-section-title {
+    display: block;
+  }
+
+  .portal-sidebar.mobile-open .coming-soon-badge {
+    display: inline;
+  }
+
+  .portal-sidebar.mobile-open .sidebar-toggle {
+    display: flex;
+  }
+
+  .portal-sidebar.mobile-open .portal-nav {
+    padding: var(--space-3);
+  }
+
+  .portal-sidebar.mobile-open .nav-section {
+    margin-bottom: var(--space-4);
+  }
+
+  .portal-sidebar.mobile-open .nav-link {
+    justify-content: flex-start;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .portal-sidebar.mobile-open .portal-sidebar-footer {
+    display: block;
+    padding: var(--space-3);
+  }
+
+  .portal-sidebar.mobile-open .portal-sidebar-footer .theme-toggle span {
+    display: inline;
+  }
+
+  .portal-sidebar.mobile-open .portal-sidebar-footer .theme-toggle select {
+    padding: var(--space-2) var(--space-3);
+  }
+
   .mobile-drawer-overlay {
     display: block;
   }
 
-  .portal-sidebar {
-    position: fixed;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 280px;
-    max-width: 85vw;
-    transform: translateX(-100%);
-    box-shadow: var(--shadow-xl);
-  }
-
-  .portal-sidebar.mobile-open {
-    transform: translateX(0);
-  }
-
-  .portal-sidebar.collapsed {
-    width: 280px;
-    --sidebar-width: 280px;
-  }
-
   .portal-main {
-    grid-column: 1;
+    grid-column: auto;
+    min-width: 0;
   }
 }
 

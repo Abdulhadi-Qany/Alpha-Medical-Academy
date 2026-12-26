@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, apiRequest, type User } from '../../services/api';
 import { useAuth } from './authContext';
 import { PasswordField } from './PasswordField';
+import { getHomePathForRoles, getHomePathForUser } from './roleHome';
 
 type AuthMode = 'login' | 'register';
 
@@ -30,7 +31,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
   const [registerStep, setRegisterStep] = useState<RegisterStep>('account');
 
-  if (user) return <Navigate to="/student" replace />;
+  if (user && !isSubmitting) {
+    const destination = (location.state as { from?: string } | null)?.from ?? getHomePathForUser(user);
+    return <Navigate to={destination} replace />;
+  }
   const isRegister = mode === 'register';
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -64,11 +68,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         return;
       }
       const me = await apiRequest<User>('/auth/me');
-      const defaultDestination = me.roles?.includes('SuperAdministrator')
-        ? '/admin'
-        : me.roles?.includes('Instructor')
-          ? '/instructor'
-          : '/student';
+      const defaultDestination = getHomePathForRoles(me.roles);
       const destination = (location.state as { from?: string } | null)?.from ?? defaultDestination;
       navigate(destination, { replace: true });
     } catch (requestError) {
@@ -93,11 +93,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       if (typeof code !== 'string') throw new Error('Enter your verification code.');
       await completeMfaLogin(email, password, code, rememberMe);
       const me = await apiRequest<User>('/auth/me');
-      const defaultDestination = me.roles?.includes('SuperAdministrator')
-        ? '/admin'
-        : me.roles?.includes('Instructor')
-          ? '/instructor'
-          : '/student';
+      const defaultDestination = getHomePathForRoles(me.roles);
       const destination = (location.state as { from?: string } | null)?.from ?? defaultDestination;
       navigate(destination, { replace: true });
     } catch (requestError) {

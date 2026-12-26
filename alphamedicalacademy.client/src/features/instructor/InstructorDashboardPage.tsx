@@ -65,7 +65,7 @@ export function InstructorDashboardPage() {
   if (loading) return <div className="financial-empty">Loading dashboard…</div>;
 
   return (
-    <main className="checkout-page">
+    <div className="checkout-page">
       <div className="eyebrow">Teaching</div>
       <h1>Instructor Dashboard</h1>
       <p className="admin-lead">Overview of your courses, students, and earnings.</p>
@@ -169,6 +169,6 @@ export function InstructorDashboardPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   );
 }
