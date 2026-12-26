@@ -13,15 +13,18 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [Authorize]
 public sealed class DashboardController(
     ApplicationDbContext dbContext,
-    UserManager<ApplicationUser> userManager) : ControllerBase
+    UserManager<ApplicationUser> userManager,
+    AlphaMedicalAcademy.Server.Auth.ICurrentUserService currentUser) : ControllerBase
 {
     private static readonly string[] DefaultWidgets =
         ["statistics", "learning", "courses", "academic", "liveClasses", "profile"];
 
     [HttpGet]
-    public async Task<IActionResult> GetDashboard(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetDashboard(
+        [FromQuery] string[]? widgets,
+        CancellationToken cancellationToken)
     {
-        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+        if (!currentUser.TryGetUserId(out var studentId)) return Unauthorized();
         var user = await userManager.FindByIdAsync(studentId.ToString());
         if (user is null) return Unauthorized();
 
@@ -36,14 +39,73 @@ public sealed class DashboardController(
             .ToListAsync(cancellationToken);
 
         var dashboard = await BuildDashboardAsync(user, studentId, enrollments, now, cancellationToken);
+        
+        // Filter widgets if requested
+        if (widgets is { Length: > 0 })
+        {
+            var widgetSet = new HashSet<string>(widgets, StringComparer.OrdinalIgnoreCase);
+            dashboard = FilterDashboardWidgets(dashboard, widgetSet);
+        }
+        
         Response.Headers.CacheControl = "no-store";
         return Ok(dashboard);
+    }
+
+    private static DashboardResponse FilterDashboardWidgets(DashboardResponse dashboard, HashSet<string> requestedWidgets)
+    {
+        var learning = dashboard.Learning;
+        var courses = dashboard.Courses;
+        var academic = dashboard.Academic;
+        var liveClasses = dashboard.LiveClasses;
+
+        if (!requestedWidgets.Contains("learning"))
+        {
+            learning = new LearningOverview(
+                Array.Empty<WeeklyActivityDay>(),
+                new MonthlyProgress(0, 0),
+                Array.Empty<CompletionSlice>(),
+                0,
+                Array.Empty<RecentActivityResponse>());
+        }
+        if (!requestedWidgets.Contains("courses"))
+        {
+            courses = new CourseWidgets(
+                Array.Empty<CourseProgressCard>(),
+                Array.Empty<CourseProgressCard>(),
+                Array.Empty<CourseProgressCard>(),
+                Array.Empty<CourseSummaryResponse>(),
+                Array.Empty<CourseSummaryResponse>(),
+                Array.Empty<CourseProgressCard>());
+        }
+        if (!requestedWidgets.Contains("academic"))
+        {
+            academic = new AcademicWidgets(
+                Array.Empty<DeadlineResponse>(),
+                Array.Empty<UpcomingAssessmentResponse>(),
+                Array.Empty<GradeResponse>(),
+                Array.Empty<FeedbackResponse>(),
+                Array.Empty<CertificateSummary>(),
+                Array.Empty<AnnouncementResponse>());
+        }
+        if (!requestedWidgets.Contains("liveClasses"))
+        {
+            liveClasses = new LiveClassWidgets(Array.Empty<LiveClassSummary>());
+        }
+
+        return new DashboardResponse(
+            dashboard.Header,
+            dashboard.Statistics,
+            learning,
+            courses,
+            academic,
+            liveClasses,
+            dashboard.Preferences);
     }
 
     [HttpGet("calendar")]
     public async Task<IActionResult> GetCalendar([FromQuery] int month = 0, CancellationToken cancellationToken = default)
     {
-        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+        if (!currentUser.TryGetUserId(out var studentId)) return Unauthorized();
         var now = DateTimeOffset.UtcNow;
         var monthStart = month == 0
             ? new DateTimeOffset(now.Year, now.Month, 1, 0, 0, 0, now.Offset)
@@ -97,7 +159,7 @@ public sealed class DashboardController(
     public async Task<IActionResult> UpdatePreferences(DashboardPreferencesRequest request,
         CancellationToken cancellationToken)
     {
-        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+        if (!currentUser.TryGetUserId(out var studentId)) return Unauthorized();
         var user = await userManager.FindByIdAsync(studentId.ToString());
         if (user is null) return Unauthorized();
 
@@ -518,9 +580,6 @@ public sealed class DashboardController(
         course.DiscountPrice, course.CertificateAvailable,
         course.Instructor is null ? null : $"{course.Instructor.FirstName} {course.Instructor.LastName}",
         enrollmentCount);
-
-    private bool TryGetStudentId(out Guid studentId) =>
-        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out studentId);
 
     private sealed record LessonRow(Guid Id, Guid CourseId, string Title, int Position, int DurationMinutes);
     private sealed record ProgressRow(Guid LessonId, Guid CourseId, DateTimeOffset CompletedAtUtc,

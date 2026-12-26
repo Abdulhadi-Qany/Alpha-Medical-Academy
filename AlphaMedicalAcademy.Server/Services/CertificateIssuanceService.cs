@@ -1,4 +1,6 @@
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Hubs;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Services;
@@ -13,7 +15,8 @@ public sealed record IssuanceResult(bool Created, CourseCertificate Certificate)
 
 public sealed class CertificateIssuanceService(
     ApplicationDbContext dbContext,
-    CertificateEligibilityService eligibilityService)
+    CertificateEligibilityService eligibilityService,
+    IHubContext<DashboardHub>? dashboardHub = null)
 {
     public async Task<IssuanceResult> IssueAsync(Guid enrollmentId, Guid? templateId, bool requireEligibility, CancellationToken cancellationToken, Guid? approvedByUserId = null)
     {
@@ -92,6 +95,14 @@ public sealed class CertificateIssuanceService(
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
+
+            if (dashboardHub is not null)
+            {
+                await dashboardHub.Clients.Group(DashboardHub.UserGroup(enrollment.StudentUserId)).SendAsync(
+                    "dashboardUpdated",
+                    new { type = "certificateIssued", certificateId = certificate.Id, enrollmentId, studentId = enrollment.StudentUserId },
+                    cancellationToken);
+            }
         }
         catch (DbUpdateException)
         {

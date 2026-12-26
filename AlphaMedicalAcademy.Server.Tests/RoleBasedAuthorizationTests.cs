@@ -155,25 +155,25 @@ public sealed class RoleBasedAuthorizationTests
     }
 
     [TestMethod]
-    public async Task Administrator_CannotPromoteSelfToSuperAdmin()
-    {
-        using var db = NewContext();
-        var roleManager = BuildRoleManager(db);
-        await SeedRolesAsync(roleManager);
-        
-        var userManager = BuildUserManager(db);
-        var adminId = Guid.NewGuid();
-        var admin = new ApplicationUser 
-        { 
-            Id = adminId, 
-            UserName = "admin@test.com", 
-            Email = "admin@test.com",
-            EmailConfirmed = true,
-            FirstName = "Admin",
-            LastName = "User"
-        };
-        await userManager.CreateAsync(admin);
-        await userManager.AddToRoleAsync(admin, "Administrator");
+public async Task NonSuperAdmin_CannotPromoteSelfToSuperAdmin()
+        {
+            using var db = NewContext();
+            var roleManager = BuildRoleManager(db);
+            await SeedRolesAsync(roleManager);
+            
+            var userManager = BuildUserManager(db);
+            var adminId = Guid.NewGuid();
+            var admin = new ApplicationUser 
+            { 
+                Id = adminId, 
+                UserName = "admin@test.com", 
+                Email = "admin@test.com",
+                EmailConfirmed = true,
+                FirstName = "Admin",
+                LastName = "User"
+            };
+            await userManager.CreateAsync(admin);
+            await userManager.AddToRoleAsync(admin, "Instructor");
         
         var controller = new AdminRolesController(roleManager, userManager, db, BuildAuditService());
         controller.ControllerContext = new ControllerContext

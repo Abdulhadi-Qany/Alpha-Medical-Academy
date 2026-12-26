@@ -50,6 +50,11 @@ public sealed record CreateMilestoneRequest(Guid CourseId, [Required, StringLeng
 public sealed record UpdateMilestoneRequest([StringLength(160)] string? Title, [StringLength(2000)] string? Description, MilestoneType? Type, Guid? RelatedItemId, int? Position);
 public sealed record ReorderTopicsRequest(Guid CourseId, Guid? SectionId, List<Guid> Order);
 public sealed record ReorderMilestonesRequest(Guid CourseId, List<Guid> Order);
+public sealed record CurriculumValidationResponse(bool IsValid, IReadOnlyCollection<string> Errors,
+    IReadOnlyCollection<string> Warnings, int TotalSections, int TotalLessons, int CompleteLessons,
+    int IncompleteLessons, int TotalDurationMinutes, int ReadinessPercent);
+public sealed record CurriculumPreviewDto(Guid CourseId, string CourseTitle, string CourseDescription,
+    string? CourseThumbnailUrl, string CourseStatus, IReadOnlyCollection<SectionDto> Sections);
 
 [ApiController]
 [Route("api/v1/curriculum")]
@@ -129,6 +134,8 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId && !course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
+        if (!isAdmin && !CanEditCurriculum(course.Status))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         var maxPos = await dbContext.CourseSections
             .Where(s => s.CourseId == request.CourseId)
@@ -174,6 +181,8 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && section.Course.InstructorUserId != userId && !section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
+        if (!isAdmin && !CanEditCurriculum(section.Course.Status))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         if (request.Title != null) section.Title = request.Title.Trim();
         if (request.Description != null) section.Description = string.IsNullOrWhiteSpace(request.Description) ? string.Empty : request.Description.Trim();
@@ -206,6 +215,8 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && section.Course.InstructorUserId != userId && !section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
+        if (!isAdmin && !CanEditCurriculum(section.Course.Status))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         dbContext.CourseSections.Remove(section);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -225,6 +236,8 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && section.Course.InstructorUserId != userId && !section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
+        if (!isAdmin && !CanEditCurriculum(section.Course.Status))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         if (!Enum.TryParse<LessonType>(request.LessonType, true, out var lessonType))
             return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid lesson type" });
@@ -276,6 +289,8 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && lesson.Section.Course.InstructorUserId != userId && !lesson.Section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
+        if (!isAdmin && !CanEditCurriculum(lesson.Section.Course.Status))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         if (request.Title != null) lesson.Title = request.Title.Trim();
         if (request.Description != null) lesson.Description = string.IsNullOrWhiteSpace(request.Description) ? string.Empty : request.Description.Trim();
@@ -316,10 +331,275 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && lesson.Section.Course.InstructorUserId != userId && !lesson.Section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
+        if (!isAdmin && !CanEditCurriculum(lesson.Section.Course.Status))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         dbContext.CourseLessons.Remove(lesson);
         await dbContext.SaveChangesAsync(cancellationToken);
         return NoContent();
+    }
+
+    [HttpPost("sections/{sectionId:guid}/duplicate")]
+    public async Task<IActionResult> DuplicateSection(Guid sectionId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var section = await dbContext.CourseSections
+            .Include(s => s.Course).ThenInclude(c => c.Instructors)
+            .Include(s => s.Lessons).ThenInclude(l => l.Resources)
+            .FirstOrDefaultAsync(s => s.Id == sectionId, cancellationToken);
+        if (section is null) return NotFound(new ProblemDetails { Status = 404, Title = "Section not found" });
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin && section.Course.InstructorUserId != userId && !section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
+            return Forbid();
+        if (!CanEditCurriculum(section.Course.Status))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
+
+        var maxSectionPosition = await dbContext.CourseSections
+            .Where(s => s.CourseId == section.CourseId)
+            .MaxAsync(s => (int?)s.Position, cancellationToken) ?? 0;
+        var duplicate = new CourseSection
+        {
+            Id = Guid.NewGuid(),
+            CourseId = section.CourseId,
+            Title = $"{section.Title} (Copy)",
+            Description = section.Description,
+            LearningObjectivesJson = section.LearningObjectivesJson,
+            IsAvailable = section.IsAvailable,
+            AvailabilityDateUtc = section.AvailabilityDateUtc,
+            CompletionRequirementsJson = section.CompletionRequirementsJson,
+            Position = maxSectionPosition + 1,
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
+        dbContext.CourseSections.Add(duplicate);
+
+        foreach (var sourceLesson in section.Lessons.OrderBy(l => l.Position))
+        {
+            var lesson = new CourseLesson
+            {
+                Id = Guid.NewGuid(),
+                SectionId = duplicate.Id,
+                Title = sourceLesson.Title,
+                Description = sourceLesson.Description,
+                Content = sourceLesson.Content,
+                VideoUrl = sourceLesson.VideoUrl,
+                ExternalUrl = sourceLesson.ExternalUrl,
+                ResourceUrl = sourceLesson.ResourceUrl,
+                LessonType = sourceLesson.LessonType,
+                IsFreePreview = sourceLesson.IsFreePreview,
+                IsRequired = sourceLesson.IsRequired,
+                AvailabilityDateUtc = sourceLesson.AvailabilityDateUtc,
+                PrerequisiteLessonId = null,
+                DurationMinutes = sourceLesson.DurationMinutes,
+                Position = sourceLesson.Position,
+                CreatedAtUtc = DateTimeOffset.UtcNow,
+                UpdatedAtUtc = DateTimeOffset.UtcNow
+            };
+            dbContext.CourseLessons.Add(lesson);
+            foreach (var sourceResource in sourceLesson.Resources)
+            {
+                dbContext.LessonResources.Add(new LessonResource
+                {
+                    Id = Guid.NewGuid(),
+                    LessonId = lesson.Id,
+                    Title = sourceResource.Title,
+                    Url = sourceResource.Url,
+                    FilePath = sourceResource.FilePath,
+                    ContentType = sourceResource.ContentType,
+                    FileSizeBytes = sourceResource.FileSizeBytes,
+                    CreatedAtUtc = DateTimeOffset.UtcNow
+                });
+            }
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { sectionId = duplicate.Id });
+    }
+
+    [HttpPost("lessons/{lessonId:guid}/duplicate")]
+    public async Task<IActionResult> DuplicateLesson(Guid lessonId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var lesson = await dbContext.CourseLessons
+            .Include(l => l.Section).ThenInclude(s => s.Course).ThenInclude(c => c.Instructors)
+            .Include(l => l.Resources)
+            .FirstOrDefaultAsync(l => l.Id == lessonId, cancellationToken);
+        if (lesson is null) return NotFound(new ProblemDetails { Status = 404, Title = "Lesson not found" });
+
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
+        if (!isAdmin && lesson.Section.Course.InstructorUserId != userId && !lesson.Section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
+            return Forbid();
+        if (!CanEditCurriculum(lesson.Section.Course.Status))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
+
+        var maxPosition = await dbContext.CourseLessons
+            .Where(l => l.SectionId == lesson.SectionId)
+            .MaxAsync(l => (int?)l.Position, cancellationToken) ?? 0;
+        var duplicate = new CourseLesson
+        {
+            Id = Guid.NewGuid(),
+            SectionId = lesson.SectionId,
+            Title = $"{lesson.Title} (Copy)",
+            Description = lesson.Description,
+            Content = lesson.Content,
+            VideoUrl = lesson.VideoUrl,
+            ExternalUrl = lesson.ExternalUrl,
+            ResourceUrl = lesson.ResourceUrl,
+            LessonType = lesson.LessonType,
+            IsFreePreview = lesson.IsFreePreview,
+            IsRequired = lesson.IsRequired,
+            AvailabilityDateUtc = lesson.AvailabilityDateUtc,
+            PrerequisiteLessonId = null,
+            DurationMinutes = lesson.DurationMinutes,
+            Position = maxPosition + 1,
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
+        dbContext.CourseLessons.Add(duplicate);
+        foreach (var resource in lesson.Resources)
+        {
+            dbContext.LessonResources.Add(new LessonResource
+            {
+                Id = Guid.NewGuid(),
+                LessonId = duplicate.Id,
+                Title = resource.Title,
+                Url = resource.Url,
+                FilePath = resource.FilePath,
+                ContentType = resource.ContentType,
+                FileSizeBytes = resource.FileSizeBytes,
+                CreatedAtUtc = DateTimeOffset.UtcNow
+            });
+        }
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { lessonId = duplicate.Id });
+    }
+
+    [HttpPost("{courseId:guid}/validate")]
+    public async Task<IActionResult> ValidateCurriculum(Guid courseId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var course = await dbContext.Courses
+            .Include(c => c.Instructors)
+            .Include(c => c.Sections).ThenInclude(s => s.Lessons).ThenInclude(l => l.Resources)
+            .Include(c => c.Sections).ThenInclude(s => s.Lessons).ThenInclude(l => l.Assessment)
+            .FirstOrDefaultAsync(c => c.Id == courseId, cancellationToken);
+        if (course is null) return NotFound();
+        if (!await CanManageCurriculumAsync(course, userId))
+            return Forbid();
+
+        var errors = new List<string>();
+        var warnings = new List<string>();
+        var allLessons = course.Sections.SelectMany(s => s.Lessons).ToList();
+        if (!course.Sections.Any())
+            errors.Add("Add at least one curriculum section.");
+
+        foreach (var section in course.Sections.OrderBy(s => s.Position))
+        {
+            if (string.IsNullOrWhiteSpace(section.Title))
+                errors.Add($"Section at position {section.Position} is missing a title.");
+            if (!section.Lessons.Any())
+                warnings.Add($"Section '{section.Title}' has no lessons.");
+
+            foreach (var lesson in section.Lessons.OrderBy(l => l.Position))
+            {
+                var complete = true;
+                if (string.IsNullOrWhiteSpace(lesson.Title))
+                {
+                    errors.Add("A lesson is missing a title.");
+                    complete = false;
+                }
+                if (lesson.DurationMinutes <= 0)
+                {
+                    warnings.Add($"Lesson '{lesson.Title}' does not have a valid duration.");
+                    complete = false;
+                }
+                if (lesson.LessonType == LessonType.VideoLecture && string.IsNullOrWhiteSpace(lesson.VideoUrl))
+                {
+                    errors.Add($"Video lesson '{lesson.Title}' is missing a video source.");
+                    complete = false;
+                }
+                if (lesson.LessonType == LessonType.TextLesson && string.IsNullOrWhiteSpace(lesson.Content))
+                {
+                    warnings.Add($"Text lesson '{lesson.Title}' is missing lesson content.");
+                    complete = false;
+                }
+                if (lesson.LessonType == LessonType.PdfResource && string.IsNullOrWhiteSpace(lesson.ResourceUrl) && !lesson.Resources.Any())
+                {
+                    errors.Add($"Document lesson '{lesson.Title}' is missing a document.");
+                    complete = false;
+                }
+                if (lesson.LessonType == LessonType.ExternalLink && string.IsNullOrWhiteSpace(lesson.ExternalUrl))
+                {
+                    errors.Add($"External link lesson '{lesson.Title}' is missing a URL.");
+                    complete = false;
+                }
+                if (lesson.LessonType == LessonType.Quiz && lesson.Assessment is null)
+                {
+                    errors.Add($"Quiz '{lesson.Title}' has no assessment configured.");
+                    complete = false;
+                }
+                if (lesson.PrerequisiteLessonId.HasValue &&
+                    !allLessons.Any(candidate => candidate.Id == lesson.PrerequisiteLessonId.Value))
+                    errors.Add($"Lesson '{lesson.Title}' references a non-existent prerequisite.");
+                if (complete && lesson.Id != Guid.Empty)
+                {
+                    // CompleteLessons is intentionally derived below by the same lesson checks.
+                }
+            }
+        }
+
+        if (CheckCircularPrerequisites(allLessons))
+            errors.Add("The curriculum contains circular lesson prerequisites.");
+
+        var completeLessons = allLessons.Count(lesson =>
+            !string.IsNullOrWhiteSpace(lesson.Title) &&
+            lesson.DurationMinutes > 0 &&
+            (lesson.LessonType != LessonType.VideoLecture || !string.IsNullOrWhiteSpace(lesson.VideoUrl)) &&
+            (lesson.LessonType != LessonType.PdfResource || !string.IsNullOrWhiteSpace(lesson.ResourceUrl) || lesson.Resources.Any()) &&
+            (lesson.LessonType != LessonType.ExternalLink || !string.IsNullOrWhiteSpace(lesson.ExternalUrl)) &&
+            (lesson.LessonType != LessonType.Quiz || lesson.Assessment != null));
+        var totalDuration = allLessons.Sum(lesson => Math.Max(0, lesson.DurationMinutes));
+        var readiness = allLessons.Count == 0 ? 0 : (int)Math.Round(completeLessons * 100d / allLessons.Count);
+
+        return Ok(new CurriculumValidationResponse(errors.Count == 0, errors, warnings,
+            course.Sections.Count, allLessons.Count, completeLessons,
+            allLessons.Count - completeLessons, totalDuration, readiness));
+    }
+
+    [HttpGet("{courseId:guid}/readiness")]
+    public async Task<IActionResult> GetCurriculumReadiness(Guid courseId, CancellationToken cancellationToken) =>
+        await ValidateCurriculum(courseId, cancellationToken);
+
+    [HttpGet("{courseId:guid}/preview")]
+    public async Task<IActionResult> PreviewCurriculum(Guid courseId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var course = await dbContext.Courses
+            .Include(c => c.Instructor)
+            .Include(c => c.Instructors)
+            .Include(c => c.Sections).ThenInclude(s => s.Lessons).ThenInclude(l => l.Resources)
+            .Include(c => c.Sections).ThenInclude(s => s.Lessons).ThenInclude(l => l.Assessment)
+            .FirstOrDefaultAsync(c => c.Id == courseId, cancellationToken);
+        if (course is null) return NotFound();
+        if (!await CanManageCurriculumAsync(course, userId))
+            return Forbid();
+
+        var sections = course.Sections.OrderBy(s => s.Position).Select(s => new SectionDto(
+            s.Id, s.Title, s.Description, s.LearningObjectives,
+            s.IsAvailable, s.AvailabilityDateUtc, s.CompletionRequirements, s.Position,
+            s.Lessons.OrderBy(l => l.Position).Select(l => new LessonDto(
+                l.Id, l.Title, l.Description, l.Content, l.VideoUrl, l.ExternalUrl, l.ResourceUrl,
+                l.LessonType.ToString(), l.IsFreePreview, l.IsRequired, l.AvailabilityDateUtc,
+                l.PrerequisiteLessonId, l.DurationMinutes, l.Position,
+                l.Resources.Select(r => new ResourceDto(r.Id, r.Title, r.Url, r.FilePath, r.ContentType, r.FileSizeBytes)).ToList(),
+                l.Assessment is not null ? new AssessmentDto(l.Assessment.Id, l.Assessment.Title, l.Assessment.PassingScorePercent) : null)).ToList(),
+            [])).ToList();
+
+        return Ok(new CurriculumPreviewDto(course.Id, course.Title, course.FullDescription,
+            course.ThumbnailUrl, course.Status.ToString(), sections));
     }
 
     [HttpPost("sections/reorder")]
@@ -338,7 +618,8 @@ public sealed class CurriculumController(
             return Forbid();
 
         var sectionIds = course.Sections.Select(s => s.Id).ToHashSet();
-        if (!request.Order.All(id => sectionIds.Contains(id)))
+        if (request.Order.Count != sectionIds.Count || request.Order.Distinct().Count() != request.Order.Count ||
+            !request.Order.All(id => sectionIds.Contains(id)))
             return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid section IDs provided" });
 
         var sections = course.Sections.ToList();
@@ -361,6 +642,8 @@ public sealed class CurriculumController(
     public async Task<IActionResult> ReorderLessons(ReorderLessonsRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (request.LessonIds.Count == 0)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "At least one lesson is required" });
 
         var lesson = await dbContext.CourseLessons
             .Include(l => l.Section).ThenInclude(s => s.Course).ThenInclude(c => c.Instructors)
@@ -376,7 +659,9 @@ public sealed class CurriculumController(
             .Select(l => l.Id)
             .ToHashSetAsync(cancellationToken);
 
-        if (!request.LessonIds.All(id => sectionLessonIds.Contains(id)))
+        if (request.LessonIds.Count != sectionLessonIds.Count ||
+            request.LessonIds.Distinct().Count() != request.LessonIds.Count ||
+            !request.LessonIds.All(id => sectionLessonIds.Contains(id)))
             return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid lesson IDs provided" });
 
         var lessons = await dbContext.CourseLessons
@@ -781,7 +1066,8 @@ public sealed class CurriculumController(
             return Forbid();
 
         var sectionIds = course.Sections.Select(s => s.Id).ToHashSet();
-        if (!request.Order.All(id => sectionIds.Contains(id)))
+        if (request.Order.Count != sectionIds.Count || request.Order.Distinct().Count() != request.Order.Count ||
+            !request.Order.All(id => sectionIds.Contains(id)))
             return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid section IDs provided" });
 
         var affectedEnrollments = await dbContext.Enrollments
@@ -835,7 +1121,10 @@ public sealed class CurriculumController(
             .Select(l => l.Id)
             .ToHashSetAsync(cancellationToken);
 
-        if (!request.LessonIds.All(id => sectionLessonIds.Contains(id)))
+        if (request.LessonIds.Count == 0 ||
+            request.LessonIds.Count != sectionLessonIds.Count ||
+            request.LessonIds.Distinct().Count() != request.LessonIds.Count ||
+            !request.LessonIds.All(id => sectionLessonIds.Contains(id)))
             return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid lesson IDs provided" });
 
         var affectedEnrollments = await dbContext.Enrollments
@@ -903,6 +1192,20 @@ public sealed class CurriculumController(
 
         recursionStack.Remove(lessonId);
         return false;
+    }
+
+    private static bool CanEditCurriculum(CourseStatus status) =>
+        status is CourseStatus.Draft or CourseStatus.Rejected;
+
+    private async Task<bool> CanManageCurriculumAsync(Course course, Guid userId)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return false;
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
+            await userManager.IsInRoleAsync(user, "Administrator");
+        return isAdmin || course.InstructorUserId == userId ||
+            course.Instructors.Any(instructor => instructor.InstructorUserId == userId &&
+                (instructor.IsCourseOwner || instructor.Role is InstructorRole.CoInstructor));
     }
 
     private bool TryGetUserId(out Guid userId) =>

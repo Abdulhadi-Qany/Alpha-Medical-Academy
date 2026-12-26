@@ -35,7 +35,7 @@ public sealed class MessagingController(MessagingService messaging) : Controller
         try
         {
             var detail = await messaging.CreateConversationAsync(BuildActor(userId),
-                new CreateConversationInput(request.RecipientUserId, request.Subject, kind), cancellationToken);
+                new CreateConversationInput(request.RecipientUserId, request.Subject, kind, request.CourseId), cancellationToken);
             return CreatedAtAction(nameof(GetConversation), new { id = detail.Id }, detail);
         }
         catch (MessagingException exception) { return Map(exception); }
@@ -190,7 +190,7 @@ public sealed class MessagingController(MessagingService messaging) : Controller
         attachments?.Select(a => new MessageAttachmentInput(a.FileName, a.ContentType, a.DataUrl)).ToList();
 
     public sealed record AttachmentRequest([Required] string FileName, [Required] string ContentType, [Required] string DataUrl);
-    public sealed record CreateConversationRequest(Guid RecipientUserId, string? Subject, string? Kind);
+    public sealed record CreateConversationRequest(Guid RecipientUserId, string? Subject, string? Kind, Guid? CourseId);
     public sealed record SendMessageRequest(string? Body, List<AttachmentRequest>? Attachments);
     public sealed record EditMessageRequest([Required] string Body);
     public sealed record ArchiveRequest(bool Archived);

@@ -19,8 +19,10 @@ public enum CampaignStatus
     Draft,
     Scheduled,
     Active,
+    Paused,
     Completed,
-    Cancelled
+    Cancelled,
+    Failed
 }
 
 public enum ScholarshipType
@@ -70,6 +72,16 @@ public enum OrganizationMemberStatus
 public sealed class Coupon
 {
     public Guid Id { get; set; }
+
+    public Guid? InstructorProfileId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
+
+    public string? InternalNotes { get; set; }
+
+    public bool IsArchived { get; set; }
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public string Code { get; set; } = string.Empty;
 
@@ -149,6 +161,8 @@ public sealed class Campaign
 {
     public Guid Id { get; set; }
 
+    public Guid? InstructorProfileId { get; set; }
+
     public string Name { get; set; } = string.Empty;
 
     public string Description { get; set; } = string.Empty;
@@ -166,6 +180,14 @@ public sealed class Campaign
     public string Currency { get; set; } = "USD";
 
     public decimal MinPurchaseAmount { get; set; }
+
+    public Guid? CouponId { get; set; }
+
+    public string Objective { get; set; } = string.Empty;
+
+    public string Type { get; set; } = "Direct";
+
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 

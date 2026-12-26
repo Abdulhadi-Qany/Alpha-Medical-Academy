@@ -14,7 +14,10 @@ internal static class InstructorEnumMap
             case "MultipleSelect": return QuestionType.MultipleSelect;
             case "TrueFalse": return QuestionType.TrueFalse;
             case "ShortAnswer":
-            case "Essay": return QuestionType.ShortAnswer;
+                return QuestionType.ShortAnswer;
+            case "Essay": return QuestionType.Essay;
+            case "Numerical": return QuestionType.Numerical;
+            case "MultiPart": return QuestionType.MultiPart;
             case "FillInTheBlank": return QuestionType.FillInTheBlank;
             case "Matching": return QuestionType.Matching;
             case "Ordering": return QuestionType.Ordering;
@@ -27,6 +30,9 @@ internal static class InstructorEnumMap
     public static string TypeLabel(QuestionType type) => type switch
     {
         QuestionType.MultipleSelect => "MultipleChoice",
+        QuestionType.Essay => "Essay",
+        QuestionType.Numerical => "Numerical",
+        QuestionType.MultiPart => "MultiPart",
         _ => type.ToString()
     };
 

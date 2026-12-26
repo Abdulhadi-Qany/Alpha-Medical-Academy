@@ -214,3 +214,62 @@ public sealed class CertificateApproval
 
     public Enrollment Enrollment { get; set; } = null!;
 }
+
+public enum CompletionEvaluationStatus
+{
+    NotStarted,
+    InProgress,
+    RequirementsIncomplete,
+    Eligible,
+    PendingInstructorReview,
+    PendingAdministratorApproval,
+    Approved,
+    CertificateIssued,
+    NotEligible,
+    Suspended
+}
+
+public sealed class CourseCompletionEvaluation
+{
+    public Guid Id { get; set; }
+    public Guid EnrollmentId { get; set; }
+    public CompletionEvaluationStatus Status { get; set; } = CompletionEvaluationStatus.RequirementsIncomplete;
+    public decimal OverallProgressPercent { get; set; }
+    public decimal? FinalScorePercent { get; set; }
+    public decimal? AttendancePercent { get; set; }
+    public string OutstandingRequirementsJson { get; set; } = "[]";
+    public string SourceDataJson { get; set; } = "{}";
+    public DateTimeOffset EvaluatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public Enrollment Enrollment { get; set; } = null!;
+}
+
+public sealed class CourseCompletionRuleHistory
+{
+    public Guid Id { get; set; }
+    public Guid? CourseId { get; set; }
+    public string RequirementType { get; set; } = string.Empty;
+    public decimal Threshold { get; set; }
+    public bool IsRequired { get; set; } = true;
+    public bool IsActive { get; set; } = true;
+    public Guid ChangedByUserId { get; set; }
+    public DateTimeOffset ChangedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public string? ChangeReason { get; set; }
+    public Course? Course { get; set; }
+    public ApplicationUser ChangedBy { get; set; } = null!;
+}
+
+public sealed class CertificateAuditLog
+{
+    public Guid Id { get; set; }
+    public Guid? CertificateId { get; set; }
+    public Guid? EnrollmentId { get; set; }
+    public Guid ActorUserId { get; set; }
+    public string Action { get; set; } = string.Empty;
+    public string? PreviousStatus { get; set; }
+    public string? NewStatus { get; set; }
+    public string? Reason { get; set; }
+    public DateTimeOffset OccurredAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public CourseCertificate? Certificate { get; set; }
+    public Enrollment? Enrollment { get; set; }
+    public ApplicationUser Actor { get; set; } = null!;
+}

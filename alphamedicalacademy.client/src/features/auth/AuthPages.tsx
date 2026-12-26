@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ApiError } from '../../services/api';
+import { ApiError, apiRequest, type User } from '../../services/api';
 import { useAuth } from './authContext';
 import { PasswordField } from './PasswordField';
 
@@ -63,7 +63,13 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         setRequiresTwoFactor(true);
         return;
       }
-      const destination = (location.state as { from?: string } | null)?.from ?? '/student';
+      const me = await apiRequest<User>('/auth/me');
+      const defaultDestination = me.roles?.includes('SuperAdministrator') || me.roles?.includes('Administrator')
+        ? '/admin'
+        : me.roles?.includes('Instructor')
+          ? '/instructor'
+          : '/student';
+      const destination = (location.state as { from?: string } | null)?.from ?? defaultDestination;
       navigate(destination, { replace: true });
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : 'We could not complete your request. Please try again.');
@@ -86,7 +92,13 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       const code = new FormData(event.currentTarget).get('verificationCode');
       if (typeof code !== 'string') throw new Error('Enter your verification code.');
       await completeMfaLogin(email, password, code, rememberMe);
-      const destination = (location.state as { from?: string } | null)?.from ?? '/student';
+      const me = await apiRequest<User>('/auth/me');
+      const defaultDestination = me.roles?.includes('SuperAdministrator') || me.roles?.includes('Administrator')
+        ? '/admin'
+        : me.roles?.includes('Instructor')
+          ? '/instructor'
+          : '/student';
+      const destination = (location.state as { from?: string } | null)?.from ?? defaultDestination;
       navigate(destination, { replace: true });
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : 'We could not verify your code. Please try again.');

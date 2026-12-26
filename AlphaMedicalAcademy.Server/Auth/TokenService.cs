@@ -9,16 +9,27 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace AlphaMedicalAcademy.Server.Auth;
 
-public sealed class TokenService(
-    UserManager<ApplicationUser> userManager,
-    RoleManager<IdentityRole<Guid>> roleManager,
-    IOptions<JwtSettings> options)
+public sealed class TokenService
 {
-    private readonly JwtSettings settings = options.Value;
+    private readonly UserManager<ApplicationUser> userManager;
+    private readonly RoleManager<IdentityRole<Guid>> roleManager;
+    private readonly JwtSettings settings;
+    private readonly SymmetricSecurityKey signingKey;
+
+    public TokenService(
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole<Guid>> roleManager,
+        IOptions<JwtSettings> options,
+        SymmetricSecurityKey signingKey)
+    {
+        this.userManager = userManager;
+        this.roleManager = roleManager;
+        this.settings = options.Value;
+        this.signingKey = signingKey;
+    }
 
     public async Task<string> CreateAccessTokenAsync(ApplicationUser user)
     {
-        var key = Encoding.UTF8.GetBytes(settings.SigningKey);
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
@@ -43,13 +54,16 @@ public sealed class TokenService(
             claims.AddRange(roleClaims.Where(claim => claim.Type == PermissionCatalog.ClaimType));
         }
 
+        var signingCredentials = new SigningCredentials(signingKey, SecurityAlgorithms.HmacSha256);
+
+        var now = DateTime.UtcNow;
         var token = new JwtSecurityToken(
             issuer: settings.Issuer,
             audience: settings.Audience,
             claims: claims.DistinctBy(claim => (claim.Type, claim.Value)),
-            notBefore: DateTime.UtcNow,
-            expires: DateTime.UtcNow.AddMinutes(settings.AccessTokenMinutes),
-            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256));
+            notBefore: now,
+            expires: now.AddMinutes(settings.AccessTokenMinutes),
+            signingCredentials: signingCredentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }

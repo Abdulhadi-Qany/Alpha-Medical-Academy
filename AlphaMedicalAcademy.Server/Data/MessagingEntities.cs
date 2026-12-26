@@ -40,11 +40,15 @@ public sealed class MessageConversation
 
     public Guid CreatedByUserId { get; set; }
 
+    public Guid? CourseId { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset LastMessageAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
     public ApplicationUser CreatedBy { get; set; } = null!;
+
+    public Course? Course { get; set; }
 
     public ICollection<MessageParticipant> Participants { get; set; } = new List<MessageParticipant>();
 
@@ -60,6 +64,10 @@ public sealed class MessageParticipant
     public Guid UserId { get; set; }
 
     public bool IsArchived { get; set; }
+
+    public bool IsPinned { get; set; }
+
+    public bool IsMuted { get; set; }
 
     public DateTimeOffset? ArchivedAtUtc { get; set; }
 
@@ -166,4 +174,30 @@ public sealed class MessageReport
     public MessageConversation Conversation { get; set; } = null!;
 
     public Message? Message { get; set; }
+}
+
+public sealed class InstructorCommunicationSettings
+{
+    public Guid Id { get; set; }
+    public Guid InstructorProfileId { get; set; }
+    public bool StudentMessagesEnabled { get; set; } = true;
+    public bool ReadReceiptsEnabled { get; set; } = true;
+    public bool InAppNotificationsEnabled { get; set; } = true;
+    public bool EmailNotificationsEnabled { get; set; }
+    public string NotificationFrequency { get; set; } = "Immediate";
+    public string DefaultAnnouncementTimezone { get; set; } = "UTC";
+    public AnnouncementPriority DefaultAnnouncementPriority { get; set; } = AnnouncementPriority.Normal;
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public InstructorProfile InstructorProfile { get; set; } = null!;
+}
+
+public sealed class InstructorCommunicationAuditEvent
+{
+    public Guid Id { get; set; }
+    public Guid InstructorProfileId { get; set; }
+    public string EventType { get; set; } = string.Empty;
+    public Guid? ReferenceId { get; set; }
+    public string Description { get; set; } = string.Empty;
+    public DateTimeOffset OccurredAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public InstructorProfile InstructorProfile { get; set; } = null!;
 }

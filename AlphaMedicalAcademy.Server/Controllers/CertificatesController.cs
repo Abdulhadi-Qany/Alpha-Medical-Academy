@@ -17,7 +17,27 @@ public sealed class CertificatesController(
     INotificationService? notifications = null) : ControllerBase
 {
     [Authorize]
-    [HttpGet("courses/{courseId:guid}")]
+    [HttpGet("mine")]
+    public async Task<IActionResult> GetMyCertificates(CancellationToken cancellationToken)
+    {
+        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+        var certificates = await dbContext.CourseCertificates.AsNoTracking()
+            .Where(c => c.Enrollment.StudentUserId == studentId)
+            .OrderByDescending(c => c.IssuedAtUtc)
+            .Select(c => new
+            {
+                c.CertificateNumber,
+                c.CourseTitle,
+                c.InstructorName,
+                c.CertificateType,
+                c.IssuedAtUtc,
+                c.Status,
+                c.RevokedAtUtc,
+                c.RevocationReason
+            })
+            .ToListAsync(cancellationToken);
+        return Ok(certificates);
+    }
     public async Task<IActionResult> GetCourseCertificateStatus(Guid courseId, CancellationToken cancellationToken)
     {
         if (!TryGetStudentId(out var studentId)) return Unauthorized();

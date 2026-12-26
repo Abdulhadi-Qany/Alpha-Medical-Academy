@@ -2,13 +2,46 @@ using System.Text.Json.Serialization;
 
 namespace AlphaMedicalAcademy.Server.Data;
 
+public sealed class InstructorOnboarding
+{
+    public Guid Id { get; set; }
+    public Guid InstructorProfileId { get; set; }
+    public InstructorProfile? InstructorProfile { get; set; }
+    public Guid ApplicationId { get; set; }
+    public InstructorApplication? Application { get; set; }
+    public bool IsCompleted { get; set; }
+    public DateTimeOffset? CompletedAtUtc { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public ICollection<InstructorOnboardingTask> Tasks { get; set; } = new List<InstructorOnboardingTask>();
+}
+
+public sealed class InstructorOnboardingTask
+{
+    public Guid Id { get; set; }
+    public Guid OnboardingId { get; set; }
+    public InstructorOnboarding Onboarding { get; set; } = null!;
+    public string TaskKey { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public bool IsRequired { get; set; }
+    public bool IsCompleted { get; set; }
+    public DateTimeOffset? CompletedAtUtc { get; set; }
+    public int SortOrder { get; set; }
+}
+
 public enum PayoutStatus
 {
+    Draft,
+    Submitted,
+    PendingReview,
     Pending,
+    Approved,
     Processing,
     Completed,
     Failed,
-    Cancelled
+    Rejected,
+    Cancelled,
+    OnHold
 }
 
 public enum LiveClassStatus
@@ -50,6 +83,22 @@ public enum AnnouncementType
     Exam,
     ScheduleChange,
     Important
+}
+
+public enum AnnouncementStatus
+{
+    Draft,
+    Scheduled,
+    Published,
+    Archived,
+    Cancelled
+}
+
+public enum AnnouncementPriority
+{
+    Normal,
+    Important,
+    Urgent
 }
 
 public enum RecordingConsentStatus
@@ -109,6 +158,14 @@ public sealed class InstructorPayout
     public DateTimeOffset RequestedAtUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset? ProcessedAtUtc { get; set; }
     public DateTimeOffset? CompletedAtUtc { get; set; }
+    public Guid? PayoutMethodId { get; set; }
+    public decimal FeeAmount { get; set; }
+    public decimal NetAmount { get; set; }
+    public string? ProviderReference { get; set; }
+    public DateTimeOffset? ApprovedAtUtc { get; set; }
+    public DateTimeOffset? CanceledAtUtc { get; set; }
+    public DateTimeOffset? RejectedAtUtc { get; set; }
+    public InstructorPayoutMethod? PayoutMethod { get; set; }
     public ICollection<InstructorEarnings> Earnings { get; set; } = new List<InstructorEarnings>();
 }
 
@@ -244,6 +301,10 @@ public sealed class Announcement
 
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public AnnouncementStatus Status { get; set; } = AnnouncementStatus.Published;
+    public AnnouncementPriority Priority { get; set; } = AnnouncementPriority.Normal;
+    public string TargetAudience { get; set; } = "EnrolledStudents";
+    public bool IsArchived { get; set; }
 }
 
 public sealed class InstructorResource

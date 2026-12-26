@@ -107,12 +107,32 @@ public sealed class ContentController(
     }
 
     [HttpGet("instructors")]
-    public async Task<IActionResult> GetInstructors(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetInstructors([FromQuery] string? search,
+        [FromQuery] string? specialization, [FromQuery] int page = 1, [FromQuery] int pageSize = 12,
+        CancellationToken cancellationToken = default)
     {
-        var instructors = await dbContext.InstructorProfiles.AsNoTracking()
-            .Where(instructor => instructor.IsPublished)
+        var query = dbContext.InstructorProfiles.AsNoTracking()
+            .Where(instructor => instructor.IsPublished &&
+                instructor.Status == InstructorStatus.Active &&
+                instructor.PublicationState == InstructorProfilePublicationState.Published);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(instructor => instructor.Name.Contains(term)
+                || instructor.Headline.Contains(term)
+                || instructor.Department.Contains(term)
+                || (instructor.SpecialtiesJson != null && instructor.SpecialtiesJson.Contains(term)));
+        }
+        if (!string.IsNullOrWhiteSpace(specialization))
+            query = query.Where(instructor => instructor.SpecialtiesJson != null
+                && instructor.SpecialtiesJson.Contains(specialization));
+        page = page < 1 ? 1 : page;
+        pageSize = pageSize is < 1 or > 50 ? 12 : pageSize;
+        var instructors = await query
             .OrderBy(instructor => instructor.SortOrder)
             .Select(instructor => new InstructorSummary(instructor.Slug, instructor.Name, instructor.Headline, instructor.Bio, instructor.AvatarUrl, instructor.Department, ParseSpecialties(instructor.SpecialtiesJson)))
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
         return Ok(instructors);
     }
@@ -120,13 +140,34 @@ public sealed class ContentController(
     [HttpGet("instructors/{slug}")]
     public async Task<IActionResult> GetInstructor(string slug, CancellationToken cancellationToken)
     {
-        var instructor = await dbContext.InstructorProfiles.AsNoTracking()
-            .FirstOrDefaultAsync(candidate => candidate.Slug == slug && candidate.IsPublished, cancellationToken);
+        var instructor = await dbContext.InstructorProfiles
+            .FirstOrDefaultAsync(candidate => candidate.Slug == slug &&
+                candidate.Status == InstructorStatus.Active &&
+                candidate.IsPublished &&
+                candidate.PublicationState == InstructorProfilePublicationState.Published, cancellationToken);
         if (instructor is null) return NotFound();
+        var today = DateTime.UtcNow.Date;
+        var analytics = await dbContext.InstructorProfileAnalytics
+            .SingleOrDefaultAsync(a => a.InstructorProfileId == instructor.Id && a.DateUtc == today, cancellationToken);
+        if (analytics is null)
+        {
+            analytics = new InstructorProfileAnalytics
+            {
+                Id = Guid.NewGuid(),
+                InstructorProfileId = instructor.Id,
+                DateUtc = today
+            };
+            dbContext.InstructorProfileAnalytics.Add(analytics);
+        }
+        analytics.ProfileViews += 1;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        var courseIds = await dbContext.InstructorCourseAssignments.AsNoTracking()
+            .Where(assignment => assignment.InstructorProfileId == instructor.Id)
+            .Select(assignment => assignment.CourseId)
+            .ToListAsync(cancellationToken);
         var courses = await dbContext.Courses.AsNoTracking()
             .Where(course => course.Status == CourseStatus.Published)
-            .Where(course => course.Instructor != null
-                && (course.Instructor.FirstName + " " + course.Instructor.LastName) == instructor.Name)
+            .Where(course => courseIds.Contains(course.Id))
             .OrderByDescending(course => course.CreatedAtUtc)
             .Select(course => new CatalogController.CatalogCourseSummaryResponse(
                 course.Id, course.Title, course.Slug, course.ShortDescription, course.ThumbnailUrl,
@@ -138,9 +179,31 @@ public sealed class ContentController(
                 dbContext.CourseReviews.Where(r => r.CourseId == course.Id).Average(r => (double?)r.Rating) ?? 0,
                 dbContext.CourseReviews.Count(r => r.CourseId == course.Id)))
             .ToListAsync(cancellationToken);
+        var publications = await dbContext.InstructorPublications.AsNoTracking()
+            .Where(publication => publication.InstructorProfileId == instructor.Id &&
+                publication.IsPublic && publication.Status == InstructorPortfolioModerationStatus.Approved)
+            .Select(publication => new PublicPublicationResponse(publication.Id, publication.Title, publication.PublicationType,
+                publication.AuthorList, publication.PublicationDateUtc, publication.JournalOrPublisher, publication.Doi,
+                publication.Pmid, publication.ExternalUrl))
+            .ToListAsync(cancellationToken);
+        var achievements = await dbContext.InstructorAchievements.AsNoTracking()
+            .Where(achievement => achievement.InstructorProfileId == instructor.Id &&
+                achievement.IsPublic && achievement.Status == InstructorPortfolioModerationStatus.Approved)
+            .Select(achievement => new PublicAchievementResponse(achievement.Id, achievement.Title, achievement.Category,
+                achievement.IssuingOrganization, achievement.AchievementDateUtc, achievement.Description, achievement.IsAcademyIssued))
+            .ToListAsync(cancellationToken);
+        var languages = await dbContext.InstructorLanguages.AsNoTracking()
+            .Where(language => language.InstructorProfileId == instructor.Id && language.IsPublic)
+            .Select(language => new PublicLanguageResponse(language.LanguageName, language.Proficiency,
+                language.IsTeachingLanguage, language.IsVerified))
+            .ToListAsync(cancellationToken);
         return Ok(new InstructorProfileResponse(
-            instructor.Slug, instructor.Name, instructor.Headline, instructor.Bio, instructor.AvatarUrl,
-            instructor.Department, ParseSpecialties(instructor.SpecialtiesJson), courses));
+            instructor.Slug, instructor.Name, instructor.Headline, instructor.Bio, instructor.AvatarUrl, instructor.CoverImageUrl,
+            instructor.Department, ParseSpecialties(instructor.SpecialtiesJson), courses,
+            instructor.ProfessionalDesignation, instructor.PrimarySpecialization,
+            instructor.ProfessionalMission, instructor.CareerOverview, instructor.TeachingPhilosophy,
+            instructor.IsVerified, instructor.VerifiedAtUtc, instructor.EducationJson, instructor.ExperienceJson,
+            languages, publications, achievements));
     }
 
     [HttpGet("faq")]
@@ -275,7 +338,9 @@ public sealed class ContentController(
             });
         }
         urls.AddRange(await dbContext.InstructorProfiles.AsNoTracking()
-            .Where(instructor => instructor.IsPublished)
+            .Where(instructor => instructor.IsPublished &&
+                instructor.Status == InstructorStatus.Active &&
+                instructor.PublicationState == InstructorProfilePublicationState.Published)
             .Select(instructor => $"{baseUrl}/instructors/{instructor.Slug}")
             .ToListAsync(cancellationToken));
         urls.AddRange(new[] { "/courses", "/categories", "/departments", "/instructors", "/pricing", "/membership", "/contact", "/faq", "/blog", "/news", "/testimonials" }
@@ -317,7 +382,33 @@ public sealed class ContentController(
     public sealed record TestimonialResponse(string StudentName, string Role, string Quote, int Rating, string? AvatarUrl);
     public sealed record MembershipPlanResponse(string Name, string Slug, string Tagline, decimal MonthlyPrice, decimal? YearlyPrice, string Currency, IReadOnlyCollection<string> Features, bool IsFeatured, string CtaLabel);
     public sealed record InstructorSummary(string Slug, string Name, string Headline, string Bio, string? AvatarUrl, string Department, IReadOnlyCollection<string> Specialties);
-    public sealed record InstructorProfileResponse(string Slug, string Name, string Headline, string Bio, string? AvatarUrl, string Department, IReadOnlyCollection<string> Specialties, IReadOnlyCollection<CatalogController.CatalogCourseSummaryResponse> Courses);
+    public sealed record InstructorProfileResponse(
+        string Slug,
+        string Name,
+        string Headline,
+        string Bio,
+        string? AvatarUrl,
+        string? CoverImageUrl,
+        string Department,
+        IReadOnlyCollection<string> Specialties,
+        IReadOnlyCollection<CatalogController.CatalogCourseSummaryResponse> Courses,
+        string? ProfessionalDesignation,
+        string? PrimarySpecialization,
+        string? ProfessionalMission,
+        string? CareerOverview,
+        string? TeachingPhilosophy,
+        bool IsVerified,
+        DateTimeOffset? VerifiedAtUtc,
+        string? EducationJson,
+        string? ExperienceJson,
+        IReadOnlyCollection<PublicLanguageResponse> Languages,
+        IReadOnlyCollection<PublicPublicationResponse> Publications,
+        IReadOnlyCollection<PublicAchievementResponse> Achievements);
+    public sealed record PublicLanguageResponse(string Name, string Proficiency, bool IsTeachingLanguage, bool IsVerified);
+    public sealed record PublicPublicationResponse(Guid Id, string Title, string PublicationType, string? AuthorList,
+        DateTimeOffset? PublicationDateUtc, string? JournalOrPublisher, string? Doi, string? Pmid, string? ExternalUrl);
+    public sealed record PublicAchievementResponse(Guid Id, string Title, string? Category,
+        string? IssuingOrganization, DateTimeOffset? AchievementDateUtc, string? Description, bool IsAcademyIssued);
     public sealed record FaqResponse(string Question, string Answer, string Category);
     public sealed record StatResponse(string Label, string Value);
     public sealed record BenefitResponse(string Title, string Description, string Icon);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { apiRequest, ApiError, restoreSession, setAccessToken, type AuthSession, type User } from '../../services/api';
+import { apiRequest, ApiError, restoreSession, setAccessToken, setCsrfToken, type AuthSession, type User } from '../../services/api';
 import { AuthContext, type AuthContextValue } from './authContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -9,7 +9,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    restoreSession()
+    apiRequest<{ requestToken: string }>('/auth/csrf')
+      .then((csrf) => {
+        setCsrfToken(csrf.requestToken);
+        return restoreSession();
+      })
       .then((session) => {
         if (active) acceptSession(session, setUser);
       })

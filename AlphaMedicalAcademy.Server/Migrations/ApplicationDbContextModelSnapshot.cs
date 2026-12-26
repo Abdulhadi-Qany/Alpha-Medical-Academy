@@ -22,6 +22,99 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AccountDataExportRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DownloadUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("RequestedDataTypesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AccountDataExportRequests");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AccountLifecycleRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DependenciesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ProcessedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RequestType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ReviewedByUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AccountLifecycleRequests");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.Achievement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -82,6 +175,174 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.HasIndex("IsActive");
 
                     b.ToTable("Achievements");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AdminContentPage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CanonicalUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContentFa")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContentPs")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedByUserId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsSystemPage")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MetaDescription")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("MetaKeywords")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset?>("PublishedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SummaryFa")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SummaryPs")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TitleFa")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TitlePs")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("AdminContentPages");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AdminContentPageVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AdminContentPageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChangeReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ChangedByUserId")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContentFa")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ContentPageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentPs")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Summary")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SummaryFa")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SummaryPs")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TitleFa")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TitlePs")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdminContentPageId");
+
+                    b.HasIndex("ContentPageId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("AdminContentPageVersions");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AiUsageRecord", b =>
@@ -151,8 +412,16 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<Guid>("InstructorProfileId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsPinned")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<DateTimeOffset>("PublishedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -162,6 +431,16 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Property<bool>("SendEmail")
                         .HasColumnType("bit");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("TargetAudience")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -187,6 +466,42 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.ToTable("Announcements");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.ApplicationConsentRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("Accepted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("AcceptedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("PolicyType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId", "PolicyType", "PolicyVersion");
+
+                    b.ToTable("ApplicationConsentRecords");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.ApplicationUser", b =>
                 {
                     b.Property<Guid>("Id")
@@ -196,16 +511,31 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<string>("AcademicLevel")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("AcademicStatus")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
                     b.Property<string>("Address")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("AlternateEmail")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AlternatePhone")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("AreasOfInterest")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Biography")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("City")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Cohort")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ConcurrencyStamp")
@@ -236,6 +566,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<DateTimeOffset?>("DeletionScheduledForUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("Department")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("EducationBackground")
                         .HasColumnType("nvarchar(max)");
 
@@ -245,6 +578,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
+
+                    b.Property<DateTime?>("EnrollmentDate")
+                        .HasColumnType("datetime2");
 
                     b.Property<string>("FirstName")
                         .IsRequired()
@@ -306,6 +642,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("PhoneCountryCode")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PhoneNumber")
                         .HasColumnType("nvarchar(max)");
 
@@ -313,6 +652,12 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("PhoneNumberNormalized")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PostalCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PreferredDisplayName")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("PreferredLanguage")
@@ -333,6 +678,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<int>("ProfileVisibility")
                         .HasColumnType("int");
 
+                    b.Property<string>("Program")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PublicProfileFieldsJson")
                         .HasColumnType("nvarchar(max)");
 
@@ -346,6 +694,12 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("SpecializationInterests")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("State")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("StudentIdNumber")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("TeachingExperience")
@@ -495,6 +849,77 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsUnique();
 
                     b.ToTable("AssessmentQuestions");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssessmentQuestionPool", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SelectCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "AssessmentId", "Position");
+
+                    b.ToTable("AssessmentQuestionPools");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssessmentQuestionPoolItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("MarksOverride")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<Guid>("PoolId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("QuestionBankQuestionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionBankQuestionId");
+
+                    b.HasIndex("PoolId", "QuestionBankQuestionId")
+                        .IsUnique();
+
+                    b.ToTable("AssessmentQuestionPoolItems");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssessmentSnapshot", b =>
@@ -690,6 +1115,93 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.ToTable("AssignmentSubmissions");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssignmentTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AllowExternalLink")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("AllowLateSubmissions")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("AllowResubmissions")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("AllowStudentGroupFormation")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("AllowedFileTypes")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("AssignmentType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("GroupMaxSize")
+                        .HasColumnType("int");
+
+                    b.Property<string>("GroupMode")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Instructions")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("InstructorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsSystemTemplate")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaxScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxUploadSizeMb")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<int>("PassingMarks")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReferenceAttachmentsJson")
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RubricJson")
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorUserId", "IsSystemTemplate");
+
+                    b.ToTable("AssignmentTemplates");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AttendanceRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -849,6 +1361,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CouponId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -872,6 +1387,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<DateTimeOffset>("EndsAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<Guid?>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("MinPurchaseAmount")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
@@ -881,11 +1399,22 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<string>("Objective")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTimeOffset>("StartsAtUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
 
                     b.HasKey("Id");
 
@@ -963,6 +1492,55 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsUnique();
 
                     b.ToTable("CertificateApprovals");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CertificateAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CertificateId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("EnrollmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NewStatus")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PreviousStatus")
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("CertificateId", "OccurredAtUtc");
+
+                    b.HasIndex("EnrollmentId", "OccurredAtUtc");
+
+                    b.ToTable("CertificateAuditLogs");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CertificateEligibilityRule", b =>
@@ -1149,6 +1727,49 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.HasIndex("VerifiedAtUtc");
 
                     b.ToTable("CertificateVerificationLogs");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CommunityCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId", "DisplayOrder");
+
+                    b.ToTable("CommunityCategories");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.ContactMessage", b =>
@@ -1396,7 +2017,17 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<bool>("FirstPurchaseOnly")
                         .HasColumnType("bit");
 
+                    b.Property<Guid?>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("InternalNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsArchived")
                         .HasColumnType("bit");
 
                     b.Property<decimal?>("MaxDiscountAmount")
@@ -1410,6 +2041,11 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<int>("PerUserLimit")
                         .HasColumnType("int");
 
@@ -1421,6 +2057,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Property<int>("Type")
                         .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<int?>("UsageLimit")
                         .HasColumnType("int");
@@ -1592,7 +2231,8 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("nvarchar(10)");
 
                     b.Property<decimal>("LearningHours")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<int?>("MaxCapacity")
                         .HasColumnType("int");
@@ -1701,7 +2341,16 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("Status", "IsFeatured");
 
-                    b.ToTable("Courses");
+                    b.HasIndex("Status", "PublishedAtUtc", "Id");
+
+                    b.ToTable("Courses", t =>
+                        {
+                            t.HasCheckConstraint("CK_Course_DiscountPrice_NonNegative", "[DiscountPrice] IS NULL OR [DiscountPrice] >= 0");
+
+                            t.HasCheckConstraint("CK_Course_LearningHours_NonNegative", "[LearningHours] >= 0");
+
+                            t.HasCheckConstraint("CK_Course_Price_NonNegative", "[Price] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseAcademicProgram", b =>
@@ -1806,6 +2455,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<DateTimeOffset?>("ArchivedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uniqueidentifier");
 
@@ -1850,6 +2502,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<int>("PassingMarks")
                         .HasColumnType("int");
 
+                    b.Property<DateTimeOffset?>("PublishedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("ReferenceAttachments")
                         .HasMaxLength(8000)
                         .HasColumnType("nvarchar(max)");
@@ -1867,6 +2522,11 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Property<DateTimeOffset?>("StartsAtUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -2081,6 +2741,144 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasFilter("[VerificationCode] IS NOT NULL");
 
                     b.ToTable("CourseCertificates");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseCommunitySettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ApprovalRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("AttachmentsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DiscussionGuidelines")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("DiscussionsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("QuestionsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ReactionsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("StudentRepliesEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("StudentTopicsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId")
+                        .IsUnique();
+
+                    b.ToTable("CourseCommunitySettings");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseCompletionEvaluation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("AttendancePercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("EvaluatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal?>("FinalScorePercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("OutstandingRequirementsJson")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("OverallProgressPercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("SourceDataJson")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EnrollmentId", "EvaluatedAtUtc");
+
+                    b.ToTable("CourseCompletionEvaluations");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseCompletionRuleHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChangeReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("ChangedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ChangedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChangedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("RequirementType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<decimal>("Threshold")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedById");
+
+                    b.HasIndex("CourseId", "ChangedAtUtc");
+
+                    b.ToTable("CourseCompletionRuleHistories");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseCompletionSettings", b =>
@@ -2327,6 +3125,148 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.ToTable("CourseDiscussionReplies");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AnswerValue")
+                        .IsRequired()
+                        .HasMaxLength(20000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("QuestionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ResponseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("QuestionId");
+
+                    b.HasIndex("ResponseId", "QuestionId")
+                        .IsUnique();
+
+                    b.ToTable("CourseEvaluationAnswers");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationQuestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConfigurationJson")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("QuestionText")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("QuestionType")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SurveyId", "DisplayOrder");
+
+                    b.ToTable("CourseEvaluationQuestions");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationResponse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsComplete")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("SubmittedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("SurveyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("SurveyId", "SubmittedAtUtc");
+
+                    b.ToTable("CourseEvaluationResponses");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationSurvey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ClosesAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CreatedByInstructorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsAnonymous")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("OpensAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByInstructorUserId");
+
+                    b.HasIndex("CourseId", "Status", "CreatedAtUtc");
+
+                    b.ToTable("CourseEvaluationSurveys");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseFaq", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2386,7 +3326,8 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("nvarchar(24)");
 
                     b.Property<decimal>("LatePenaltyPercent")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<bool>("MissingCountsAsZero")
                         .HasColumnType("bit");
@@ -2405,7 +3346,88 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.HasIndex("CourseId")
                         .IsUnique();
 
-                    b.ToTable("CourseGradingConfigs");
+                    b.ToTable("CourseGradingConfigs", t =>
+                        {
+                            t.HasCheckConstraint("CK_CourseGradingConfig_LatePenalty_Range", "[LatePenaltyPercent] >= 0 AND [LatePenaltyPercent] <= 100");
+
+                            t.HasCheckConstraint("CK_CourseGradingConfig_PassingScore_Range", "[PassingScorePercent] >= 0 AND [PassingScorePercent] <= 100");
+                        });
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseImprovementAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedToId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedToUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CreatedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("DueAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid?>("RelatedFeedbackId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ResolutionReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedToId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("CourseId", "Status", "DueAtUtc");
+
+                    b.ToTable("CourseImprovementActions");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseInstructor", b =>
@@ -2437,6 +3459,62 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsUnique();
 
                     b.ToTable("CourseInstructors");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseLandingPageMetadata", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CanonicalUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("MetaDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SearchKeywords")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("SeoTitle")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<string>("SocialDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("SocialPreviewImageUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("SocialTitle")
+                        .HasMaxLength(180)
+                        .HasColumnType("nvarchar(180)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId")
+                        .IsUnique();
+
+                    b.ToTable("CourseLandingPageMetadata");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseLearningObjective", b =>
@@ -2569,6 +3647,64 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.ToTable("CoursePrerequisites");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CoursePricingHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ApprovalRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ApprovalStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset>("ChangedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ChangedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal?>("NewDiscountPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("NewPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal?>("PreviousDiscountPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("PreviousPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("CourseId", "ChangedAtUtc");
+
+                    b.ToTable("CoursePricingHistories");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseReview", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2584,11 +3720,19 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<bool>("IsAnonymous")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("IsVerifiedPurchase")
                         .HasColumnType("bit");
 
                     b.Property<int>("Rating")
                         .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
 
                     b.Property<Guid>("StudentUserId")
                         .HasColumnType("uniqueidentifier");
@@ -2609,6 +3753,127 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsUnique();
 
                     b.ToTable("CourseReviews");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseReviewCategoryAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedById")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClassificationSource")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedById");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("ReviewId", "CategoryId")
+                        .IsUnique();
+
+                    b.ToTable("CourseReviewCategoryAssignments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseReviewComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("CourseField")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("CourseSubmissionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("RequestedAction")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ReviewerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewerId");
+
+                    b.HasIndex("CourseSubmissionId", "CreatedAtUtc");
+
+                    b.ToTable("CourseReviewComments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseReviewResponse", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InstructorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorUserId");
+
+                    b.HasIndex("ReviewId", "CreatedAtUtc");
+
+                    b.ToTable("CourseReviewResponses");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseRevision", b =>
@@ -2761,11 +4026,13 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Property<string>("DescriptionFa")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("DescriptionPs")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<int>("DisplayOrder")
                         .HasColumnType("int");
@@ -2783,11 +4050,13 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Property<string>("NameFa")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("NamePs")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("Slug")
                         .IsRequired()
@@ -2803,6 +4072,115 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsUnique();
 
                     b.ToTable("CourseSubcategories");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseSubmission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReviewDecision")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ReviewerComments")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid?>("ReviewerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RevisionSummary")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTimeOffset>("SubmittedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("SubmittedByInstructorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewerId");
+
+                    b.HasIndex("SubmittedByInstructorId");
+
+                    b.HasIndex("CourseId", "VersionNumber")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "SubmittedAtUtc");
+
+                    b.ToTable("CourseSubmissions");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseSuggestion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("InternalNote")
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid?>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("CourseId", "Status", "CreatedAtUtc");
+
+                    b.ToTable("CourseSuggestions");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseTag", b =>
@@ -3091,6 +4469,45 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.ToTable("Departments");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.DiscussionContentHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("ChangedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ChangedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("DiscussionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PreviousContent")
+                        .IsRequired()
+                        .HasMaxLength(20000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("ReplyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("DiscussionId", "ChangedAtUtc");
+
+                    b.HasIndex("ReplyId", "ChangedAtUtc");
+
+                    b.ToTable("DiscussionContentHistories");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.EducationalResource", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3273,6 +4690,11 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasMaxLength(20000)
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Culture")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -3291,7 +4713,7 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Key")
+                    b.HasIndex("Key", "Culture")
                         .IsUnique();
 
                     b.ToTable("EmailTemplates");
@@ -3318,6 +4740,11 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Culture")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<Guid>("EmailTemplateId")
                         .HasColumnType("uniqueidentifier");
@@ -3436,7 +4863,12 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("StudentUserId", "EnrolledAtUtc");
 
-                    b.ToTable("Enrollments");
+                    b.HasIndex("CourseId", "Status", "StudentUserId");
+
+                    b.ToTable("Enrollments", t =>
+                        {
+                            t.HasCheckConstraint("CK_Enrollment_AmountPaid_NonNegative", "[AmountPaid] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.EnrollmentStatusHistory", b =>
@@ -4014,6 +5446,180 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.ToTable("FeePayments");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.FeedbackAttentionRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedToId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedToUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("EscalatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("EscalationReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("FeedbackReferenceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FeedbackType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedToId");
+
+                    b.HasIndex("CourseId", "Status", "CreatedAtUtc");
+
+                    b.ToTable("FeedbackAttentionRecords");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.FeedbackAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("NewState")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("PreviousState")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("EntityType", "EntityId", "CreatedAtUtc");
+
+                    b.ToTable("FeedbackAuditLogs");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.FeedbackCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId", "Name");
+
+                    b.ToTable("FeedbackCategories");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.FeedbackSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("EditingPeriodDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("InstructorResponsesEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ReviewsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("SurveysEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("WrittenFeedbackEnabled")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId")
+                        .IsUnique();
+
+                    b.ToTable("FeedbackSettings");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.FinancialSettings", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4121,6 +5727,12 @@ namespace AlphaMedicalAcademy.Server.Migrations
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("AnsweredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("AnsweredByUserId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("AnsweredReplyId")
@@ -4482,7 +6094,10 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("CourseId", "Position");
 
-                    b.ToTable("GradeCategories");
+                    b.ToTable("GradeCategories", t =>
+                        {
+                            t.HasCheckConstraint("CK_GradeCategory_Weight_Range", "[Weight] >= 0 AND [Weight] <= 100");
+                        });
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.GradeModeration", b =>
@@ -4704,7 +6319,171 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("RecipientUserId", "ReadAtUtc");
 
+                    b.HasIndex("RecipientUserId", "IsArchived", "CreatedAtUtc");
+
                     b.ToTable("InAppNotifications");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorAccountPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ContentDensity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DefaultCourseId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DefaultDashboard")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DefaultDateRangeDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("DefaultListView")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("DefaultPageSize")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("DefaultSortDescending")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("DefaultSortField")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NotificationSummaryBehavior")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("RememberLastWorkspace")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorAccountPreferences");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorAchievement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("AchievementDateUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsAcademyIssued")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("IssuingOrganization")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("SupportingDocumentUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("InstructorProfileId", "Status", "IsPublic");
+
+                    b.ToTable("InstructorAchievements");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorAppearancePreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("ClearerLabels")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Density")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("EnhancedFocusIndicators")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("HighContrast")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("LargerText")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ReducedMotion")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Theme")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorAppearancePreferences");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplication", b =>
@@ -4713,9 +6492,21 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("ApplicationReference")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid?>("AssignedReviewerUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("CertificationsJson")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -4724,6 +6515,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("DraftDataJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("EducationJson")
                         .HasMaxLength(4000)
@@ -4769,9 +6563,16 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
 
+                    b.Property<DateTimeOffset?>("ResubmittedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("ReviewNotes")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ReviewStage")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTimeOffset?>("ReviewedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -4779,14 +6580,20 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<Guid?>("ReviewedByUserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("int");
+
                     b.Property<string>("SpecializationsJson")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .HasMaxLength(24)
-                        .HasColumnType("nvarchar(24)");
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTimeOffset?>("SubmittedAtUtc")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("TeachingPhilosophy")
                         .HasMaxLength(4000)
@@ -4798,10 +6605,17 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("WithdrawnAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("Email")
+                    b.HasIndex("ApplicationReference")
                         .IsUnique();
+
+                    b.HasIndex("AssignedReviewerUserId");
+
+                    b.HasIndex("Email");
 
                     b.HasIndex("ReviewedByUserId");
 
@@ -4810,6 +6624,484 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.HasIndex("Status", "CreatedAtUtc");
 
                     b.ToTable("InstructorApplications");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplicationCredential", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CredentialType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("DocumentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ExpirationDateUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Explanation")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("IssueDateUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("IssuingOrganization")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Jurisdiction")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LicenseNumber")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("VerificationEvidence")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationMethod")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationReference")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("ApplicationId", "Status");
+
+                    b.ToTable("InstructorApplicationCredentials");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplicationDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("DocumentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTimeOffset?>("ReplacedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReplacedByDocumentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReviewComments")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("UploadedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("UploadedAtUtc");
+
+                    b.HasIndex("ApplicationId", "Status");
+
+                    b.ToTable("InstructorApplicationDocuments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplicationReviewAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActionType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Message")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("RequestedChangesJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Target")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("VisibleToApplicant")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("ApplicationId", "CreatedAtUtc");
+
+                    b.ToTable("InstructorApplicationReviewActions");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplicationRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("ApplicationId", "RevisionNumber")
+                        .IsUnique();
+
+                    b.ToTable("InstructorApplicationRevisions");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCalendarPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AvailabilityDisplayJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CalendarColorsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DefaultEventDurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DefaultReminderIntervalsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DefaultView")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ExternalCalendarConfigJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("ExternalCalendarEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ExternalCalendarProvider")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TimeFormat")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("WeekStartsOn")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorCalendarPreferences");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCertification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CredentialId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CredentialUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset?>("ExpirationDate")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("IssueDate")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("IssuingOrganization")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SupportingDocumentUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VerificationNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset?>("VerifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("VerifiedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VerifiedByUserId");
+
+                    b.HasIndex("InstructorProfileId", "SortOrder");
+
+                    b.ToTable("InstructorCertifications");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCommunicationAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId", "OccurredAtUtc");
+
+                    b.ToTable("InstructorCommunicationAuditEvents");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCommunicationConsent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CommunityUpdates")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("EducationalUpdates")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PlatformNews")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ProductAnnouncements")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PromotionalEmails")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("TeachingRecommendations")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorCommunicationConsents");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCommunicationSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("DefaultAnnouncementPriority")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("DefaultAnnouncementTimezone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<bool>("EmailNotificationsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("InAppNotificationsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NotificationFrequency")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<bool>("ReadReceiptsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("StudentMessagesEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorCommunicationSettings");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCourseAssignment", b =>
@@ -4913,6 +7205,583 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.ToTable("InstructorEarnings");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorEducation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Country")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Degree")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("FieldOfStudy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int?>("GraduationYear")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Institution")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("StartYear")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SupportingDocumentUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VerificationNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset?>("VerifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("VerifiedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VerifiedByUserId");
+
+                    b.HasIndex("InstructorProfileId", "SortOrder");
+
+                    b.ToTable("InstructorEducations");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorExperience", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Achievements")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("CurrentlyWorking")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("EmploymentType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTimeOffset?>("EndDate")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JobTitle")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("KeyResponsibilities")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Location")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Organization")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("StartDate")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("SupportingDocumentUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VerificationNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset?>("VerifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("VerifiedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VerifiedByUserId");
+
+                    b.HasIndex("InstructorProfileId", "SortOrder");
+
+                    b.ToTable("InstructorExperiences");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorExternalLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId", "Category");
+
+                    b.ToTable("InstructorExternalLinks");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorFinancialAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId", "OccurredAtUtc");
+
+                    b.ToTable("InstructorFinancialAuditEvents");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorFinancialLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PaymentOrderId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("PayoutId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("RecordedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("PaymentOrderId");
+
+                    b.HasIndex("PayoutId");
+
+                    b.HasIndex("InstructorProfileId", "RecordedAtUtc");
+
+                    b.ToTable("InstructorFinancialLedgerEntries");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorFinancialStatement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("ClosingBalance")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("Commission")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<decimal>("Discounts")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("Fees")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTimeOffset>("GeneratedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("GrossSales")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("NetEarnings")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("Payouts")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<DateTimeOffset>("PeriodFromUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("PeriodToUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<decimal>("Refunds")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId", "PeriodFromUtc", "PeriodToUtc");
+
+                    b.ToTable("InstructorFinancialStatements");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorLanguage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsTeachingLanguage")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("LanguageName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Proficiency")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId", "LanguageCode")
+                        .IsUnique();
+
+                    b.ToTable("InstructorLanguages");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorLocalizationPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DateFormat")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NumberFormat")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PreferredLanguage")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TimeFormat")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("Use24HourClock")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("WeekStartsOn")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorLocalizationPreferences");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorMarketingPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CampaignNotificationsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CouponNotificationsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("DefaultCurrency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("DefaultTimezone")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("DefaultTrackingParameters")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorMarketingPreferences");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorOnboarding", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ApplicationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.HasIndex("InstructorProfileId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorOnboardings");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorOnboardingTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsCompleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("OnboardingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TaskKey")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OnboardingId", "TaskKey")
+                        .IsUnique();
+
+                    b.ToTable("InstructorOnboardingTasks");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorPayout", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4923,6 +7792,12 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("CanceledAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<DateTimeOffset?>("CompletedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -4931,8 +7806,16 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
 
+                    b.Property<decimal>("FeeAmount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<Guid>("InstructorProfileId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("NetAmount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(2000)
@@ -4942,7 +7825,17 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("PayoutMethodId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset?>("ProcessedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ProviderReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset?>("RejectedAtUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset>("RequestedAtUtc")
@@ -4955,9 +7848,80 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("InstructorProfileId");
 
+                    b.HasIndex("PayoutMethodId");
+
                     b.HasIndex("Status");
 
                     b.ToTable("InstructorPayouts");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorPayoutMethod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountHolderName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("BankName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("MaskedDestination")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ProviderDestinationToken")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ProviderName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId", "IsDefault");
+
+                    b.ToTable("InstructorPayoutMethods");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorProfile", b =>
@@ -4965,6 +7929,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AcademicInterestsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("AcceptsStudents")
                         .HasColumnType("bit");
@@ -4978,12 +7945,52 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<string>("BioFa")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("BioPs")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("CanonicalUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CareerOverview")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<string>("CertificationsJson")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<string>("City")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ClinicalInterestsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ConcurrencyStamp")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("CountryOfPractice")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CoverImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CurrentAcademicPosition")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("CurrentInstitution")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("Department")
                         .IsRequired()
@@ -5010,12 +8017,21 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<bool>("IsPublished")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("bit");
+
                     b.Property<string>("LanguagesJson")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("LinkedInUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("MetaDescription")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MetaTitle")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -5025,13 +8041,49 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<string>("OfficeHoursJson")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("OpenGraphImageUrl")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("PortfolioUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
 
+                    b.Property<string>("PreferredName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("PreviousApprovedRevisionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PrimarySpecialization")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ProfessionalDesignation")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ProfessionalMission")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<string>("ProfessionalTitle")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PublicVisibilityJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PublicationState")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
                     b.Property<string>("ResearchGateUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("ResearchInterestsJson")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RevenueShareCurrency")
                         .IsRequired()
@@ -5047,8 +8099,27 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<string>("SecondarySpecializationsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ShortIntroduction")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ShortIntroductionFa")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ShortIntroductionPs")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("Slug")
                         .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("SlugRedirectFrom")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -5064,6 +8135,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasMaxLength(24)
                         .HasColumnType("nvarchar(24)");
 
+                    b.Property<DateTimeOffset?>("SubmittedForReviewAtUtc")
+                        .HasColumnType("datetimeoffset");
+
                     b.Property<string>("TeachingPhilosophy")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -5074,9 +8148,21 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("VerificationNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("VerifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("VerifiedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("WebsiteUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("nvarchar(2048)");
+
+                    b.Property<int?>("YearsOfExperience")
+                        .HasColumnType("int");
 
                     b.HasKey("Id");
 
@@ -5089,7 +8175,282 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsUnique()
                         .HasFilter("[UserId] <> '00000000-0000-0000-0000-000000000000'");
 
+                    b.HasIndex("VerifiedByUserId");
+
+                    b.HasIndex("PublicationState", "Status", "IsPublished");
+
                     b.ToTable("InstructorProfiles");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorProfileAnalytics", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("CourseClicks")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DateUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EnrollmentConversions")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ProfileViews")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SectionViewsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId", "DateUtc")
+                        .IsUnique();
+
+                    b.ToTable("InstructorProfileAnalytics");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorProfileRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ChangeSummary")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RevisionNumber")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("InstructorProfileId", "RevisionNumber")
+                        .IsUnique();
+
+                    b.ToTable("InstructorProfileRevisions");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorProfileVerification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClaimedValue")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset>("SubmittedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("SupportingDocumentUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VerificationCategory")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("InstructorProfileId", "VerificationCategory");
+
+                    b.ToTable("InstructorProfileVerifications");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorPublication", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Abstract")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AuthorList")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Doi")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ExternalUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Issue")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("JournalOrPublisher")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("PageRange")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Pmid")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTimeOffset?>("PublicationDateUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PublicationType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("SupportingDocumentUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Volume")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("InstructorProfileId", "Status", "IsPublic");
+
+                    b.ToTable("InstructorPublications");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorResearchInterest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("CollaborationInterest")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Department")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("KeywordsJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResearchFocus")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Topic")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId", "Status");
+
+                    b.ToTable("InstructorResearchInterests");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorResource", b =>
@@ -5157,6 +8518,420 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.HasIndex("SectionId");
 
                     b.ToTable("InstructorResources");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorSavedView", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ColumnVisibilityJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("FiltersJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SortJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Module");
+
+                    b.ToTable("InstructorSavedViews");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorSettingsAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NewValueJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PreviousValueJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SettingCategory")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SettingKey")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserAgent")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("InstructorSettingsAuditLogs");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorSpecialization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("EvidenceReference")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPrimary")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("SpecializationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VerificationNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset?>("VerifiedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("VerifiedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int?>("YearsOfExperience")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SpecializationId");
+
+                    b.HasIndex("VerifiedByUserId");
+
+                    b.HasIndex("InstructorProfileId", "IsPrimary");
+
+                    b.HasIndex("InstructorProfileId", "SpecializationId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorSpecializations");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorTaxProfile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("TaxIdentificationMasked")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("TaxResidency")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorTaxProfiles");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorTeachingExperience", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CourseOrProgram")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("EndDateUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Format")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Institution")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("InstructorProfileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsPublic")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset?>("StartDateUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("TeachingLevel")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorProfileId", "Status", "IsPublic");
+
+                    b.ToTable("InstructorTeachingExperiences");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorTeachingPreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AdditionalTeachingLanguagesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("AvailableDaysJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DefaultAssignmentSubmissionPreferencesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DefaultCommunicationSettingsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DefaultContentOrganization")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DefaultCourseCategory")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DefaultCourseLanguage")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DefaultLessonVisibility")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DefaultQuizSettingsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DefaultSchedulingBufferMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("PreferredEndTime")
+                        .HasColumnType("time");
+
+                    b.Property<int>("PreferredLiveSessionDurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("PreferredStartTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("PreferredTeachingLanguage")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TemporaryUnavailabilityJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorTeachingPreferences");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorWorkspacePreference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DefaultColumnVisibilityJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DefaultDashboardLayoutJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DefaultTablePageSize")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DefaultTableSortJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FavoriteNavigationItemsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("KeyboardShortcutsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PreferredStartingPage")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("QuickActionsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RecentlyUsedModulesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RecentlyVisitedPagesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SavedViewsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("SidebarCollapsed")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("TableDensity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("VisibleWidgetsJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("WidgetOrderJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("InstructorWorkspacePreferences");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.Invoice", b =>
@@ -5604,7 +9379,12 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.HasIndex("StudentUserId", "LessonId")
                         .IsUnique();
 
-                    b.ToTable("LessonProgress");
+                    b.ToTable("LessonProgress", t =>
+                        {
+                            t.HasCheckConstraint("CK_LessonProgress_Position_NonNegative", "[LastPositionSeconds] >= 0");
+
+                            t.HasCheckConstraint("CK_LessonProgress_WatchedPercent_Range", "[WatchedPercent] >= 0 AND [WatchedPercent] <= 100");
+                        });
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.LessonReference", b =>
@@ -6040,7 +9820,10 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("CourseId", "CategoryId");
 
-                    b.ToTable("ManualAssessments");
+                    b.ToTable("ManualAssessments", t =>
+                        {
+                            t.HasCheckConstraint("CK_ManualAssessment_MaxMarks_NonNegative", "[MaxMarks] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.ManualAssessmentScore", b =>
@@ -6074,7 +9857,58 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.HasIndex("ManualAssessmentId", "StudentUserId")
                         .IsUnique();
 
-                    b.ToTable("ManualAssessmentScores");
+                    b.ToTable("ManualAssessmentScores", t =>
+                        {
+                            t.HasCheckConstraint("CK_ManualAssessmentScore_ObtainedMarks_NonNegative", "[ObtainedMarks] IS NULL OR [ObtainedMarks] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.MarketingEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AttributionSource")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid?>("CampaignId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CouponId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("SourceParameter")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("CampaignId", "OccurredAtUtc");
+
+                    b.HasIndex("CouponId", "OccurredAtUtc");
+
+                    b.HasIndex("CourseId", "OccurredAtUtc");
+
+                    b.ToTable("MarketingEvents");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.MedicalContentSource", b =>
@@ -6393,6 +10227,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -6412,6 +10249,8 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
 
                     b.HasIndex("CreatedByUserId");
 
@@ -6433,6 +10272,12 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsMuted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPinned")
                         .HasColumnType("bit");
 
                     b.Property<DateTimeOffset>("JoinedAtUtc")
@@ -6905,6 +10750,7 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("nvarchar(3)");
 
                     b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("FailureReason")
@@ -6939,15 +10785,18 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("SubtotalAmount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<decimal>("TaxAmount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<bool>("TermsAccepted")
                         .HasColumnType("bit");
 
                     b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
@@ -6961,7 +10810,16 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("SubscriptionId");
 
-                    b.ToTable("PaymentOrders");
+                    b.ToTable("PaymentOrders", t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentOrder_Discount_NonNegative", "[DiscountAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_PaymentOrder_Subtotal_NonNegative", "[SubtotalAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_PaymentOrder_Tax_NonNegative", "[TaxAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_PaymentOrder_Total_NonNegative", "[TotalAmount] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.PaymentOrderItem", b =>
@@ -7019,7 +10877,8 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Amount")
-                        .HasColumnType("decimal(18,2)");
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("datetimeoffset");
@@ -7046,7 +10905,10 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("TransactionId");
 
-                    b.ToTable("PaymentRefunds");
+                    b.ToTable("PaymentRefunds", t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentRefund_Amount_NonNegative", "[Amount] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.PaymentTransaction", b =>
@@ -7056,6 +10918,7 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTimeOffset>("CreatedAtUtc")
@@ -7090,6 +10953,7 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasColumnType("int");
 
                     b.Property<decimal>("RefundedAmount")
+                        .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("Status")
@@ -7119,7 +10983,14 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsUnique()
                         .HasFilter("[IdempotencyKey] IS NOT NULL");
 
-                    b.ToTable("PaymentTransactions");
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.ToTable("PaymentTransactions", t =>
+                        {
+                            t.HasCheckConstraint("CK_PaymentTransaction_Amount_NonNegative", "[Amount] >= 0");
+
+                            t.HasCheckConstraint("CK_PaymentTransaction_Refunded_NonNegative", "[RefundedAmount] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.PaymentWebhookEvent", b =>
@@ -7599,6 +11470,11 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<bool>("ShowExplanations")
                         .HasColumnType("bit");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
                     b.Property<int?>("TimeLimitMinutes")
                         .HasColumnType("int");
 
@@ -7818,6 +11694,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<DateTimeOffset>("ExpiresAtUtc")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("IpAddress")
                         .HasColumnType("nvarchar(max)");
 
@@ -7857,6 +11736,8 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsUnique();
 
                     b.HasIndex("UserId", "ExpiresAtUtc");
+
+                    b.HasIndex("UserId", "FamilyId");
 
                     b.ToTable("RefreshTokens");
                 });
@@ -8388,6 +12269,140 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.ToTable("SiteStats");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.Specialization", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("DescriptionFa")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("DescriptionPs")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NameFa")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NamePs")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("Category", "SortOrder");
+
+                    b.ToTable("Specializations");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentAcademicNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(10000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("FollowUpAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InstructorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid?>("RelatedAssessmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("RelatedLessonId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorUserId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("CourseId", "StudentUserId", "CreatedAtUtc");
+
+                    b.ToTable("StudentAcademicNotes");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentAchievement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -8397,7 +12412,25 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<Guid>("AchievementId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("AwardReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("AwardedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset>("EarnedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("RevocationReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("RevokedAtUtc")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<Guid>("StudentUserId")
@@ -8411,6 +12444,102 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsUnique();
 
                     b.ToTable("StudentAchievements");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentAttendanceCorrection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AttendanceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CorrectedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InstructorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NewStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("PreviousStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("InstructorUserId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("AttendanceId", "CorrectedAtUtc");
+
+                    b.ToTable("StudentAttendanceCorrections");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentCommunicationReference", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid?>("ConversationId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("InstructorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(20000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("SentAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorUserId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("CourseId", "StudentUserId", "SentAtUtc");
+
+                    b.ToTable("StudentCommunicationReferences");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentCourseGrade", b =>
@@ -8478,7 +12607,1638 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.HasIndex("CourseId", "StudentUserId")
                         .IsUnique();
 
-                    b.ToTable("StudentCourseGrades");
+                    b.ToTable("StudentCourseGrades", t =>
+                        {
+                            t.HasCheckConstraint("CK_StudentCourseGrade_Adjustment_Range", "[ManualAdjustmentPercent] >= -100 AND [ManualAdjustmentPercent] <= 100");
+
+                            t.HasCheckConstraint("CK_StudentCourseGrade_FinalPercentage_Range", "[FinalPercentage] >= 0 AND [FinalPercentage] <= 100");
+
+                            t.HasCheckConstraint("CK_StudentCourseGrade_Gpa_Range", "[GpaPoints] IS NULL OR ([GpaPoints] >= 0 AND [GpaPoints] <= 4)");
+                        });
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentCourseProgress", b =>
+                {
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("CompletedLessons")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool?>("CoursePassed")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("CourseSlug")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CourseTitle")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("CurrentGradePercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTimeOffset>("EnrolledAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("EnrollmentStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("ExpiresAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int?>("GradeReleaseStatus")
+                        .HasColumnType("int");
+
+                    b.Property<int>("GradedAssignments")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InProgressLessons")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("LessonCompletionPercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("LetterGrade")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PassedExams")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PassedLessonAssessments")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PassedQuizzes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RequiredLessons")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SubmittedAssignments")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ThumbnailUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TotalAssignments")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalExams")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalLessonAssessments")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalLessons")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalQuizzes")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TotalSections")
+                        .HasColumnType("int");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("StudentCourseProgress", "dbo");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentDashboardSummary", b =>
+                {
+                    b.Property<int>("ActiveEnrollmentsCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CertificatesEarnedCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("CompletedCoursesCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("LastActivityAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("LastCompletionAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("LessonsCompletedCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PendingEnrollmentsCount")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("StudentUserId");
+
+                    b.Property<string>("TimeZone")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("TotalStudyHours")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("UnreadNotificationsCount")
+                        .HasColumnType("int");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("StudentDashboardSummary", "dbo");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentEnrollmentActionLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("ActorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NewStatus")
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("PreviousStatus")
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("EnrollmentId", "CreatedAtUtc");
+
+                    b.ToTable("StudentEnrollmentActionLogs");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentFollowUpTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedToInstructorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("DueAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("InstructorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorUserId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("CourseId", "StudentUserId", "Status", "DueAtUtc");
+
+                    b.ToTable("StudentFollowUpTasks");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentLearningAnalytics", b =>
+                {
+                    b.Property<int>("ActiveDaysCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssessmentsAttempted")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssessmentsPassed")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssignmentsGraded")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssignmentsSubmitted")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ExamsAttempted")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ExamsPassed")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LessonsCompleted")
+                        .HasColumnType("int");
+
+                    b.Property<int>("LiveClassesAttended")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuizzesAttempted")
+                        .HasColumnType("int");
+
+                    b.Property<int>("QuizzesPassed")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double>("StudyMinutes")
+                        .HasColumnType("float");
+
+                    b.Property<int>("StudySessionsCompleted")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("WeekStart")
+                        .HasColumnType("datetime2");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("StudentLearningAnalytics", "dbo");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentNotificationPreview", b =>
+                {
+                    b.Property<DateTimeOffset>("LatestAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("LatestUnreadAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TotalCount")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UnreadCount")
+                        .HasColumnType("int");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("StudentNotificationPreview", "dbo");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentRecentActivity", b =>
+                {
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActivityType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CourseTitle")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Metadata")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("SectionTitle")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("StudentRecentActivity", "dbo");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentReminder", b =>
+                {
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("DueAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ReferenceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReminderType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("StudentReminder", "dbo");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentRiskIndicator", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal?>("AverageGrade")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTimeOffset>("CalculatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("InactiveDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MissedLiveClasses")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PendingAssignments")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("ProgressPercent")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ReasonsJson")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ResolutionStatus")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("RiskLevel")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("CourseId", "StudentUserId", "CalculatedAtUtc");
+
+                    b.ToTable("StudentRiskIndicators");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentScheduleItem", b =>
+                {
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CourseTitle")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Duration")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("EndAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ItemType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("StartAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ThumbnailUrl")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Title")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("StudentScheduleItem", "dbo");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentSupportActivity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActivityType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("InstructorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorUserId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("CourseId", "StudentUserId", "CreatedAtUtc");
+
+                    b.ToTable("StudentSupportActivities");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentUpcomingActivity", b =>
+                {
+                    b.Property<string>("ActivityDescription")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ActivityTitle")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ActivityType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CourseTitle")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("DueAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("ScheduledAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Urgency")
+                        .HasColumnType("int");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("StudentUpcomingActivity", "dbo");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyGoal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TargetMinutesPerWeek")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.ToTable("StudyGoals");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.ClinicalCase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Allergies")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("AllowPeerReview")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Assessment")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ChiefComplaint")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("DifferentialDiagnosis")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FamilyHistory")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("FollowUp")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("HistoryOfPresentIllness")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsAnonymized")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Medications")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("PastMedicalHistory")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PatientAge")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PatientGender")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PatientInitials")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("PhysicalExamination")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Plan")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Reflection")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ReviewOfSystems")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReviewerComments")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("SocialHistory")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Specialty")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("SubmittedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Tags")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ViewCount")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("Specialty");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.ToTable("ClinicalCases");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.ClinicalCaseAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClinicalCaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long>("FileSizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StoragePath")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.Property<DateTimeOffset>("UploadedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicalCaseId");
+
+                    b.ToTable("ClinicalCaseAttachments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.ClinicalCaseComment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ClinicalCaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(3000)
+                        .HasColumnType("nvarchar(3000)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsInstructorFeedback")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("ClinicalCaseId");
+
+                    b.HasIndex("CreatedAtUtc");
+
+                    b.ToTable("ClinicalCaseComments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.Competency", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Domain")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("FrameworkId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MinAssessmentsRequired")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("int");
+
+                    b.Property<Guid?>("ParentCompetencyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("Domain");
+
+                    b.HasIndex("FrameworkId");
+
+                    b.HasIndex("ParentCompetencyId");
+
+                    b.ToTable("Competencies");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.CompetencyAssessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("AvailableFromUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("AvailableToUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CompetencyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("ExpectedLevel")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<bool>("IsFormative")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<int>("Weight")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompetencyId");
+
+                    b.ToTable("CompetencyAssessments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.CompetencyFramework", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Version")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsActive");
+
+                    b.ToTable("CompetencyFrameworks");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.CompetencyMilestone", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("AchievedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Domain")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("TargetDateUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("TargetLevel")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Domain");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.ToTable("CompetencyMilestones");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.QuestionBankItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Answer")
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Difficulty")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Explanation")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Tags")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("StudentUserId", "CourseId");
+
+                    b.ToTable("QuestionBankItems");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.QuestionReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<double>("EaseFactor")
+                        .HasColumnType("float");
+
+                    b.Property<int>("IntervalDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Lapses")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("NextReviewAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Quality")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("QuestionBankItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("RepetitionCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextReviewAtUtc");
+
+                    b.HasIndex("QuestionBankItemId");
+
+                    b.HasIndex("QuestionBankItemId", "ReviewedAtUtc");
+
+                    b.ToTable("QuestionReviews");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.SpacedRepetitionSettings", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Algorithm")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<double>("EasyBonus")
+                        .HasColumnType("float");
+
+                    b.Property<double>("HardPenalty")
+                        .HasColumnType("float");
+
+                    b.Property<double>("InitialEaseFactor")
+                        .HasColumnType("float");
+
+                    b.Property<int>("MaxIntervalDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MaxReviewsPerDay")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinIntervalDays")
+                        .HasColumnType("int");
+
+                    b.Property<int>("NewCardsPerDay")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentUserId")
+                        .IsUnique();
+
+                    b.ToTable("SpacedRepetitionSettings");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudentCompetencyAssessment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("AssessedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("AssessedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AssessedLevel")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CompetencyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Evidence")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Feedback")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("float");
+
+                    b.Property<Guid?>("StudentCompetencyProgressId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssessedByUserId");
+
+                    b.HasIndex("AssessmentId");
+
+                    b.HasIndex("CompetencyId");
+
+                    b.HasIndex("StudentCompetencyProgressId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.ToTable("StudentCompetencyAssessments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudentCompetencyProgress", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("AchievedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("AssessmentsCompleted")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AssessmentsRequired")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("CompetencyId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CurrentLevel")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset?>("LastAssessedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<double>("OverallScore")
+                        .HasColumnType("float");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompetencyId");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("StudentUserId", "CompetencyId")
+                        .IsUnique();
+
+                    b.ToTable("StudentCompetencyProgress");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CourseId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IsPrivate")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("MaxMembers")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("Subject");
+
+                    b.ToTable("StudyGroups");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("CreatorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("EndsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsVirtual")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MeetingUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("StartsAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("StudyGroupId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatorUserId");
+
+                    b.HasIndex("StartsAtUtc");
+
+                    b.HasIndex("StudyGroupId");
+
+                    b.ToTable("StudyGroupEvents");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupEventAttendee", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsAttending")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("RespondedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("StudyGroupEventId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudyGroupEventId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("StudyGroupEventId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("StudyGroupEventAttendees");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("JoinedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid>("StudyGroupId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudyGroupId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("StudyGroupId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("StudyGroupMembers");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupPost", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AuthorUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ParentPostId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("StudyGroupId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("ParentPostId");
+
+                    b.HasIndex("StudyGroupId");
+
+                    b.ToTable("StudyGroupPosts");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("EndDate")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("StartDate")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TargetMinutesPerWeek")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("StudentUserId", "StartDate", "EndDate");
+
+                    b.ToTable("StudyPlans");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudySession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("CompletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("EndAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(5000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("StartAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<Guid>("StudentUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("StartAtUtc");
+
+                    b.HasIndex("StudentUserId");
+
+                    b.HasIndex("StudentUserId", "StartAtUtc");
+
+                    b.ToTable("StudySessions");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.Subscription", b =>
@@ -8560,7 +14320,12 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("Status", "CurrentPeriodEndUtc");
 
-                    b.ToTable("Subscriptions");
+                    b.ToTable("Subscriptions", t =>
+                        {
+                            t.HasCheckConstraint("CK_Subscription_Period_Valid", "[CurrentPeriodEndUtc] >= [CurrentPeriodStartUtc]");
+
+                            t.HasCheckConstraint("CK_Subscription_Price_NonNegative", "[Price] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.SubscriptionEvent", b =>
@@ -8665,7 +14430,70 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.HasIndex("SubscriptionId", "Status");
 
-                    b.ToTable("SubscriptionInvoices");
+                    b.ToTable("SubscriptionInvoices", t =>
+                        {
+                            t.HasCheckConstraint("CK_SubscriptionInvoice_Amount_NonNegative", "[Amount] >= 0");
+
+                            t.HasCheckConstraint("CK_SubscriptionInvoice_Period_Valid", "[BillingPeriodEndUtc] >= [BillingPeriodStartUtc]");
+                        });
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.SupportRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AssignedToUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("DiagnosticInfoJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResolutionNotes")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("ResolvedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Category");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SupportRequests");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.SystemHealthCheck", b =>
@@ -9441,6 +15269,43 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AccountDataExportRequest", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AccountLifecycleRequest", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AdminContentPageVersion", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.AdminContentPage", null)
+                        .WithMany("Versions")
+                        .HasForeignKey("AdminContentPageId");
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.AdminContentPage", "ContentPage")
+                        .WithMany()
+                        .HasForeignKey("ContentPageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ContentPage");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.Announcement", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
@@ -9465,6 +15330,17 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("InstructorProfile");
 
                     b.Navigation("Section");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.ApplicationConsentRecord", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorApplication", "Application")
+                        .WithMany("ConsentRecords")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Application");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssessmentAnswer", b =>
@@ -9533,6 +15409,25 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Assessment");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssessmentQuestionPoolItem", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.AssessmentQuestionPool", "Pool")
+                        .WithMany("Items")
+                        .HasForeignKey("PoolId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.QuestionBankQuestion", "QuestionBankQuestion")
+                        .WithMany()
+                        .HasForeignKey("QuestionBankQuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Pool");
+
+                    b.Navigation("QuestionBankQuestion");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssessmentSnapshot", b =>
@@ -9616,6 +15511,16 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssignmentTemplate", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Instructor")
+                        .WithMany()
+                        .HasForeignKey("InstructorUserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Instructor");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AttendanceRecord", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.Enrollment", "Enrollment")
@@ -9676,6 +15581,29 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Enrollment");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CertificateAuditLog", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.CourseCertificate", "Certificate")
+                        .WithMany()
+                        .HasForeignKey("CertificateId");
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Enrollment", "Enrollment")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId");
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("Certificate");
+
+                    b.Navigation("Enrollment");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CertificateEligibilityRule", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
@@ -9703,6 +15631,16 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Certificate");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CommunityCategory", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Course");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.ContentAccessRule", b =>
@@ -9883,6 +15821,45 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Template");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseCommunitySettings", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseCompletionEvaluation", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Enrollment", "Enrollment")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Enrollment");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseCompletionRuleHistory", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ChangedBy")
+                        .WithMany()
+                        .HasForeignKey("ChangedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId");
+
+                    b.Navigation("ChangedBy");
+
+                    b.Navigation("Course");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseCompletionSettings", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
@@ -9972,6 +15949,73 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Post");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationAnswer", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.CourseEvaluationQuestion", "Question")
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.CourseEvaluationResponse", "Response")
+                        .WithMany("Answers")
+                        .HasForeignKey("ResponseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Question");
+
+                    b.Navigation("Response");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationQuestion", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.CourseEvaluationSurvey", "Survey")
+                        .WithMany("Questions")
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Survey");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationResponse", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.CourseEvaluationSurvey", "Survey")
+                        .WithMany("Responses")
+                        .HasForeignKey("SurveyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Survey");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationSurvey", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "CreatedByInstructor")
+                        .WithMany()
+                        .HasForeignKey("CreatedByInstructorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("CreatedByInstructor");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseFaq", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
@@ -9994,6 +16038,37 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Course");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseImprovementAction", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "AssignedTo")
+                        .WithMany()
+                        .HasForeignKey("AssignedToId");
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.FeedbackCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId");
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssignedTo");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("CreatedBy");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseInstructor", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
@@ -10011,6 +16086,17 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Course");
 
                     b.Navigation("Instructor");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseLandingPageMetadata", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseLearningObjective", b =>
@@ -10053,6 +16139,25 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("RequiredCourse");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CoursePricingHistory", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ChangedBy")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangedBy");
+
+                    b.Navigation("Course");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseReview", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
@@ -10070,6 +16175,69 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Course");
 
                     b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseReviewCategoryAssignment", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "AssignedBy")
+                        .WithMany()
+                        .HasForeignKey("AssignedById");
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.FeedbackCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.CourseReview", "Review")
+                        .WithMany()
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssignedBy");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Review");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseReviewComment", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.CourseSubmission", "CourseSubmission")
+                        .WithMany("ReviewComments")
+                        .HasForeignKey("CourseSubmissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Reviewer")
+                        .WithMany()
+                        .HasForeignKey("ReviewerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CourseSubmission");
+
+                    b.Navigation("Reviewer");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseReviewResponse", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Instructor")
+                        .WithMany()
+                        .HasForeignKey("InstructorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.CourseReview", "Review")
+                        .WithMany()
+                        .HasForeignKey("ReviewId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Instructor");
+
+                    b.Navigation("Review");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseRevision", b =>
@@ -10129,6 +16297,55 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseSubmission", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany("Submissions")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Reviewer")
+                        .WithMany()
+                        .HasForeignKey("ReviewerId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "SubmittedBy")
+                        .WithMany()
+                        .HasForeignKey("SubmittedByInstructorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Reviewer");
+
+                    b.Navigation("SubmittedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseSuggestion", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.FeedbackCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId");
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId");
+
+                    b.Navigation("Category");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Student");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseTag", b =>
@@ -10207,6 +16424,31 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("DepartmentHead");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.DiscussionContentHistory", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ChangedBy")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ForumDiscussion", "Discussion")
+                        .WithMany()
+                        .HasForeignKey("DiscussionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ForumReply", "Reply")
+                        .WithMany()
+                        .HasForeignKey("ReplyId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("ChangedBy");
+
+                    b.Navigation("Discussion");
+
+                    b.Navigation("Reply");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.EducationalResource", b =>
@@ -10429,6 +16671,55 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Enrollment");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.FeedbackAttentionRecord", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "AssignedTo")
+                        .WithMany()
+                        .HasForeignKey("AssignedToId");
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssignedTo");
+
+                    b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.FeedbackAuditLog", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.FeedbackCategory", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.FeedbackSettings", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.ForumAttachment", b =>
@@ -10691,8 +16982,53 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Recipient");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorAccountPreference", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorAchievement", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Achievements")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("InstructorProfile");
+
+                    b.Navigation("ReviewedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorAppearancePreference", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplication", b =>
                 {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "AssignedReviewer")
+                        .WithMany()
+                        .HasForeignKey("AssignedReviewerUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ReviewedBy")
                         .WithMany()
                         .HasForeignKey("ReviewedByUserId")
@@ -10703,9 +17039,153 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.Navigation("AssignedReviewer");
+
                     b.Navigation("ReviewedBy");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplicationCredential", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorApplication", "Application")
+                        .WithMany("Credentials")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorApplicationDocument", "Document")
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Application");
+
+                    b.Navigation("Document");
+
+                    b.Navigation("ReviewedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplicationDocument", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorApplication", "Application")
+                        .WithMany("Documents")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Application");
+
+                    b.Navigation("ReviewedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplicationReviewAction", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorApplication", "Application")
+                        .WithMany("ReviewActions")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("Application");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplicationRevision", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorApplication", "Application")
+                        .WithMany("Revisions")
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Application");
+
+                    b.Navigation("CreatedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCalendarPreference", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCertification", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Certifications")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "VerifiedBy")
+                        .WithMany()
+                        .HasForeignKey("VerifiedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("InstructorProfile");
+
+                    b.Navigation("VerifiedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCommunicationAuditEvent", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCommunicationConsent", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCommunicationSettings", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorCourseAssignment", b =>
@@ -10768,10 +17248,191 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Payout");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorEducation", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Educations")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "VerifiedBy")
+                        .WithMany()
+                        .HasForeignKey("VerifiedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("InstructorProfile");
+
+                    b.Navigation("VerifiedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorExperience", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Experiences")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "VerifiedBy")
+                        .WithMany()
+                        .HasForeignKey("VerifiedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("InstructorProfile");
+
+                    b.Navigation("VerifiedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorExternalLink", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("ExternalLinks")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorFinancialAuditEvent", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorFinancialLedgerEntry", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.PaymentOrder", "PaymentOrder")
+                        .WithMany()
+                        .HasForeignKey("PaymentOrderId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorPayout", "Payout")
+                        .WithMany()
+                        .HasForeignKey("PayoutId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Course");
+
+                    b.Navigation("InstructorProfile");
+
+                    b.Navigation("PaymentOrder");
+
+                    b.Navigation("Payout");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorFinancialStatement", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorLanguage", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Languages")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorLocalizationPreference", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorMarketingPreference", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorOnboarding", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorApplication", "Application")
+                        .WithMany()
+                        .HasForeignKey("ApplicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Application");
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorOnboardingTask", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorOnboarding", "Onboarding")
+                        .WithMany("Tasks")
+                        .HasForeignKey("OnboardingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Onboarding");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorPayout", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
                         .WithMany("Payouts")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorPayoutMethod", "PayoutMethod")
+                        .WithMany()
+                        .HasForeignKey("PayoutMethodId");
+
+                    b.Navigation("InstructorProfile");
+
+                    b.Navigation("PayoutMethod");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorPayoutMethod", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany()
                         .HasForeignKey("InstructorProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -10786,7 +17447,90 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "VerifiedBy")
+                        .WithMany()
+                        .HasForeignKey("VerifiedByUserId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("User");
+
+                    b.Navigation("VerifiedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorProfileAnalytics", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Analytics")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorProfileRevision", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Revisions")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorProfileVerification", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Verifications")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("InstructorProfile");
+
+                    b.Navigation("ReviewedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorPublication", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Publications")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("InstructorProfile");
+
+                    b.Navigation("ReviewedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorResearchInterest", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("ResearchInterests")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorResource", b =>
@@ -10820,6 +17564,98 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Lesson");
 
                     b.Navigation("Section");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorSavedView", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorSettingsAuditLog", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorSpecialization", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("Specializations")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Specialization", "Specialization")
+                        .WithMany()
+                        .HasForeignKey("SpecializationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "VerifiedBy")
+                        .WithMany()
+                        .HasForeignKey("VerifiedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("InstructorProfile");
+
+                    b.Navigation("Specialization");
+
+                    b.Navigation("VerifiedBy");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorTaxProfile", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany()
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorTeachingExperience", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.InstructorProfile", "InstructorProfile")
+                        .WithMany("TeachingExperiences")
+                        .HasForeignKey("InstructorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("InstructorProfile");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorTeachingPreference", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorWorkspacePreference", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.Invoice", b =>
@@ -11145,6 +17981,37 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Assessment");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.MarketingEvent", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Coupon", "Coupon")
+                        .WithMany()
+                        .HasForeignKey("CouponId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Coupon");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.MedicalContentSource", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.CourseLesson", "Lesson")
@@ -11234,11 +18101,18 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.MessageConversation", b =>
                 {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "CreatedBy")
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Course");
 
                     b.Navigation("CreatedBy");
                 });
@@ -11763,6 +18637,33 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Scholarship");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentAcademicNote", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Instructor")
+                        .WithMany()
+                        .HasForeignKey("InstructorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Instructor");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentAchievement", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.Achievement", "Achievement")
@@ -11782,6 +18683,67 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Student");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentAttendanceCorrection", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.LiveClassAttendee", "Attendance")
+                        .WithMany()
+                        .HasForeignKey("AttendanceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Instructor")
+                        .WithMany()
+                        .HasForeignKey("InstructorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Attendance");
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Instructor");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentCommunicationReference", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Instructor")
+                        .WithMany()
+                        .HasForeignKey("InstructorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Instructor");
+
+                    b.Navigation("Student");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentCourseGrade", b =>
                 {
                     b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
@@ -11794,6 +18756,432 @@ namespace AlphaMedicalAcademy.Server.Migrations
                         .WithMany()
                         .HasForeignKey("StudentUserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentEnrollmentActionLog", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Enrollment", "Enrollment")
+                        .WithMany()
+                        .HasForeignKey("EnrollmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("Enrollment");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentFollowUpTask", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Instructor")
+                        .WithMany()
+                        .HasForeignKey("InstructorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Instructor");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentRiskIndicator", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("ReviewedBy");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentSupportActivity", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Instructor")
+                        .WithMany()
+                        .HasForeignKey("InstructorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Instructor");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyGoal", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.ClinicalCase", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("ReviewedBy");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.ClinicalCaseAttachment", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.ClinicalCase", "ClinicalCase")
+                        .WithMany("Attachments")
+                        .HasForeignKey("ClinicalCaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ClinicalCase");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.ClinicalCaseComment", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.ClinicalCase", "ClinicalCase")
+                        .WithMany("Comments")
+                        .HasForeignKey("ClinicalCaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("ClinicalCase");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.Competency", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.CompetencyFramework", "Framework")
+                        .WithMany("Competencies")
+                        .HasForeignKey("FrameworkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.Competency", "ParentCompetency")
+                        .WithMany("SubCompetencies")
+                        .HasForeignKey("ParentCompetencyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Framework");
+
+                    b.Navigation("ParentCompetency");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.CompetencyAssessment", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.Competency", "Competency")
+                        .WithMany("Assessments")
+                        .HasForeignKey("CompetencyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Competency");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.CompetencyMilestone", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.QuestionBankItem", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.QuestionReview", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.QuestionBankItem", "QuestionBankItem")
+                        .WithMany("Reviews")
+                        .HasForeignKey("QuestionBankItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("QuestionBankItem");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.SpacedRepetitionSettings", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudentCompetencyAssessment", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "AssessedBy")
+                        .WithMany()
+                        .HasForeignKey("AssessedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.CompetencyAssessment", "Assessment")
+                        .WithMany("StudentAssessments")
+                        .HasForeignKey("AssessmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.Competency", "Competency")
+                        .WithMany()
+                        .HasForeignKey("CompetencyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudentCompetencyProgress", null)
+                        .WithMany("Assessments")
+                        .HasForeignKey("StudentCompetencyProgressId");
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AssessedBy");
+
+                    b.Navigation("Assessment");
+
+                    b.Navigation("Competency");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudentCompetencyProgress", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.Competency", "Competency")
+                        .WithMany("StudentProgress")
+                        .HasForeignKey("CompetencyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Competency");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroup", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupEvent", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Creator")
+                        .WithMany()
+                        .HasForeignKey("CreatorUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroup", "StudyGroup")
+                        .WithMany("Events")
+                        .HasForeignKey("StudyGroupId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Creator");
+
+                    b.Navigation("StudyGroup");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupEventAttendee", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupEvent", "StudyGroupEvent")
+                        .WithMany("Attendees")
+                        .HasForeignKey("StudyGroupEventId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("StudyGroupEvent");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupMember", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroup", "StudyGroup")
+                        .WithMany("Members")
+                        .HasForeignKey("StudyGroupId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("StudyGroup");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupPost", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupPost", "ParentPost")
+                        .WithMany("Replies")
+                        .HasForeignKey("ParentPostId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroup", "StudyGroup")
+                        .WithMany("Posts")
+                        .HasForeignKey("StudyGroupId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Author");
+
+                    b.Navigation("ParentPost");
+
+                    b.Navigation("StudyGroup");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyPlan", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudySession", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("Course");
@@ -11854,6 +19242,17 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("PaymentOrder");
 
                     b.Navigation("Subscription");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.SupportRequest", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.UserMembership", b =>
@@ -11983,6 +19382,11 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("StudentAchievements");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AdminContentPage", b =>
+                {
+                    b.Navigation("Versions");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssessmentAttempt", b =>
                 {
                     b.Navigation("Answers");
@@ -11991,6 +19395,11 @@ namespace AlphaMedicalAcademy.Server.Migrations
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssessmentQuestion", b =>
                 {
                     b.Navigation("Options");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssessmentQuestionPool", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.AssignmentGroup", b =>
@@ -12054,6 +19463,8 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Navigation("StatusHistory");
 
+                    b.Navigation("Submissions");
+
                     b.Navigation("Topics");
 
                     b.Navigation("Waitlist");
@@ -12088,6 +19499,18 @@ namespace AlphaMedicalAcademy.Server.Migrations
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseDiscussionPost", b =>
                 {
                     b.Navigation("Replies");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationResponse", b =>
+                {
+                    b.Navigation("Answers");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationSurvey", b =>
+                {
+                    b.Navigation("Questions");
+
+                    b.Navigation("Responses");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseLesson", b =>
@@ -12127,6 +19550,11 @@ namespace AlphaMedicalAcademy.Server.Migrations
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseSubcategory", b =>
                 {
                     b.Navigation("Courses");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseSubmission", b =>
+                {
+                    b.Navigation("ReviewComments");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseTypeEntity", b =>
@@ -12201,6 +19629,24 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Deliveries");
                 });
 
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorApplication", b =>
+                {
+                    b.Navigation("ConsentRecords");
+
+                    b.Navigation("Credentials");
+
+                    b.Navigation("Documents");
+
+                    b.Navigation("ReviewActions");
+
+                    b.Navigation("Revisions");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorOnboarding", b =>
+                {
+                    b.Navigation("Tasks");
+                });
+
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorPayout", b =>
                 {
                     b.Navigation("Earnings");
@@ -12208,11 +19654,37 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.InstructorProfile", b =>
                 {
+                    b.Navigation("Achievements");
+
+                    b.Navigation("Analytics");
+
+                    b.Navigation("Certifications");
+
                     b.Navigation("CourseAssignments");
 
                     b.Navigation("Earnings");
 
+                    b.Navigation("Educations");
+
+                    b.Navigation("Experiences");
+
+                    b.Navigation("ExternalLinks");
+
+                    b.Navigation("Languages");
+
                     b.Navigation("Payouts");
+
+                    b.Navigation("Publications");
+
+                    b.Navigation("ResearchInterests");
+
+                    b.Navigation("Revisions");
+
+                    b.Navigation("Specializations");
+
+                    b.Navigation("TeachingExperiences");
+
+                    b.Navigation("Verifications");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.Invoice", b =>
@@ -12339,6 +19811,61 @@ namespace AlphaMedicalAcademy.Server.Migrations
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudentCourseGrade", b =>
                 {
                     b.Navigation("AuditHistory");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.ClinicalCase", b =>
+                {
+                    b.Navigation("Attachments");
+
+                    b.Navigation("Comments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.Competency", b =>
+                {
+                    b.Navigation("Assessments");
+
+                    b.Navigation("StudentProgress");
+
+                    b.Navigation("SubCompetencies");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.CompetencyAssessment", b =>
+                {
+                    b.Navigation("StudentAssessments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.CompetencyFramework", b =>
+                {
+                    b.Navigation("Competencies");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.QuestionBankItem", b =>
+                {
+                    b.Navigation("Reviews");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudentCompetencyProgress", b =>
+                {
+                    b.Navigation("Assessments");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroup", b =>
+                {
+                    b.Navigation("Events");
+
+                    b.Navigation("Members");
+
+                    b.Navigation("Posts");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupEvent", b =>
+                {
+                    b.Navigation("Attendees");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.StudyPlanner.StudyGroupPost", b =>
+                {
+                    b.Navigation("Replies");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.Subscription", b =>

@@ -258,5 +258,43 @@ public sealed class InstructorLiveClassController(
     }
 }
 
+[ApiController]
+[Route("api/v1/instructor/live-classes")]
+[Authorize(Policy = "instructors.view")]
+public sealed class InstructorLiveClassDashboardController(
+    LiveClassService liveClasses,
+    InstructorProfileService profiles) : ControllerBase
+{
+    [HttpGet("dashboard")]
+    public async Task<IActionResult> Dashboard(CancellationToken cancellationToken)
+    {
+        var profile = await GetProfile(cancellationToken);
+        if (profile is null) return NotFound("Instructor profile not found.");
+        return Ok(await liveClasses.GetInstructorDashboardAsync(profile.Id, cancellationToken));
+    }
+
+    [HttpGet("{id:guid}/analytics")]
+    public async Task<IActionResult> Analytics(Guid id, CancellationToken cancellationToken)
+    {
+        var profile = await GetProfile(cancellationToken);
+        if (profile is null) return NotFound("Instructor profile not found.");
+        try
+        {
+            return Ok(await liveClasses.GetClassAnalyticsAsync(profile.Id, id, cancellationToken));
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = exception.Message });
+        }
+    }
+
+    private async Task<InstructorProfile?> GetProfile(CancellationToken cancellationToken)
+    {
+        var rawUserId = User.FindFirstValue("sub") ?? User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(rawUserId, out var userId)) return null;
+        return await profiles.GetByUserIdAsync(userId, cancellationToken);
+    }
+}
+
 public sealed record RescheduleLiveClassRequest(DateTimeOffset NewStartUtc);
 public sealed record AddRecordingRequest(string? Url, string? Password, int DurationSeconds);

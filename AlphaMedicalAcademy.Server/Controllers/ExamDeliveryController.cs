@@ -1,7 +1,10 @@
 using System.Security.Claims;
+using System.Text.Json;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Hubs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Controllers;
@@ -9,7 +12,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [ApiController]
 [Route("api/v1/exams")]
 [Authorize]
-public sealed class ExamDeliveryController(ApplicationDbContext dbContext) : ControllerBase
+public sealed class ExamDeliveryController(ApplicationDbContext dbContext, IHubContext<DashboardHub> dashboardHub) : ControllerBase
 {
     private bool TryGetStudentId(out Guid studentId) =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out studentId);
@@ -198,6 +201,9 @@ public sealed class ExamDeliveryController(ApplicationDbContext dbContext) : Con
             .Include(eq => eq.QuestionBankQuestion)
             .SingleOrDefaultAsync(eq => eq.Id == request.ExamQuestionId && eq.ExamId == id, cancellationToken);
         if (examQuestion is null) return NotFound();
+        var answerError = ValidateExamAnswer(examQuestion.QuestionBankQuestion.Type, request);
+        if (answerError is not null)
+            return BadRequest(new ProblemDetails { Status = 400, Title = answerError });
 
         var existingAnswer = attempt.Answers.FirstOrDefault(a => a.ExamQuestionId == request.ExamQuestionId);
         if (existingAnswer is not null)
@@ -313,6 +319,11 @@ public sealed class ExamDeliveryController(ApplicationDbContext dbContext) : Con
             TimestampUtc = now
         });
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await dashboardHub.Clients.Group(DashboardHub.UserGroup(studentId)).SendAsync(
+            "dashboardUpdated",
+            new { type = "assessmentCompleted", examId = id, attemptId, scorePercent, passed, studentId },
+            cancellationToken);
 
         return Ok(new ExamResultResponse(
             attempt.Id,
@@ -461,6 +472,16 @@ public sealed class ExamDeliveryController(ApplicationDbContext dbContext) : Con
                     isCorrect = !string.IsNullOrWhiteSpace(answer.TextAnswer) &&
                         qbq.Options.Any(o => o.IsCorrect && o.Text.Equals(answer.TextAnswer, StringComparison.OrdinalIgnoreCase));
                     break;
+                case QuestionType.Numerical:
+                    isCorrect = decimal.TryParse(answer.TextAnswer, System.Globalization.CultureInfo.InvariantCulture, out var numericAnswer) &&
+                        qbq.Options.Any(o => o.IsCorrect && decimal.TryParse(o.Text, System.Globalization.CultureInfo.InvariantCulture, out var accepted) && numericAnswer == accepted);
+                    break;
+                case QuestionType.Matching:
+                    isCorrect = IsMatchingAnswerCorrect(answer.MatchingPairsJson, qbq.Options);
+                    break;
+                case QuestionType.Ordering:
+                    isCorrect = IsOrderingAnswerCorrect(answer.OrderingJson, qbq.Options);
+                    break;
                 default:
                     isCorrect = false;
                     break;
@@ -505,6 +526,107 @@ public sealed class ExamDeliveryController(ApplicationDbContext dbContext) : Con
         var passed = scorePercent >= exam.PassingScorePercent;
 
         return (scorePercent, passed, totalMarksObtained, totalMarksAvailable, results);
+    }
+
+    private static string? ValidateExamAnswer(QuestionType type, SubmitExamAnswerRequest request)
+    {
+        switch (type)
+        {
+            case QuestionType.SingleChoice:
+            case QuestionType.TrueFalse:
+                if (request.SelectedOptionIds.Count != 1) return "Choose exactly one option.";
+                break;
+            case QuestionType.MultipleSelect:
+                if (request.SelectedOptionIds.Count == 0) return "Choose at least one option.";
+                break;
+            case QuestionType.FillInTheBlank:
+                if (string.IsNullOrWhiteSpace(request.TextAnswer)) return "A fill-in-the-blank answer is required.";
+                break;
+            case QuestionType.Numerical:
+                if (string.IsNullOrWhiteSpace(request.TextAnswer) ||
+                    !decimal.TryParse(request.TextAnswer, System.Globalization.CultureInfo.InvariantCulture, out _))
+                    return "Enter a valid numerical answer.";
+                break;
+            case QuestionType.ShortAnswer:
+            case QuestionType.Essay:
+            case QuestionType.CaseBased:
+                if (string.IsNullOrWhiteSpace(request.TextResponse)) return "A written answer is required.";
+                break;
+            case QuestionType.Matching:
+                if (!IsValidJsonArray(request.MatchingPairsJson)) return "Matching answers must be a valid JSON array.";
+                break;
+            case QuestionType.Ordering:
+                if (!IsValidJsonArray(request.OrderingJson)) return "Ordering answers must be a valid JSON array.";
+                break;
+            case QuestionType.ImageBased:
+            case QuestionType.MultiPart:
+                if (!IsValidJsonArray(request.CaseResponseJson)) return "Part answers must be a valid JSON array.";
+                break;
+        }
+        return null;
+    }
+
+    private static bool IsMatchingAnswerCorrect(string? value, ICollection<QuestionBankOption> options)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        try
+        {
+            using var document = JsonDocument.Parse(value);
+            if (document.RootElement.ValueKind != JsonValueKind.Array) return false;
+            var accepted = options.Where(option => option.IsCorrect)
+                .ToDictionary(option => option.Id.ToString(), option => option.MatchText ?? string.Empty);
+            var pairs = document.RootElement.EnumerateArray().ToList();
+            if (pairs.Count != accepted.Count) return false;
+            foreach (var pair in pairs)
+            {
+                if (!pair.TryGetProperty("optionId", out var optionIdElement) ||
+                    !pair.TryGetProperty("matchText", out var matchElement))
+                    return false;
+                var optionId = optionIdElement.GetString();
+                var matchText = matchElement.GetString();
+                if (optionId is null || !accepted.TryGetValue(optionId, out var acceptedText) ||
+                    !string.Equals(acceptedText, matchText, StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsOrderingAnswerCorrect(string? value, ICollection<QuestionBankOption> options)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        try
+        {
+            using var document = JsonDocument.Parse(value);
+            if (document.RootElement.ValueKind != JsonValueKind.Array) return false;
+            var submitted = document.RootElement.EnumerateArray()
+                .Select(element => element.GetString()).Where(id => id is not null).ToList();
+            var accepted = options.OrderBy(option => option.OrderIndex ?? option.Position)
+                .Select(option => option.Id.ToString()).ToList();
+            return submitted.SequenceEqual(accepted);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsValidJsonArray(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+        try
+        {
+            using var document = JsonDocument.Parse(value);
+            return document.RootElement.ValueKind == JsonValueKind.Array;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private async Task<bool> IsEntitledAsync(Guid studentId, Guid courseId, CancellationToken cancellationToken)

@@ -232,6 +232,12 @@ public sealed class AdminRolesController(
         }
 
         await transaction.CommitAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        var activeTokens = await dbContext.RefreshTokens
+            .Where(token => token.UserId == userId && token.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+        foreach (var token in activeTokens) token.RevokedAtUtc = now;
+        await dbContext.SaveChangesAsync(cancellationToken);
         await auditService.RecordAsync("UserRolesUpdated", "User", user.Id.ToString(),
             $"Roles changed from [{string.Join(", ", current.OrderBy(r => r))}] to [{string.Join(", ", requested.OrderBy(r => r))}]");
         return Ok(new UserRolesResponse(user.Id, user.Email ?? string.Empty, requested.Order(StringComparer.Ordinal).ToArray()));
@@ -264,6 +270,17 @@ public sealed class AdminRolesController(
         }
 
         await transaction.CommitAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        var affectedUserIds = await dbContext.UserRoles
+            .Where(userRole => userRole.RoleId == id)
+            .Select(userRole => userRole.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var activeTokens = await dbContext.RefreshTokens
+            .Where(token => affectedUserIds.Contains(token.UserId) && token.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+        foreach (var token in activeTokens) token.RevokedAtUtc = now;
+        await dbContext.SaveChangesAsync(cancellationToken);
         await auditService.RecordAsync("RolePermissionsUpdated", "Role", role.Id.ToString(),
             $"Permissions changed from [{string.Join(", ", previousClaims.Select(c => c.Value).OrderBy(v => v))}] to [{string.Join(", ", requested.OrderBy(v => v))}]");
         return Ok(new RoleResponse(role.Id, role.Name ?? string.Empty, requested.Order(StringComparer.Ordinal).ToArray(),

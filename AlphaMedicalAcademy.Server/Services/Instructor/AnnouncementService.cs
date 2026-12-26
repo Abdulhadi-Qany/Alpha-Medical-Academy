@@ -22,6 +22,9 @@ public sealed class AnnouncementService(ApplicationDbContext dbContext)
             SendEmail = input.SendEmail,
             PublishedAtUtc = input.PublishAt ?? DateTimeOffset.UtcNow,
             ExpiresAtUtc = input.ExpiresAt,
+            Status = input.PublishAt is DateTimeOffset publishAt && publishAt > DateTimeOffset.UtcNow
+                ? AnnouncementStatus.Scheduled
+                : AnnouncementStatus.Published,
             CreatedAtUtc = DateTimeOffset.UtcNow,
             UpdatedAtUtc = DateTimeOffset.UtcNow
         };
@@ -61,7 +64,9 @@ public sealed class AnnouncementService(ApplicationDbContext dbContext)
 
         await VerifyInstructorCanManageCourse(instructorProfileId, announcement.CourseId, cancellationToken);
 
-        dbContext.Announcements.Remove(announcement);
+        announcement.IsArchived = true;
+        announcement.Status = AnnouncementStatus.Archived;
+        announcement.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 

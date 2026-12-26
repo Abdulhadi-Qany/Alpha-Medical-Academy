@@ -10,7 +10,12 @@ Alpha Medical Academy — ASP.NET Core (server) + React/Vite (client) + SQL Serv
 All configuration is via `appsettings.json` + environment variables (double-underscore = nesting).
 
 Key sections:
-- `ConnectionStrings:DefaultConnection` — SQL Server connection.
+- `ConnectionStrings:Academy` — production SQL Server connection. LocalDB is accepted only in Development.
+- `Authentication:Jwt:SigningKey` — at least 32 bytes; required in production via environment or secret store.
+- `Foundation:CorsOrigins` — explicit HTTPS origin list in production. Wildcards are rejected.
+- `Foundation:KnownProxies` / `Foundation:KnownNetworks` — only reverse-proxy IPs/CIDRs that may supply forwarded headers.
+- `Foundation:DataProtectionKeysPath` — durable key-ring directory shared by all backend instances.
+- `Foundation:ApplyMigrationsAtStartup` — defaults to false; use controlled migration deployment instead of per-instance startup migration.
 - `EmailDelivery` — SMTP host/port/user/password/from. If unset, a logging sender is used (no real email).
 - `TransactionalEmail` — optional HTTP provider (SendGrid/Resend/SES-compatible): `Provider=http`, `HttpEndpoint`, `ApiKey`, `FromAddress`.
 - `Ai` — `Enabled` (default false), `Provider` (`heuristic` default; or `openai` / `azure` / `anthropic` / any OpenAI-compatible id), `Endpoint`, `ApiKey`, `Model`, `ApiVersion` (Azure only), `MaxRequestsPerUserPerDay`, `MaxCostPerDayUsd`, `InputCostPer1kTokensUsd`/`OutputCostPer1kTokensUsd` (cost estimation), per-feature toggles. Keys stay server-side; request/response shapes are validated per provider family.
@@ -28,8 +33,9 @@ docker compose up --build -d
 The API listens on port 8080. The client is served from `wwwroot/client`.
 
 ## 4. Database migrations
-Migrations are applied automatically at startup by `RoleSeeder.MigrateAsync`. To apply manually:
+Development may apply migrations at startup via `Foundation:ApplyMigrationsAtStartup=true`. Production must apply migrations once during deployment, after backup and model verification:
 ```bash
+dotnet ef migrations bundle --project AlphaMedicalAcademy.Server --configuration Release --output migrations-bundle
 dotnet ef database update --project AlphaMedicalAcademy.Server
 ```
 

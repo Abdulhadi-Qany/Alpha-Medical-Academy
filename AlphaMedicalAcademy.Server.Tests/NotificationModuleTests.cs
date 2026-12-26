@@ -199,7 +199,7 @@ public sealed class NotificationModuleTests
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) { }
     }
 
-    private sealed class FakeHubContext : IHubContext<MessagingHub>
+    private sealed class FakeHubContext : IHubContext<NotificationHub>
     {
         public IHubClients Clients { get; } = new FakeHubClients();
         public IGroupManager Groups { get; } = new FakeGroupManager();

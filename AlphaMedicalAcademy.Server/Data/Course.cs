@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace AlphaMedicalAcademy.Server.Data;
 
@@ -14,6 +15,7 @@ public enum CourseStatus
     Archived
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CourseDifficulty
 {
     Beginner,
@@ -21,6 +23,7 @@ public enum CourseDifficulty
     Advanced
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CourseVisibility
 {
     Public,
@@ -149,6 +152,7 @@ public sealed class Course
     public ICollection<CourseCurriculumItem> CurriculumItems { get; set; } = new List<CourseCurriculumItem>();
 
     public ICollection<CourseRevision> Revisions { get; set; } = new List<CourseRevision>();
+    public ICollection<CourseSubmission> Submissions { get; set; } = new List<CourseSubmission>();
 
     public ICollection<CourseCurriculumTopic> Topics { get; set; } = new List<CourseCurriculumTopic>();
 

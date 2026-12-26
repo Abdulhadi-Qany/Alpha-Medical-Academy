@@ -2,18 +2,17 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Data;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.ResponseCaching;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1")]
-[ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any, NoStore = false)]
 public sealed class CatalogController(ApplicationDbContext dbContext) : ControllerBase
 {
     [HttpGet("departments")]
-    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "departments")]
     public async Task<IActionResult> GetDepartments(CancellationToken cancellationToken)
     {
         var departments = await dbContext.Departments
@@ -41,7 +40,7 @@ public sealed class CatalogController(ApplicationDbContext dbContext) : Controll
     }
 
     [HttpGet("departments/tree")]
-    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "departments")]
     public async Task<IActionResult> GetDepartmentTree(CancellationToken cancellationToken)
     {
         var departments = await dbContext.Departments
@@ -63,7 +62,7 @@ public sealed class CatalogController(ApplicationDbContext dbContext) : Controll
     }
 
     [HttpGet("categories")]
-    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "categories")]
     public async Task<IActionResult> GetCategories(CancellationToken cancellationToken)
     {
         var categories = await dbContext.CourseCategories
@@ -83,7 +82,7 @@ public sealed class CatalogController(ApplicationDbContext dbContext) : Controll
                 category.CategoryImageUrl,
                 category.DisplayOrder,
                 category.Courses.Count(course => course.Status == CourseStatus.Published),
-category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategorySummaryResponse(
+                category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategorySummaryResponse(
                     s.Id, s.Name, s.NameFa, s.NamePs, s.Slug, s.Description, s.DescriptionFa, s.DescriptionPs)).ToList()))
             .ToListAsync(cancellationToken);
 
@@ -91,7 +90,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("categories/tree")]
-    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "categories")]
     public async Task<IActionResult> GetCategoryTree(CancellationToken cancellationToken)
     {
         var categories = await dbContext.CourseCategories
@@ -110,7 +109,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("course-types")]
-    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "departments")]
     public async Task<IActionResult> GetCourseTypes(CancellationToken cancellationToken)
     {
         var types = await dbContext.CourseTypes
@@ -129,7 +128,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("subcategories")]
-    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "categoryId" })]
+    [OutputCache(PolicyName = "categories", VaryByQueryKeys = new[] { "categoryId" })]
     public async Task<IActionResult> GetSubcategories(
         [FromQuery] Guid? categoryId = null,
         CancellationToken cancellationToken = default)
@@ -154,7 +153,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("academic-programs")]
-    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "departmentId" })]
+    [OutputCache(PolicyName = "departments", VaryByQueryKeys = new[] { "departmentId" })]
     public async Task<IActionResult> GetAcademicPrograms(
         [FromQuery] Guid? departmentId = null,
         CancellationToken cancellationToken = default)
@@ -180,7 +179,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("tags")]
-    [ResponseCache(Duration = 300, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "type" })]
+    [OutputCache(PolicyName = "categories", VaryByQueryKeys = new[] { "type" })]
     public async Task<IActionResult> GetTags(
         [FromQuery] TagType? type = null,
         CancellationToken cancellationToken = default)
@@ -204,14 +203,14 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("tags/types")]
-    [ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "departments")]
     public IActionResult GetTagTypes()
     {
         return Ok(Enum.GetValues<TagType>().Select(t => new { value = t.ToString(), label = t.ToString() }));
     }
 
     [HttpGet("departments/{id:guid}")]
-    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "course-detail")]
     public async Task<IActionResult> GetDepartment(Guid id, CancellationToken cancellationToken)
     {
         var department = await dbContext.Departments
@@ -241,7 +240,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("categories/{id:guid}")]
-    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "course-detail")]
     public async Task<IActionResult> GetCategory(Guid id, CancellationToken cancellationToken)
     {
         var category = await dbContext.CourseCategories
@@ -277,7 +276,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("subcategories/{id:guid}")]
-    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "course-detail")]
     public async Task<IActionResult> GetSubcategory(Guid id, CancellationToken cancellationToken)
     {
         var subcategory = await dbContext.CourseSubcategories
@@ -305,7 +304,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("academic-programs/{id:guid}")]
-    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "course-detail")]
     public async Task<IActionResult> GetAcademicProgram(Guid id, CancellationToken cancellationToken)
     {
         var program = await dbContext.CourseAcademicPrograms
@@ -318,7 +317,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
                 p.Description, p.DescriptionFa, p.DescriptionPs,
                 p.DepartmentId, p.Department.Name,
                 p.ProgramImageUrl, p.DurationYears, p.TotalCredits,
-                p.DisplayOrder,
+                p.IsActive, p.DisplayOrder,
                 p.Courses.Where(c => c.Status == CourseStatus.Published).Select(c => new CatalogCourseSummaryResponse(
                     c.Id, c.Title, c.Slug, c.ShortDescription, c.ThumbnailUrl,
                     c.DepartmentId, c.Department.Name, c.Department.Slug, c.Category.Name,
@@ -334,7 +333,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("course-types/{id:guid}")]
-    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "course-detail")]
     public async Task<IActionResult> GetCourseType(Guid id, CancellationToken cancellationToken)
     {
         var type = await dbContext.CourseTypes
@@ -360,7 +359,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
     }
 
     [HttpGet("tags/{id:guid}")]
-    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "course-detail")]
     public async Task<IActionResult> GetTag(Guid id, CancellationToken cancellationToken)
     {
         var tag = await dbContext.Tags
@@ -371,7 +370,7 @@ category.Subcategories.Where(s => s.IsActive).Select(s => new CatalogSubcategory
                 t.Id, t.Name, t.NameFa, t.NamePs, t.Slug,
                 t.Description, t.DescriptionFa, t.DescriptionPs,
                 t.Type, t.Color, t.DisplayOrder,
-t.CourseTags.Where(ct => ct.Course.Status == CourseStatus.Published).Select(ct => new CatalogCourseSummaryResponse(
+                t.CourseTags.Where(ct => ct.Course.Status == CourseStatus.Published).Select(ct => new CatalogCourseSummaryResponse(
                     ct.Course.Id, ct.Course.Title, ct.Course.Slug, ct.Course.ShortDescription, ct.Course.ThumbnailUrl,
                     ct.Course.DepartmentId, ct.Course.Department.Name, ct.Course.Department.Slug, ct.Course.Category.Name,
                     ct.Course.Difficulty.ToString(), ct.Course.Language, ct.Course.DurationMinutes, ct.Course.Price, ct.Course.DiscountPrice,
@@ -406,7 +405,7 @@ t.CourseTags.Where(ct => ct.Course.Status == CourseStatus.Published).Select(ct =
     }
 
     [HttpGet("courses")]
-    [ResponseCache(Duration = 30, Location = ResponseCacheLocation.Any, VaryByQueryKeys = new[] { "search", "departmentId", "categoryId", "subcategoryId", "courseTypeId", "academicProgramId", "tagId", "instructorId", "difficulty", "language", "minimumPrice", "maximumPrice", "certificateAvailable", "minimumRating", "publishedFrom", "publishedTo", "minimumDurationMinutes", "maximumDurationMinutes", "freeOnly", "sort", "page", "pageSize" })]
+    [OutputCache(PolicyName = "courses-list")]
     public async Task<IActionResult> GetCourses(
         [FromQuery] string? search,
         [FromQuery] Guid? departmentId,
@@ -564,7 +563,7 @@ t.CourseTags.Where(ct => ct.Course.Status == CourseStatus.Published).Select(ct =
     }
 
     [HttpGet("courses/{slug}")]
-    [ResponseCache(Duration = 60, Location = ResponseCacheLocation.Any)]
+    [OutputCache(PolicyName = "course-detail")]
     public async Task<IActionResult> GetCourse(string slug, CancellationToken cancellationToken)
     {
         var studentId = TryGetStudentId();
@@ -624,7 +623,8 @@ t.CourseTags.Where(ct => ct.Course.Status == CourseStatus.Published).Select(ct =
                         c.DurationMinutes,
                         c.Price,
                         c.DiscountPrice,
-                        c.CertificateAvailable)).ToArray(),
+                        c.CertificateAvailable,
+                        c.Language)).ToArray(),
                 candidate.MetaTitle,
                 candidate.MetaDescription,
                 candidate.CourseTags
@@ -797,7 +797,7 @@ public sealed record PagedResponse<T>(IReadOnlyCollection<T> Items, int Page, in
         string Description, string DescriptionFa, string DescriptionPs,
         Guid DepartmentId, string DepartmentName,
         string? ProgramImageUrl, int DurationYears, int TotalCredits,
-        int DisplayOrder,
+        bool IsActive, int DisplayOrder,
         IReadOnlyCollection<CatalogCourseSummaryResponse> Courses);
 
     public sealed record CatalogCourseTypeDetailResponse(
@@ -824,7 +824,7 @@ public sealed record PagedResponse<T>(IReadOnlyCollection<T> Items, int Page, in
 
     public sealed record RelatedCourseResponse(
         Guid Id, string Title, string Slug, string ShortDescription, string? ThumbnailUrl,
-        string Difficulty, int DurationMinutes, decimal Price, decimal? DiscountPrice, bool CertificateAvailable);
+        string Difficulty, int DurationMinutes, decimal Price, decimal? DiscountPrice, bool CertificateAvailable, string Language);
 
     public sealed record CatalogPagedResponse<T>(IReadOnlyCollection<T> Items, int Page, int PageSize, int TotalCount);
 }

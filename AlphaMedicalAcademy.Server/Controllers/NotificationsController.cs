@@ -33,8 +33,15 @@ public sealed class NotificationsController(
         if (!string.IsNullOrWhiteSpace(category))
             query = query.Where(notification => notification.Category == category);
 
-        var totalCount = await query.CountAsync(cancellationToken);
-        var unreadCount = await query.CountAsync(notification => notification.ReadAtUtc == null, cancellationToken);
+        var stats = await query.GroupBy(_ => 1)
+            .Select(group => new
+            {
+                TotalCount = group.Count(),
+                UnreadCount = group.Count(notification => notification.ReadAtUtc == null)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        var totalCount = stats?.TotalCount ?? 0;
+        var unreadCount = stats?.UnreadCount ?? 0;
         var items = await query.OrderByDescending(notification => notification.CreatedAtUtc)
             .ThenByDescending(notification => notification.Id)
             .Skip((page - 1) * pageSize).Take(pageSize)
@@ -44,6 +51,28 @@ public sealed class NotificationsController(
             .ToListAsync(cancellationToken);
         Response.Headers.CacheControl = "no-store";
         return Ok(new NotificationPageResponse(items, page, pageSize, totalCount, unreadCount));
+    }
+
+    [HttpGet("preview")]
+    public async Task<IActionResult> GetPreview(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var notifications = dbContext.InAppNotifications.AsNoTracking()
+            .Where(notification => notification.RecipientUserId == userId && !notification.IsArchived);
+        var unreadCount = await notifications.CountAsync(notification => notification.ReadAtUtc == null, cancellationToken);
+        var totalCount = await notifications.CountAsync(cancellationToken);
+        var latest = await notifications
+            .OrderByDescending(notification => notification.CreatedAtUtc)
+            .Select(notification => (DateTimeOffset?)notification.CreatedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+        var latestUnread = await notifications
+            .Where(notification => notification.ReadAtUtc == null)
+            .OrderByDescending(notification => notification.CreatedAtUtc)
+            .Select(notification => (DateTimeOffset?)notification.CreatedAtUtc)
+            .FirstOrDefaultAsync(cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new NotificationPreviewResponse(userId, unreadCount, totalCount, latestUnread,
+            latest ?? DateTimeOffset.UtcNow));
     }
 
     [HttpGet("unread-count")]
@@ -197,6 +226,8 @@ public sealed class NotificationsController(
         int Page, int PageSize, int TotalCount, int UnreadCount);
 
     public sealed record UnreadCountResponse(int Count);
+    public sealed record NotificationPreviewResponse(Guid StudentUserId, int UnreadCount, int TotalCount,
+        DateTimeOffset? LatestUnreadAtUtc, DateTimeOffset LatestAtUtc);
 
     public sealed record UnsubscribeRequest(string Category, string Channel, string? Reason);
 

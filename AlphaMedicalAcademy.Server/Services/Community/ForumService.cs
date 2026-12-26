@@ -155,6 +155,16 @@ public sealed class ForumService(
         if (title.Length is < 5 or > 180) throw new ForumException("Title must be between 5 and 180 characters.", StatusCodes.Status400BadRequest);
         if (body.Length is < 10 or > 20000) throw new ForumException("Body must be between 10 and 20000 characters.", StatusCodes.Status400BadRequest);
 
+        dbContext.DiscussionContentHistories.Add(new DiscussionContentHistory
+        {
+            Id = Guid.NewGuid(),
+            DiscussionId = discussion.Id,
+            ChangedByUserId = actor.UserId,
+            PreviousContent = discussion.Body,
+            ChangeReason = "Discussion edited",
+            ChangedAtUtc = DateTimeOffset.UtcNow
+        });
+
         discussion.Title = title;
         discussion.Body = body;
         if (input.Tags is not null) discussion.Tags = NormalizeTags(input.Tags);
@@ -249,6 +259,16 @@ public sealed class ForumService(
 
         var body = (input.Body ?? string.Empty).Trim();
         if (body.Length is < 2 or > 20000) throw new ForumException("Reply must be between 2 and 20000 characters.", StatusCodes.Status400BadRequest);
+        dbContext.DiscussionContentHistories.Add(new DiscussionContentHistory
+        {
+            Id = Guid.NewGuid(),
+            ReplyId = reply.Id,
+            DiscussionId = reply.DiscussionId,
+            ChangedByUserId = actor.UserId,
+            PreviousContent = reply.Body,
+            ChangeReason = "Reply edited",
+            ChangedAtUtc = DateTimeOffset.UtcNow
+        });
         reply.Body = body;
         reply.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -353,6 +373,8 @@ public sealed class ForumService(
             answer.IsAnswer = true;
             discussion.IsAnswered = true;
             discussion.AnsweredReplyId = answerId;
+            discussion.AnsweredByUserId = actor.UserId;
+            discussion.AnsweredAtUtc = DateTimeOffset.UtcNow;
             notifications.NotifyAnswer(discussion, answer, actor.DisplayName);
         }
         else
@@ -361,6 +383,8 @@ public sealed class ForumService(
                 existing.IsAnswer = false;
             discussion.IsAnswered = false;
             discussion.AnsweredReplyId = null;
+            discussion.AnsweredByUserId = null;
+            discussion.AnsweredAtUtc = null;
         }
 
         discussion.UpdatedAtUtc = DateTimeOffset.UtcNow;

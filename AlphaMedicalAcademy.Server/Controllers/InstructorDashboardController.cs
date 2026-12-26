@@ -17,6 +17,11 @@ public sealed class InstructorDashboardController(InstructorDashboardService das
         [FromQuery] DateTimeOffset? to,
         CancellationToken cancellationToken)
     {
+        if (from.HasValue && to.HasValue && from.Value > to.Value)
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = "The start date must not be after the end date." });
+        }
+
         var profile = await GetCurrentInstructorProfileAsync(cancellationToken);
         if (profile is null) return NotFound("Instructor profile not found.");
 
@@ -26,7 +31,8 @@ public sealed class InstructorDashboardController(InstructorDashboardService das
 
     private async Task<InstructorProfile?> GetCurrentInstructorProfileAsync(CancellationToken cancellationToken)
     {
-        var userId = Guid.Parse(User.FindFirstValue("sub") ?? User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier));
+        var claimValue = User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(claimValue, out var userId)) return null;
         return await profiles.GetByUserIdAsync(userId, cancellationToken);
     }
 }

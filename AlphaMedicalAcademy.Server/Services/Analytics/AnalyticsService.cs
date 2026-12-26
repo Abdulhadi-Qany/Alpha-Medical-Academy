@@ -157,31 +157,60 @@ public sealed class AnalyticsService(ApplicationDbContext dbContext)
 
     private async Task<ReportTable> EnrollmentAsync(IQueryable<Course> courses, AnalyticsFilter filter, CancellationToken ct)
     {
-        var rows = new List<string[]>();
-        foreach (var course in await courses.OrderBy(c => c.Title).ToListAsync(ct))
+        var courseRows = await courses.OrderBy(c => c.Title)
+            .Select(c => new { c.Id, c.Title, Department = c.Department.Name })
+            .ToListAsync(ct);
+        var courseIds = courseRows.Select(c => c.Id).ToArray();
+        var enrollmentQuery = dbContext.Enrollments.AsNoTracking().Where(e => courseIds.Contains(e.CourseId));
+        if (filter.StudentId.HasValue)
+            enrollmentQuery = enrollmentQuery.Where(e => e.StudentUserId == filter.StudentId.Value);
+        var aggregates = await enrollmentQuery
+            .GroupBy(e => e.CourseId)
+            .Select(group => new
+            {
+                CourseId = group.Key,
+                Total = group.Count(),
+                Active = group.Count(e => e.Status == EnrollmentStatus.Active),
+                Completed = group.Count(e => e.Status == EnrollmentStatus.Completed)
+            })
+            .ToListAsync(ct);
+        var lookup = aggregates.ToDictionary(a => a.CourseId);
+        var rows = courseRows.Select(course =>
         {
-            var enrollments = dbContext.Enrollments.AsNoTracking().Where(e => e.CourseId == course.Id);
-            if (filter.StudentId.HasValue) enrollments = enrollments.Where(e => e.StudentUserId == filter.StudentId.Value);
-            var total = await enrollments.CountAsync(ct);
-            var active = await enrollments.CountAsync(e => e.Status == EnrollmentStatus.Active, ct);
-            var completed = await enrollments.CountAsync(e => e.Status == EnrollmentStatus.Completed, ct);
-            rows.Add([course.Title, course.Department?.Name ?? "", total.ToString(), active.ToString(), completed.ToString()]);
-        }
+            lookup.TryGetValue(course.Id, out var aggregate);
+            return new[] { course.Title, course.Department, (aggregate?.Total ?? 0).ToString(),
+                (aggregate?.Active ?? 0).ToString(), (aggregate?.Completed ?? 0).ToString() };
+        }).ToList();
         return Table("Student enrollment", ["Course", "Department", "Enrolled", "Active", "Completed"], rows);
     }
 
     private async Task<ReportTable> CompletionAsync(IQueryable<Course> courses, AnalyticsFilter filter, CancellationToken ct)
     {
-        var rows = new List<string[]>();
-        foreach (var course in await courses.OrderBy(c => c.Title).ToListAsync(ct))
+        var courseRows = await courses.OrderBy(c => c.Title)
+            .Select(c => new { c.Id, c.Title })
+            .ToListAsync(ct);
+        var courseIds = courseRows.Select(c => c.Id).ToArray();
+        var enrollmentQuery = dbContext.Enrollments.AsNoTracking().Where(e => courseIds.Contains(e.CourseId));
+        if (filter.StudentId.HasValue)
+            enrollmentQuery = enrollmentQuery.Where(e => e.StudentUserId == filter.StudentId.Value);
+        var aggregates = await enrollmentQuery
+            .GroupBy(e => e.CourseId)
+            .Select(group => new
+            {
+                CourseId = group.Key,
+                Total = group.Count(),
+                Completed = group.Count(e => e.Status == EnrollmentStatus.Completed)
+            })
+            .ToListAsync(ct);
+        var lookup = aggregates.ToDictionary(a => a.CourseId);
+        var rows = courseRows.Select(course =>
         {
-            var enrollments = dbContext.Enrollments.AsNoTracking().Where(e => e.CourseId == course.Id);
-            if (filter.StudentId.HasValue) enrollments = enrollments.Where(e => e.StudentUserId == filter.StudentId.Value);
-            var total = await enrollments.CountAsync(ct);
-            var completed = await enrollments.CountAsync(e => e.Status == EnrollmentStatus.Completed, ct);
+            lookup.TryGetValue(course.Id, out var aggregate);
+            var total = aggregate?.Total ?? 0;
+            var completed = aggregate?.Completed ?? 0;
             var rate = total == 0 ? 0d : Math.Round(completed * 100d / total, 1);
-            rows.Add([course.Title, total.ToString(), completed.ToString(), $"{rate}%"]);
-        }
+            return new[] { course.Title, total.ToString(), completed.ToString(), $"{rate}%"} ;
+        }).ToList();
         return Table("Course completion", ["Course", "Enrolled", "Completed", "Completion rate"], rows);
     }
 
@@ -291,16 +320,32 @@ public sealed class AnalyticsService(ApplicationDbContext dbContext)
 
     private async Task<ReportTable> CoursePopularityAsync(IQueryable<Course> courses, DateTimeOffset from, DateTimeOffset to, CancellationToken ct)
     {
-        var rows = new List<string[]>();
-        foreach (var course in await courses.OrderByDescending(c => c.Title).ToListAsync(ct))
+        var courseRows = await courses.OrderByDescending(c => c.Title)
+            .Select(c => new { c.Id, c.Title })
+            .ToListAsync(ct);
+        var courseIds = courseRows.Select(c => c.Id).ToArray();
+        var enrollmentCounts = await dbContext.Enrollments.AsNoTracking()
+            .Where(e => courseIds.Contains(e.CourseId))
+            .GroupBy(e => e.CourseId)
+            .Select(g => new { CourseId = g.Key, Count = g.Count() })
+            .ToListAsync(ct);
+        var revenueRows = await dbContext.PaymentTransactions.AsNoTracking()
+            .Where(t => t.Status == PaymentStatus.Succeeded
+                && t.CreatedAtUtc >= from && t.CreatedAtUtc <= to)
+            .SelectMany(t => t.Order.Items)
+            .Where(i => i.CourseId.HasValue && courseIds.Contains(i.CourseId.Value))
+            .GroupBy(i => i.CourseId!.Value)
+            .Select(g => new { CourseId = g.Key, Revenue = g.Sum(i => i.LineTotal) })
+            .ToListAsync(ct);
+        var enrollmentLookup = enrollmentCounts.ToDictionary(x => x.CourseId);
+        var revenueLookup = revenueRows.ToDictionary(x => x.CourseId);
+        var rows = courseRows.Select(course =>
         {
-            var enrollments = await dbContext.Enrollments.AsNoTracking().CountAsync(e => e.CourseId == course.Id, ct);
-            var revenue = await dbContext.PaymentTransactions.AsNoTracking()
-                .Where(t => t.Status == PaymentStatus.Succeeded && t.CreatedAtUtc >= from && t.CreatedAtUtc <= to
-                    && t.Order.Items.Any(i => i.CourseId == course.Id))
-                .SumAsync(t => (decimal?)t.Amount, ct) ?? 0m;
-            rows.Add([course.Title, enrollments.ToString(), revenue.ToString("N2")]);
-        }
+            enrollmentLookup.TryGetValue(course.Id, out var enrollments);
+            revenueLookup.TryGetValue(course.Id, out var revenue);
+            return new[] { course.Title, (enrollments?.Count ?? 0).ToString(),
+                (revenue?.Revenue ?? 0m).ToString("N2") };
+        }).ToList();
         return Table("Course popularity", ["Course", "Enrollments", "Revenue"], rows);
     }
 

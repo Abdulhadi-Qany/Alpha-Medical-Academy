@@ -10,7 +10,7 @@ public sealed record SendMessageInput(string Body, IReadOnlyList<MessageAttachme
 
 public sealed record EditMessageInput(string Body);
 
-public sealed record CreateConversationInput(Guid RecipientUserId, string? Subject, ConversationKind Kind);
+public sealed record CreateConversationInput(Guid RecipientUserId, string? Subject, ConversationKind Kind, Guid? CourseId = null);
 
 public sealed record MessageAttachmentView(Guid Id, string FileName, string ContentType, long SizeBytes, string DataUrl);
 

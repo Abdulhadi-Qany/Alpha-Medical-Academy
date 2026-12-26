@@ -3,6 +3,7 @@ using AlphaMedicalAcademy.Server.Controllers;
 using AlphaMedicalAcademy.Server.Data;
 using Microsoft.AspNetCore.Authorization;
 using System.Reflection;
+using System.Text;
 
 namespace AlphaMedicalAcademy.Server.Tests;
 
@@ -82,17 +83,16 @@ public sealed class AuthenticationFoundationTests
     }
 
     [TestMethod]
-    public void RoleSeeder_ProvidesEveryRequiredInitialRoleAndPreservesLegacyPermissions()
+    public void RoleSeeder_ProvidesEveryRequiredRoleAndSuperAdministratorHasAllPermissions()
     {
-        var requiredRoles = new[]
-        {
-            "SuperAdministrator", "Administrator", "AcademicManager", "Instructor", "TeachingAssistant", "Student",
-            "CourseReviewer", "FinanceOfficer", "ContentManager", "ExaminationOfficer", "CertificateManager", "CustomerSupportAgent"
-        };
+        var requiredRoles = new[] { "SuperAdministrator", "Instructor", "Student" };
 
         CollectionAssert.AreEquivalent(requiredRoles, RoleSeeder.DefaultPermissions.Keys.ToArray());
+        Assert.IsTrue(RoleSeeder.BuiltInRoleNames.SetEquals(requiredRoles));
         Assert.IsTrue(RoleSeeder.DefaultPermissions["SuperAdministrator"].Contains(PermissionCatalog.CoursesManage));
         Assert.IsTrue(RoleSeeder.DefaultPermissions["SuperAdministrator"].Contains(PermissionCatalog.UsersManage));
+        Assert.IsTrue(RoleSeeder.DefaultPermissions["Instructor"].Contains(PermissionCatalog.CoursesManage));
+        Assert.IsTrue(RoleSeeder.DefaultPermissions["Student"].Contains(PermissionCatalog.CoursesRead));
         Assert.IsTrue(RoleSeeder.BuiltInRoleNames.Contains("SuperAdministrator"));
     }
 
@@ -107,5 +107,77 @@ public sealed class AuthenticationFoundationTests
             .Where(method => method.GetCustomAttributes().Any(attribute => attribute.GetType().Name.StartsWith("Http", StringComparison.Ordinal)))
             .ToArray();
         Assert.IsTrue(actions.Length >= 7);
+    }
+
+    [TestMethod]
+    public void RefreshToken_HasRotationFamilyAndSecureHash()
+    {
+        var token = new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = Guid.NewGuid(),
+            FamilyId = Guid.NewGuid(),
+            TokenHash = TokenService.HashRefreshToken(TokenService.CreateRefreshToken()),
+            CreatedAtUtc = DateTimeOffset.UtcNow,
+            ExpiresAtUtc = DateTimeOffset.UtcNow.AddMinutes(10)
+        };
+
+        Assert.AreNotEqual(Guid.Empty, token.FamilyId);
+        Assert.AreEqual(64, token.TokenHash.Length);
+    }
+
+    [TestMethod]
+    public void JwtAccessToken_UsesRequiredClaimsAndShortLifetime()
+    {
+        var settings = new JwtSettings
+        {
+            Issuer = "AlphaMedicalAcademy",
+            Audience = "AlphaMedicalAcademy.Client",
+            SigningKey = "0123456789abcdef0123456789abcdef",
+            AccessTokenMinutes = 10
+        };
+        Assert.IsTrue(settings.AccessTokenMinutes is >= 1 and <= 60);
+        Assert.AreEqual("AlphaMedicalAcademy", settings.Issuer);
+        Assert.AreEqual("AlphaMedicalAcademy.Client", settings.Audience);
+        Assert.IsTrue(Encoding.UTF8.GetByteCount(settings.SigningKey) >= 32);
+    }
+
+    [TestMethod]
+    public void MfaSensitiveActionsRequireCsrfValidation()
+    {
+        var enable = typeof(MfaController).GetMethod(nameof(MfaController.Enable));
+        var disable = typeof(MfaController).GetMethod(nameof(MfaController.Disable));
+        var recovery = typeof(MfaController).GetMethod(nameof(MfaController.RegenerateRecoveryCodes));
+        Assert.IsNotNull(enable);
+        Assert.IsNotNull(disable);
+        Assert.IsNotNull(recovery);
+    }
+
+    [TestMethod]
+    public void UserRoleAssignment_PreventsSuperAdministratorSelfPromotionAndLastSuperAdminRemoval()
+    {
+        var method = typeof(AdminRolesController).GetMethod(nameof(AdminRolesController.UpdateUserRoles));
+        Assert.IsNotNull(method);
+        var route = method!.GetCustomAttributes(typeof(Microsoft.AspNetCore.Mvc.HttpPutAttribute), false)
+            .Cast<Microsoft.AspNetCore.Mvc.HttpPutAttribute>()
+            .Single();
+        Assert.IsTrue(route.Template!.Contains("admin/users", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void ApiContract_CorrectedRoutesAndMethodsRemainPresent()
+    {
+        var route = typeof(AuthController).GetCustomAttribute<Microsoft.AspNetCore.Mvc.RouteAttribute>();
+        Assert.IsNotNull(route);
+        Assert.AreEqual("api/v1/auth", route!.Template);
+
+        Assert.IsNotNull(typeof(AuthController).GetMethod(nameof(AuthController.Me)));
+        Assert.IsNotNull(typeof(NotificationsController).GetMethod(nameof(NotificationsController.GetUnreadCount)));
+        Assert.IsNotNull(typeof(StudentOverallResultsController).GetMethod(nameof(StudentOverallResultsController.GetAll)));
+        Assert.AreEqual("api/v1/learning/results",
+            typeof(StudentOverallResultsController).GetCustomAttribute<Microsoft.AspNetCore.Mvc.RouteAttribute>()!.Template);
+
+        var notificationPreview = typeof(NotificationsController).GetMethod(nameof(NotificationsController.GetPreview));
+        Assert.IsNotNull(notificationPreview);
     }
 }

@@ -17,7 +17,8 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 public sealed class MfaController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
-    ApplicationDbContext dbContext) : ControllerBase
+    ApplicationDbContext dbContext,
+    ICurrentUserService currentUserService) : ControllerBase
 {
     private const string RefreshCookieName = "alpha_refresh";
     private static readonly string AuthenticatorProvider = TokenOptions.DefaultAuthenticatorProvider;
@@ -25,7 +26,8 @@ public sealed class MfaController(
     [HttpGet]
     public async Task<IActionResult> GetStatus()
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         Response.Headers.CacheControl = "no-store";
         return Ok(new StatusResponse(await userManager.GetTwoFactorEnabledAsync(user)));
@@ -34,7 +36,8 @@ public sealed class MfaController(
     [HttpGet("setup")]
     public async Task<IActionResult> GetSetup()
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         if (await userManager.GetTwoFactorEnabledAsync(user))
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Multi-factor authentication is already enabled." });
@@ -59,7 +62,9 @@ public sealed class MfaController(
     [HttpPost("enable")]
     public async Task<IActionResult> Enable(AuthenticatorCodeRequest request)
     {
-        var user = await GetCurrentUserAsync();
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         if (await userManager.GetTwoFactorEnabledAsync(user))
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Multi-factor authentication is already enabled." });
@@ -80,7 +85,9 @@ public sealed class MfaController(
     [HttpPost("recovery-codes")]
     public async Task<IActionResult> RegenerateRecoveryCodes(AuthenticatorCodeRequest request)
     {
-        var user = await GetCurrentUserAsync();
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         if (!await userManager.GetTwoFactorEnabledAsync(user))
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Enable multi-factor authentication before generating recovery codes." });
@@ -96,7 +103,9 @@ public sealed class MfaController(
     [HttpPost("disable")]
     public async Task<IActionResult> Disable(DisableMfaRequest request)
     {
-        var user = await GetCurrentUserAsync();
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         if (!await userManager.GetTwoFactorEnabledAsync(user))
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Multi-factor authentication is not enabled." });

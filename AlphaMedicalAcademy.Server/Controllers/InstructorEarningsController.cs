@@ -117,4 +117,21 @@ public sealed class AdminEarningsController(EarningsService earnings, Instructor
             return BadRequest(new ProblemDetails { Status = 400, Title = exception.Message });
         }
     }
+
+    [HttpPost("payouts/{payoutId:guid}/complete")]
+    [Authorize(Policy = "earnings.manage")]
+    public async Task<IActionResult> CompletePayout(Guid payoutId, [FromBody] PayoutCompletionInput input, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var payout = await earnings.CompletePayoutAsync(payoutId, Guid.Empty, input.ProviderReference, cancellationToken);
+            return payout is null ? NotFound() : Ok(payout);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = exception.Message });
+        }
+    }
+
+    public sealed record PayoutCompletionInput(string? ProviderReference);
 }

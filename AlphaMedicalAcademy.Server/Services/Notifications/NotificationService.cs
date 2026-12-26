@@ -11,7 +11,7 @@ public sealed class NotificationService(
     ApplicationDbContext dbContext,
     NotificationPreferenceService preferenceService,
     IReadOnlyDictionary<NotificationChannel, INotificationChannelProvider> providers,
-    IHubContext<MessagingHub> hub,
+    IHubContext<NotificationHub> hub,
     IOptions<NotificationOptions> options,
     ILogger<NotificationService> logger) : INotificationService
 {
@@ -122,7 +122,7 @@ public sealed class NotificationService(
             throw;
         }
 
-        await hub.Clients.Group(MessagingHub.UserGroup(userId)).SendAsync(
+        await hub.Clients.Group(NotificationHub.UserGroup(userId)).SendAsync(
             "notificationReceived",
             new { id = notification.Id, title, message, link, category = category.ToString(), createdAtUtc = notification.CreatedAtUtc },
             cancellationToken);

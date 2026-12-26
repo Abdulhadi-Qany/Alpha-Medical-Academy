@@ -1,6 +1,12 @@
 const apiBase = (import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || '/api/v1');
 let accessToken: string | null = null;
 let refreshRequest: Promise<AuthSession | null> | null = null;
+let csrfToken: string | null = null;
+let csrfRequest: Promise<string> | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  csrfToken = token;
+}
 
 export interface User {
   id: string;
@@ -153,13 +159,19 @@ async function request<T>(path: string, init: RequestInit, allowRefresh: boolean
 
 async function requestRaw(path: string, init: RequestInit, allowRefresh: boolean): Promise<Response> {
   const headers = new Headers(init.headers);
-  if (init.body && !headers.has('Content-Type')) {
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (accessToken) {
     headers.set('Authorization', `Bearer ${accessToken}`);
   }
   headers.set('Accept', 'application/json');
+
+  const method = (init.method ?? 'GET').toUpperCase();
+  const isUnsafe = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+  if (path.startsWith('/auth/') && isUnsafe && !headers.has('X-CSRF-TOKEN')) {
+    headers.set('X-CSRF-TOKEN', await getCsrfToken());
+  }
 
   let response: Response;
   try {
@@ -201,6 +213,28 @@ async function getRefreshedSession(): Promise<AuthSession | null> {
     });
   }
   return refreshRequest;
+}
+
+function getCsrfToken(): Promise<string> {
+  if (csrfToken) return Promise.resolve(csrfToken);
+  if (!csrfRequest) {
+    csrfRequest = fetch(`${apiBase}/auth/csrf`, {
+      headers: { Accept: 'application/json' },
+      credentials: 'include',
+    })
+      .then(async (response) => {
+        if (!response.ok) {
+          throw ApiError.fromResponse(response, await readErrorResponse(response));
+        }
+        const data = (await response.json()) as { requestToken?: string };
+        csrfToken = data.requestToken ?? '';
+        return csrfToken;
+      })
+      .finally(() => {
+        csrfRequest = null;
+      });
+  }
+  return csrfRequest;
 }
 
 async function readErrorResponse(response: Response): Promise<ApiErrorResponse> {

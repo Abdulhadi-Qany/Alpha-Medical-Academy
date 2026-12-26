@@ -175,16 +175,37 @@ public sealed class SubscriptionService(
         if (current is not null && current.Status is SubscriptionStatus.Active or SubscriptionStatus.Trialing or SubscriptionStatus.PastDue)
             throw new InvalidOperationException("You already have an active subscription. Manage it from your membership page.");
 
+        // Check for active approved scholarship
         var now = DateTimeOffset.UtcNow;
+        var scholarshipApplications = await dbContext.ScholarshipApplications
+            .Include(sa => sa.Scholarship)
+            .Where(sa => sa.StudentUserId == studentId
+                && sa.Status == ScholarshipApplicationStatus.Approved
+                && sa.Scholarship.Status == ScholarshipStatus.Active)
+            .OrderByDescending(sa => sa.Scholarship.CoveragePercent)
+            .ToListAsync(cancellationToken);
+
+        var scholarshipApplication = scholarshipApplications
+            .FirstOrDefault(sa => sa.Scholarship.StartsAtUtc <= now && sa.Scholarship.EndsAtUtc >= now);
+
         var price = PriceFor(plan, interval);
+        decimal discountPercent = 0m;
+        if (scholarshipApplication != null)
+        {
+            discountPercent = Math.Min(scholarshipApplication.AwardedPercent ?? scholarshipApplication.Scholarship.CoveragePercent, 100m);
+        }
+
+        var finalPrice = Math.Round(price * (100m - discountPercent) / 100m, 2);
+        var subscriptionStatus = finalPrice == 0m ? SubscriptionStatus.Active : SubscriptionStatus.PendingPayment;
+
         var subscription = new Subscription
         {
             Id = Guid.NewGuid(),
             StudentUserId = studentId,
             MembershipPlanId = plan.Id,
-            Status = SubscriptionStatus.PendingPayment,
+            Status = subscriptionStatus,
             BillingInterval = interval,
-            Price = price,
+            Price = finalPrice,
             Currency = plan.Currency,
             CurrentPeriodStartUtc = now,
             CurrentPeriodEndUtc = AddInterval(now, interval),
@@ -192,10 +213,10 @@ public sealed class SubscriptionService(
             UpdatedAtUtc = now
         };
         dbContext.Subscriptions.Add(subscription);
-        AddEvent(subscription, SubscriptionEventType.Created, $"Subscription to {plan.Name} ({interval}) created.", price, plan.Currency, null);
+        AddEvent(subscription, SubscriptionEventType.Created, $"Subscription to {plan.Name} ({interval}) created.", finalPrice, plan.Currency, null);
 
-        var order = await CreateOrderAsync(subscription, plan, price, $"Membership: {plan.Name} ({interval})", cancellationToken);
-        var invoice = CreateInvoice(subscription, price, subscription.CurrentPeriodStartUtc, subscription.CurrentPeriodEndUtc);
+        var order = await CreateOrderAsync(subscription, plan, finalPrice, $"Membership: {plan.Name} ({interval})", cancellationToken);
+        var invoice = CreateInvoice(subscription, finalPrice, subscription.CurrentPeriodStartUtc, subscription.CurrentPeriodEndUtc);
         invoice.PaymentOrderId = order.Id;
         await dbContext.SaveChangesAsync(cancellationToken);
         return new SubscribeResult(subscription, order);
@@ -204,7 +225,7 @@ public sealed class SubscriptionService(
     public async Task<PlanChangeResult> UpgradeAsync(Guid studentId, Guid subscriptionId, Guid newPlanId, CancellationToken cancellationToken)
     {
         var subscription = await LoadOwnedAsync(studentId, subscriptionId, cancellationToken);
-        if (subscription.Status is SubscriptionStatus.Cancelled or SubscriptionStatus.Expired or SubscriptionStatus.PendingPayment)
+        if (subscription.Status is SubscriptionStatus.Cancelled or SubscriptionStatus.Expired)
             throw new InvalidOperationException("This subscription cannot be upgraded in its current state.");
         if (subscription.MembershipPlanId == newPlanId)
             throw new InvalidOperationException("You are already on this plan.");
@@ -217,6 +238,27 @@ public sealed class SubscriptionService(
         var currentPrice = subscription.Price;
         var newPrice = PriceFor(newPlan, subscription.BillingInterval);
         var delta = newPrice - currentPrice;
+
+        // For pending subscriptions, update the order amount to reflect new price
+        if (subscription.Status == SubscriptionStatus.PendingPayment)
+        {
+            subscription.MembershipPlanId = newPlan.Id;
+            subscription.Price = newPrice;
+            subscription.UpdatedAtUtc = now;
+            AddEvent(subscription, SubscriptionEventType.Upgraded, $"Plan changed to {newPlan.Name} before payment.", delta, subscription.Currency, null);
+
+            // Update the pending order amount
+            var pendingOrder = await dbContext.PaymentOrders
+                .FirstOrDefaultAsync(o => o.SubscriptionId == subscription.Id && o.Status == OrderStatus.Pending, cancellationToken);
+            if (pendingOrder != null)
+            {
+                var tax = Math.Round(newPrice * _payment.TaxRatePercent / 100m, 2);
+                pendingOrder.TotalAmount = newPrice + tax;
+            }
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return new PlanChangeResult(subscription, null);
+        }
 
         // A downgrade in price is handled as a scheduled change; an upgrade charges the prorated difference.
         if (delta <= 0 || !_options.ProrationEnabled)
@@ -279,6 +321,7 @@ public sealed class SubscriptionService(
     {
         var subscription = await LoadOwnedAsync(studentId, subscriptionId, cancellationToken);
         var now = DateTimeOffset.UtcNow;
+        var wasPendingPayment = subscription.Status == SubscriptionStatus.PendingPayment;
 
         if (immediate)
         {
@@ -287,6 +330,18 @@ public sealed class SubscriptionService(
             subscription.CancelAtPeriodEnd = false;
             AddEvent(subscription, SubscriptionEventType.Cancelled, "Subscription cancelled immediately.", null, subscription.Currency, actorUserId);
             await SetMembershipPointerAsync(subscription, MembershipStatus.Cancelled, cancellationToken);
+
+            // Cancel any pending order for this subscription
+            if (wasPendingPayment)
+            {
+                var pendingOrder = await dbContext.PaymentOrders
+                    .FirstOrDefaultAsync(o => o.SubscriptionId == subscription.Id && o.Status == OrderStatus.Pending, cancellationToken);
+                if (pendingOrder != null)
+                {
+                    pendingOrder.Status = OrderStatus.Cancelled;
+                    pendingOrder.FailureReason = "Subscription cancelled";
+                }
+            }
         }
         else
         {
@@ -337,7 +392,7 @@ public sealed class SubscriptionService(
     public async Task<SubscribeResult> ReactivateAsync(Guid studentId, Guid subscriptionId, CancellationToken cancellationToken)
     {
         var subscription = await LoadOwnedAsync(studentId, subscriptionId, cancellationToken);
-        if (subscription.Status is not (SubscriptionStatus.Cancelled or SubscriptionStatus.Expired))
+        if (subscription.Status is not (SubscriptionStatus.Cancelled or SubscriptionStatus.Expired) && !subscription.CancelAtPeriodEnd)
             throw new InvalidOperationException("Only a cancelled or expired subscription can be reactivated.");
 
         var plan = await dbContext.MembershipPlans.AsNoTracking()
@@ -345,6 +400,17 @@ public sealed class SubscriptionService(
             ?? throw new InvalidOperationException("The previous plan is no longer available.");
 
         var now = DateTimeOffset.UtcNow;
+
+        // If subscription is still active but scheduled for cancellation, just remove the flag
+        if (subscription.Status == SubscriptionStatus.Active && subscription.CancelAtPeriodEnd)
+        {
+            subscription.CancelAtPeriodEnd = false;
+            subscription.UpdatedAtUtc = now;
+            AddEvent(subscription, SubscriptionEventType.Reactivated, $"Subscription reactivated on {plan.Name}.", 0m, plan.Currency, null);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return new SubscribeResult(subscription, null);
+        }
+
         var price = PriceFor(plan, subscription.BillingInterval);
         subscription.Status = SubscriptionStatus.PendingPayment;
         subscription.Price = price;
@@ -376,6 +442,10 @@ public sealed class SubscriptionService(
 
         var periodStart = subscription.CurrentPeriodEndUtc;
         var periodEnd = AddInterval(periodStart, subscription.BillingInterval);
+        subscription.CurrentPeriodStartUtc = periodStart;
+        subscription.CurrentPeriodEndUtc = periodEnd;
+        subscription.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
         var invoice = CreateInvoice(subscription, price, periodStart, periodEnd);
 
         var order = await CreateOrderAsync(subscription, plan, price, $"Renewal: {plan.Name}", cancellationToken);
@@ -470,6 +540,16 @@ public sealed class SubscriptionService(
         if (subscription is null) return;
 
         var now = DateTimeOffset.UtcNow;
+
+        // If subscription is still pending payment, cancel the order
+        if (subscription.Status == SubscriptionStatus.PendingPayment)
+        {
+            order.Status = OrderStatus.Cancelled;
+            order.FailureReason = reason ?? "Payment failed";
+            await dbContext.SaveChangesAsync(cancellationToken);
+            return;
+        }
+
         subscription.FailedPaymentCount += 1;
         subscription.Status = SubscriptionStatus.PastDue;
         subscription.GracePeriodEndsAtUtc = now.AddDays(_options.GracePeriodDays);

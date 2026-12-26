@@ -9,12 +9,12 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [ApiController]
 [Route("api/v1/progress")]
 [Authorize]
-public sealed class ProgressAnalyticsController(ApplicationDbContext dbContext) : ControllerBase
+public sealed class ProgressAnalyticsController(ApplicationDbContext dbContext, AlphaMedicalAcademy.Server.Auth.ICurrentUserService currentUser) : ControllerBase
 {
     [HttpGet("overview")]
     public async Task<IActionResult> GetOverview(CancellationToken cancellationToken)
     {
-        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+        if (!currentUser.TryGetUserId(out var studentId)) return Unauthorized();
 
         var enrollments = await dbContext.Enrollments.AsNoTracking()
             .Where(e => e.StudentUserId == studentId)
@@ -73,7 +73,7 @@ public sealed class ProgressAnalyticsController(ApplicationDbContext dbContext) 
         [FromQuery] int days = 30,
         CancellationToken cancellationToken = default)
     {
-        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+        if (!currentUser.TryGetUserId(out var studentId)) return Unauthorized();
 
         var cutoff = DateTimeOffset.UtcNow.AddDays(-days);
         var dailyTime = await dbContext.LessonProgress.AsNoTracking()
@@ -89,7 +89,7 @@ public sealed class ProgressAnalyticsController(ApplicationDbContext dbContext) 
     [HttpGet("course/{courseId:guid}")]
     public async Task<IActionResult> GetCourseProgress(Guid courseId, CancellationToken cancellationToken)
     {
-        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+        if (!currentUser.TryGetUserId(out var studentId)) return Unauthorized();
 
         var enrollment = await dbContext.Enrollments.AsNoTracking()
             .SingleOrDefaultAsync(e => e.StudentUserId == studentId && e.CourseId == courseId);
@@ -138,7 +138,7 @@ public sealed class ProgressAnalyticsController(ApplicationDbContext dbContext) 
     [HttpGet("streak")]
     public async Task<IActionResult> GetStreak(CancellationToken cancellationToken)
     {
-        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+        if (!currentUser.TryGetUserId(out var studentId)) return Unauthorized();
 
         var current = await CalculateStreakAsync(studentId);
         var longest = await GetLongestStreakAsync(studentId);
@@ -200,21 +200,39 @@ public sealed class ProgressAnalyticsController(ApplicationDbContext dbContext) 
 
     private async Task<IReadOnlyCollection<CourseProgressSummaryResponse>> GetCourseProgressDetails(Guid studentId, HashSet<Guid> courseIds)
     {
-        return await dbContext.Enrollments.AsNoTracking()
+        if (courseIds.Count == 0) return Array.Empty<CourseProgressSummaryResponse>();
+
+        var totalByCourse = await dbContext.CourseSections.AsNoTracking()
+            .Where(s => courseIds.Contains(s.CourseId))
+            .SelectMany(s => s.Lessons)
+            .GroupBy(l => l.Section.CourseId)
+            .Select(g => new { CourseId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CourseId, x => x.Count);
+
+        var completedByCourse = await (from lp in dbContext.LessonProgress.AsNoTracking()
+            where lp.StudentUserId == studentId
+            join l in dbContext.CourseLessons.AsNoTracking() on lp.LessonId equals l.Id
+            join s in dbContext.CourseSections.AsNoTracking() on l.SectionId equals s.Id
+            where courseIds.Contains(s.CourseId)
+            select s.CourseId)
+            .GroupBy(courseId => courseId)
+            .Select(g => new { CourseId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.CourseId, x => x.Count);
+
+        var enrollments = await dbContext.Enrollments.AsNoTracking()
             .Where(e => e.StudentUserId == studentId && courseIds.Contains(e.CourseId))
             .Include(e => e.Course)
-            .Select(e => new CourseProgressSummaryResponse(
-                e.CourseId,
-                e.Course.Title,
-                e.Course.Status == CourseStatus.Published ? 1 : 0,
-                0, // completed lessons - would need join
-                0, // total lessons
-                0.0)) // progress %
             .ToListAsync();
+
+        return enrollments.Select(e =>
+        {
+            var total = totalByCourse.GetValueOrDefault(e.CourseId, 0);
+            var completed = completedByCourse.GetValueOrDefault(e.CourseId, 0);
+            var pct = total > 0 ? Math.Round((double)completed / total * 100, 1) : 0.0;
+            return new CourseProgressSummaryResponse(e.CourseId, e.Course.Title, e.Course.Status == CourseStatus.Published ? 1 : 0, completed, total, pct);
+        }).ToList();
     }
 
-    private bool TryGetStudentId(out Guid studentId) =>
-        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out studentId);
 }
 
 public sealed record ProgressOverviewResponse(

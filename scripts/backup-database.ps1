@@ -17,6 +17,12 @@ $file = Join-Path $BackupDir "$Database-$stamp.bak"
 Write-Host "Backing up $Database to $file ..."
 & sqlcmd -S $ServerInstance -E -Q "BACKUP DATABASE [$Database] TO DISK = N'$file' WITH INIT, COMPRESSION, CHECKSUM;"
 
+$verifySql = "RESTORE VERIFYONLY FROM DISK = N'$file' WITH CHECKSUM;"
+& sqlcmd -S $ServerInstance -E -Q $verifySql
+if ($LASTEXITCODE -ne 0) {
+    throw "Backup verification failed for $file"
+}
+
 # Retention: delete backups older than $RetainDays.
 $cutoff = (Get-Date).AddDays(-$RetainDays)
 Get-ChildItem -Path $BackupDir -Filter "$Database-*.bak" |

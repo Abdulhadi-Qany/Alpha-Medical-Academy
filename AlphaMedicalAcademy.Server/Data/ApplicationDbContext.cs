@@ -1,10 +1,11 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using AlphaMedicalAcademy.Server.Data.StudyPlanner;
 
 namespace AlphaMedicalAcademy.Server.Data;
 
-public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
 public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -40,6 +41,18 @@ public DbSet<CourseCategory> CourseCategories => Set<CourseCategory>();
     public DbSet<CourseWaitlist> CourseWaitlists => Set<CourseWaitlist>();
 
     public DbSet<CourseReview> CourseReviews => Set<CourseReview>();
+    public DbSet<CourseReviewResponse> CourseReviewResponses => Set<CourseReviewResponse>();
+    public DbSet<FeedbackCategory> FeedbackCategories => Set<FeedbackCategory>();
+    public DbSet<CourseReviewCategoryAssignment> CourseReviewCategoryAssignments => Set<CourseReviewCategoryAssignment>();
+    public DbSet<CourseEvaluationSurvey> CourseEvaluationSurveys => Set<CourseEvaluationSurvey>();
+    public DbSet<CourseEvaluationQuestion> CourseEvaluationQuestions => Set<CourseEvaluationQuestion>();
+    public DbSet<CourseEvaluationResponse> CourseEvaluationResponses => Set<CourseEvaluationResponse>();
+    public DbSet<CourseEvaluationAnswer> CourseEvaluationAnswers => Set<CourseEvaluationAnswer>();
+    public DbSet<CourseSuggestion> CourseSuggestions => Set<CourseSuggestion>();
+    public DbSet<CourseImprovementAction> CourseImprovementActions => Set<CourseImprovementAction>();
+    public DbSet<FeedbackAttentionRecord> FeedbackAttentionRecords => Set<FeedbackAttentionRecord>();
+    public DbSet<FeedbackSettings> FeedbackSettings => Set<FeedbackSettings>();
+    public DbSet<FeedbackAuditLog> FeedbackAuditLogs => Set<FeedbackAuditLog>();
 
     public DbSet<CourseStatusHistory> CourseStatusHistory => Set<CourseStatusHistory>();
 
@@ -56,10 +69,20 @@ public DbSet<CourseCategory> CourseCategories => Set<CourseCategory>();
     public DbSet<CourseFaq> CourseFaqs => Set<CourseFaq>();
 
     public DbSet<CourseRevision> CourseRevisions => Set<CourseRevision>();
+    public DbSet<CourseSubmission> CourseSubmissions => Set<CourseSubmission>();
+    public DbSet<CourseReviewComment> CourseReviewComments => Set<CourseReviewComment>();
 
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
 
     public DbSet<EnrollmentStatusHistory> EnrollmentStatusHistories => Set<EnrollmentStatusHistory>();
+
+    public DbSet<StudentAcademicNote> StudentAcademicNotes => Set<StudentAcademicNote>();
+    public DbSet<StudentFollowUpTask> StudentFollowUpTasks => Set<StudentFollowUpTask>();
+    public DbSet<StudentRiskIndicator> StudentRiskIndicators => Set<StudentRiskIndicator>();
+    public DbSet<StudentSupportActivity> StudentSupportActivities => Set<StudentSupportActivity>();
+    public DbSet<StudentEnrollmentActionLog> StudentEnrollmentActionLogs => Set<StudentEnrollmentActionLog>();
+    public DbSet<StudentCommunicationReference> StudentCommunicationReferences => Set<StudentCommunicationReference>();
+    public DbSet<StudentAttendanceCorrection> StudentAttendanceCorrections => Set<StudentAttendanceCorrection>();
 
     public DbSet<CourseSection> CourseSections => Set<CourseSection>();
 
@@ -88,6 +111,8 @@ public DbSet<LessonProgress> LessonProgress => Set<LessonProgress>();
     public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
 
     public DbSet<QuizAnswer> QuizAnswers => Set<QuizAnswer>();
+    public DbSet<AssessmentQuestionPool> AssessmentQuestionPools => Set<AssessmentQuestionPool>();
+    public DbSet<AssessmentQuestionPoolItem> AssessmentQuestionPoolItems => Set<AssessmentQuestionPoolItem>();
 
     public DbSet<AssessmentQuestion> AssessmentQuestions => Set<AssessmentQuestion>();
 
@@ -136,6 +161,62 @@ public DbSet<LessonProgress> LessonProgress => Set<LessonProgress>();
     public DbSet<StudentAchievement> StudentAchievements => Set<StudentAchievement>();
 
     public DbSet<CourseCertificate> CourseCertificates => Set<CourseCertificate>();
+    public DbSet<StudyGoal> StudyGoals => Set<StudyGoal>();
+
+    public DbSet<StudySession> StudySessions => Set<StudySession>();
+
+    public DbSet<StudyPlan> StudyPlans => Set<StudyPlan>();
+
+    public DbSet<QuestionBankItem> QuestionBankItems => Set<QuestionBankItem>();
+
+    public DbSet<QuestionReview> QuestionReviews => Set<QuestionReview>();
+
+    // Dashboard Read Models (mapped to views)
+    public DbSet<StudentDashboardSummary> StudentDashboardSummaries => Set<StudentDashboardSummary>();
+
+    public DbSet<StudentCourseProgress> StudentCourseProgresses => Set<StudentCourseProgress>();
+
+    public DbSet<StudentUpcomingActivity> StudentUpcomingActivities => Set<StudentUpcomingActivity>();
+
+    public DbSet<StudentScheduleItem> StudentScheduleItems => Set<StudentScheduleItem>();
+
+    public DbSet<StudentNotificationPreview> StudentNotificationPreviews => Set<StudentNotificationPreview>();
+
+    public DbSet<StudentReminder> StudentReminders => Set<StudentReminder>();
+
+    public DbSet<StudentRecentActivity> StudentRecentActivities => Set<StudentRecentActivity>();
+
+    public DbSet<StudentLearningAnalytics> StudentLearningAnalytics => Set<StudentLearningAnalytics>();
+
+    public DbSet<SpacedRepetitionSettings> SpacedRepetitionSettings => Set<SpacedRepetitionSettings>();
+
+    public DbSet<ClinicalCase> ClinicalCases => Set<ClinicalCase>();
+
+    public DbSet<ClinicalCaseAttachment> ClinicalCaseAttachments => Set<ClinicalCaseAttachment>();
+
+    public DbSet<ClinicalCaseComment> ClinicalCaseComments => Set<ClinicalCaseComment>();
+
+    public DbSet<CompetencyFramework> CompetencyFrameworks => Set<CompetencyFramework>();
+
+    public DbSet<Competency> Competencies => Set<Competency>();
+
+    public DbSet<CompetencyAssessment> CompetencyAssessments => Set<CompetencyAssessment>();
+
+    public DbSet<StudentCompetencyProgress> StudentCompetencyProgress => Set<StudentCompetencyProgress>();
+
+    public DbSet<StudentCompetencyAssessment> StudentCompetencyAssessments => Set<StudentCompetencyAssessment>();
+
+    public DbSet<CompetencyMilestone> CompetencyMilestones => Set<CompetencyMilestone>();
+
+    public DbSet<StudyGroup> StudyGroups => Set<StudyGroup>();
+
+    public DbSet<StudyGroupMember> StudyGroupMembers => Set<StudyGroupMember>();
+
+    public DbSet<StudyGroupPost> StudyGroupPosts => Set<StudyGroupPost>();
+
+    public DbSet<StudyGroupEvent> StudyGroupEvents => Set<StudyGroupEvent>();
+
+    public DbSet<StudyGroupEventAttendee> StudyGroupEventAttendees => Set<StudyGroupEventAttendee>();
 
     public DbSet<CertificateTemplate> CertificateTemplates => Set<CertificateTemplate>();
 
@@ -146,6 +227,9 @@ public DbSet<LessonProgress> LessonProgress => Set<LessonProgress>();
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
 
     public DbSet<CertificateApproval> CertificateApprovals => Set<CertificateApproval>();
+    public DbSet<CourseCompletionEvaluation> CourseCompletionEvaluations => Set<CourseCompletionEvaluation>();
+    public DbSet<CourseCompletionRuleHistory> CourseCompletionRuleHistories => Set<CourseCompletionRuleHistory>();
+    public DbSet<CertificateAuditLog> CertificateAuditLogs => Set<CertificateAuditLog>();
 
     public DbSet<FeePayment> FeePayments => Set<FeePayment>();
 
@@ -176,6 +260,10 @@ public DbSet<LessonProgress> LessonProgress => Set<LessonProgress>();
     public DbSet<Campaign> Campaigns => Set<Campaign>();
     public DbSet<CampaignCourse> CampaignCourses => Set<CampaignCourse>();
     public DbSet<CampaignCategory> CampaignCategories => Set<CampaignCategory>();
+    public DbSet<CoursePricingHistory> CoursePricingHistories => Set<CoursePricingHistory>();
+    public DbSet<MarketingEvent> MarketingEvents => Set<MarketingEvent>();
+    public DbSet<CourseLandingPageMetadata> CourseLandingPageMetadata => Set<CourseLandingPageMetadata>();
+    public DbSet<InstructorMarketingPreference> InstructorMarketingPreferences => Set<InstructorMarketingPreference>();
     public DbSet<Scholarship> Scholarships => Set<Scholarship>();
     public DbSet<ScholarshipCourse> ScholarshipCourses => Set<ScholarshipCourse>();
     public DbSet<ScholarshipApplication> ScholarshipApplications => Set<ScholarshipApplication>();
@@ -193,6 +281,11 @@ public DbSet<OrganizationCourse> OrganizationCourses => Set<OrganizationCourse>(
     public DbSet<InstructorCourseAssignment> InstructorCourseAssignments => Set<InstructorCourseAssignment>();
     public DbSet<InstructorEarnings> InstructorEarnings => Set<InstructorEarnings>();
     public DbSet<InstructorPayout> InstructorPayouts => Set<InstructorPayout>();
+    public DbSet<InstructorPayoutMethod> InstructorPayoutMethods => Set<InstructorPayoutMethod>();
+    public DbSet<InstructorFinancialLedgerEntry> InstructorFinancialLedgerEntries => Set<InstructorFinancialLedgerEntry>();
+    public DbSet<InstructorTaxProfile> InstructorTaxProfiles => Set<InstructorTaxProfile>();
+    public DbSet<InstructorFinancialStatement> InstructorFinancialStatements => Set<InstructorFinancialStatement>();
+    public DbSet<InstructorFinancialAuditEvent> InstructorFinancialAuditEvents => Set<InstructorFinancialAuditEvent>();
     public DbSet<LiveClass> LiveClasses => Set<LiveClass>();
     public DbSet<LiveClassAttendee> LiveClassAttendees => Set<LiveClassAttendee>();
     public DbSet<LiveClassRegistration> LiveClassRegistrations => Set<LiveClassRegistration>();
@@ -212,6 +305,7 @@ public DbSet<OrganizationCourse> OrganizationCourses => Set<OrganizationCourse>(
     public DbSet<GroupMembership> GroupMemberships => Set<GroupMembership>();
 
     public DbSet<AssignmentSubmission> AssignmentSubmissions => Set<AssignmentSubmission>();
+    public DbSet<AssignmentTemplate> AssignmentTemplates => Set<AssignmentTemplate>();
 
     public DbSet<AssignmentAttachment> AssignmentAttachments => Set<AssignmentAttachment>();
 
@@ -244,6 +338,9 @@ public DbSet<OrganizationCourse> OrganizationCourses => Set<OrganizationCourse>(
     public DbSet<ForumReport> ForumReports => Set<ForumReport>();
     public DbSet<ForumModerationAction> ForumModerationActions => Set<ForumModerationAction>();
     public DbSet<ForumPostingSuspension> ForumPostingSuspensions => Set<ForumPostingSuspension>();
+    public DbSet<CourseCommunitySettings> CourseCommunitySettings => Set<CourseCommunitySettings>();
+    public DbSet<CommunityCategory> CommunityCategories => Set<CommunityCategory>();
+    public DbSet<DiscussionContentHistory> DiscussionContentHistories => Set<DiscussionContentHistory>();
 
     public DbSet<MessageConversation> MessageConversations => Set<MessageConversation>();
     public DbSet<MessageParticipant> MessageParticipants => Set<MessageParticipant>();
@@ -251,6 +348,8 @@ public DbSet<OrganizationCourse> OrganizationCourses => Set<OrganizationCourse>(
     public DbSet<MessageAttachment> MessageAttachments => Set<MessageAttachment>();
     public DbSet<MessageBlock> MessageBlocks => Set<MessageBlock>();
     public DbSet<MessageReport> MessageReports => Set<MessageReport>();
+    public DbSet<InstructorCommunicationSettings> InstructorCommunicationSettings => Set<InstructorCommunicationSettings>();
+    public DbSet<InstructorCommunicationAuditEvent> InstructorCommunicationAuditEvents => Set<InstructorCommunicationAuditEvent>();
 
     public DbSet<NotificationDeliveryJob> NotificationDeliveryJobs => Set<NotificationDeliveryJob>();
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
@@ -259,6 +358,19 @@ public DbSet<OrganizationCourse> OrganizationCourses => Set<OrganizationCourse>(
     public DbSet<NotificationUnsubscribe> NotificationUnsubscribes => Set<NotificationUnsubscribe>();
     public DbSet<NotificationDigest> NotificationDigests => Set<NotificationDigest>();
     public DbSet<NotificationConsent> NotificationConsents => Set<NotificationConsent>();
+
+    public DbSet<InstructorAccountPreference> InstructorAccountPreferences => Set<InstructorAccountPreference>();
+    public DbSet<InstructorAppearancePreference> InstructorAppearancePreferences => Set<InstructorAppearancePreference>();
+    public DbSet<InstructorLocalizationPreference> InstructorLocalizationPreferences => Set<InstructorLocalizationPreference>();
+    public DbSet<InstructorTeachingPreference> InstructorTeachingPreferences => Set<InstructorTeachingPreference>();
+    public DbSet<InstructorWorkspacePreference> InstructorWorkspacePreferences => Set<InstructorWorkspacePreference>();
+    public DbSet<InstructorCalendarPreference> InstructorCalendarPreferences => Set<InstructorCalendarPreference>();
+    public DbSet<InstructorCommunicationConsent> InstructorCommunicationConsents => Set<InstructorCommunicationConsent>();
+    public DbSet<InstructorSavedView> InstructorSavedViews => Set<InstructorSavedView>();
+    public DbSet<InstructorSettingsAuditLog> InstructorSettingsAuditLogs => Set<InstructorSettingsAuditLog>();
+    public DbSet<AccountDataExportRequest> AccountDataExportRequests => Set<AccountDataExportRequest>();
+    public DbSet<AccountLifecycleRequest> AccountLifecycleRequests => Set<AccountLifecycleRequest>();
+    public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
@@ -281,7 +393,14 @@ public DbSet<OrganizationCourse> OrganizationCourses => Set<OrganizationCourse>(
     public DbSet<VideoBookmark> VideoBookmarks => Set<VideoBookmark>();
     public DbSet<VideoProcessingEvent> VideoProcessingEvents => Set<VideoProcessingEvent>();
 
-public DbSet<InstructorApplication> InstructorApplications => Set<InstructorApplication>();
+    public DbSet<InstructorApplication> InstructorApplications => Set<InstructorApplication>();
+    public DbSet<InstructorApplicationDocument> InstructorApplicationDocuments => Set<InstructorApplicationDocument>();
+    public DbSet<InstructorApplicationCredential> InstructorApplicationCredentials => Set<InstructorApplicationCredential>();
+    public DbSet<InstructorApplicationReviewAction> InstructorApplicationReviewActions => Set<InstructorApplicationReviewAction>();
+    public DbSet<InstructorApplicationRevision> InstructorApplicationRevisions => Set<InstructorApplicationRevision>();
+    public DbSet<ApplicationConsentRecord> ApplicationConsentRecords => Set<ApplicationConsentRecord>();
+    public DbSet<InstructorOnboarding> InstructorOnboardings => Set<InstructorOnboarding>();
+    public DbSet<InstructorOnboardingTask> InstructorOnboardingTasks => Set<InstructorOnboardingTask>();
     public DbSet<PasswordHistory> PasswordHistories => Set<PasswordHistory>();
     public DbSet<SecurityAuditEvent> SecurityAuditEvents => Set<SecurityAuditEvent>();
     public DbSet<EmailChangeRequest> EmailChangeRequests => Set<EmailChangeRequest>();
@@ -299,6 +418,20 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
     public DbSet<MembershipPlan> MembershipPlans => Set<MembershipPlan>();
 
     public DbSet<InstructorProfile> InstructorProfiles => Set<InstructorProfile>();
+    public DbSet<InstructorResearchInterest> InstructorResearchInterests => Set<InstructorResearchInterest>();
+    public DbSet<InstructorPublication> InstructorPublications => Set<InstructorPublication>();
+    public DbSet<InstructorAchievement> InstructorAchievements => Set<InstructorAchievement>();
+    public DbSet<InstructorTeachingExperience> InstructorTeachingExperiences => Set<InstructorTeachingExperience>();
+    public DbSet<InstructorLanguage> InstructorLanguages => Set<InstructorLanguage>();
+    public DbSet<InstructorExternalLink> InstructorExternalLinks => Set<InstructorExternalLink>();
+    public DbSet<InstructorProfileRevision> InstructorProfileRevisions => Set<InstructorProfileRevision>();
+    public DbSet<InstructorProfileAnalytics> InstructorProfileAnalytics => Set<InstructorProfileAnalytics>();
+    public DbSet<InstructorEducation> InstructorEducations => Set<InstructorEducation>();
+    public DbSet<InstructorExperience> InstructorExperiences => Set<InstructorExperience>();
+    public DbSet<InstructorCertification> InstructorCertifications => Set<InstructorCertification>();
+    public DbSet<Specialization> Specializations => Set<Specialization>();
+    public DbSet<InstructorSpecialization> InstructorSpecializations => Set<InstructorSpecialization>();
+    public DbSet<InstructorProfileVerification> InstructorProfileVerifications => Set<InstructorProfileVerification>();
 
     public DbSet<FaqItem> FaqItems => Set<FaqItem>();
 
@@ -380,8 +513,12 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(course => course.Language).HasMaxLength(10).IsRequired();
             entity.Property(course => course.Price).HasPrecision(10, 2);
             entity.Property(course => course.DiscountPrice).HasPrecision(10, 2);
+            entity.Property(course => course.LearningHours).HasPrecision(10, 2);
             entity.Property(course => course.Status).HasConversion<string>().HasMaxLength(24);
             entity.Property(course => course.Difficulty).HasConversion<string>().HasMaxLength(24);
+            entity.HasCheckConstraint("CK_Course_Price_NonNegative", "[Price] >= 0");
+            entity.HasCheckConstraint("CK_Course_DiscountPrice_NonNegative", "[DiscountPrice] IS NULL OR [DiscountPrice] >= 0");
+            entity.HasCheckConstraint("CK_Course_LearningHours_NonNegative", "[LearningHours] >= 0");
             entity.HasIndex(course => course.Slug).IsUnique();
             entity.HasIndex(course => new { course.Status, course.CreatedAtUtc });
             entity.HasIndex(course => new { course.DepartmentId, course.Status });
@@ -390,6 +527,7 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.HasIndex(course => new { course.Status, course.DurationMinutes });
             entity.HasIndex(course => new { course.Status, course.InstructorUserId });
             entity.HasIndex(course => new { course.Status, course.IsFeatured });
+            entity.HasIndex(course => new { course.Status, course.PublishedAtUtc, course.Id });
             entity.HasOne(course => course.Department).WithMany(department => department.Courses)
                 .HasForeignKey(course => course.DepartmentId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(course => course.Category).WithMany(category => category.Courses)
@@ -410,8 +548,12 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
         {
             entity.HasKey(subcategory => subcategory.Id);
             entity.Property(subcategory => subcategory.Name).HasMaxLength(100).IsRequired();
+            entity.Property(subcategory => subcategory.NameFa).HasMaxLength(100);
+            entity.Property(subcategory => subcategory.NamePs).HasMaxLength(100);
             entity.Property(subcategory => subcategory.Slug).HasMaxLength(120).IsRequired();
             entity.Property(subcategory => subcategory.Description).HasMaxLength(1000).IsRequired();
+            entity.Property(subcategory => subcategory.DescriptionFa).HasMaxLength(1000);
+            entity.Property(subcategory => subcategory.DescriptionPs).HasMaxLength(1000);
             entity.HasIndex(subcategory => new { subcategory.CategoryId, subcategory.Slug }).IsUnique();
             entity.HasOne(subcategory => subcategory.Category).WithMany(category => category.Subcategories)
                 .HasForeignKey(subcategory => subcategory.CategoryId).OnDelete(DeleteBehavior.Cascade);
@@ -524,10 +666,138 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.HasKey(review => review.Id);
             entity.HasIndex(review => new { review.CourseId, review.StudentUserId }).IsUnique();
             entity.HasIndex(review => new { review.CourseId, review.Rating });
+            entity.Property(review => review.Status).HasConversion<string>().HasMaxLength(24);
             entity.HasOne(review => review.Course).WithMany(course => course.Reviews)
                 .HasForeignKey(review => review.CourseId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(review => review.Student).WithMany()
                 .HasForeignKey(review => review.StudentUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CourseReviewResponse>(entity =>
+        {
+            entity.HasKey(response => response.Id);
+            entity.Property(response => response.Content).HasMaxLength(8000).IsRequired();
+            entity.Property(response => response.Visibility).HasConversion<string>().HasMaxLength(24);
+            entity.Property(response => response.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(response => new { response.ReviewId, response.CreatedAtUtc });
+            entity.HasOne(response => response.Review).WithMany()
+                .HasForeignKey(response => response.ReviewId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(response => response.Instructor).WithMany()
+                .HasForeignKey(response => response.InstructorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<FeedbackCategory>(entity =>
+        {
+            entity.HasKey(category => category.Id);
+            entity.Property(category => category.Name).HasMaxLength(100).IsRequired();
+            entity.Property(category => category.Description).HasMaxLength(1000);
+            entity.HasIndex(category => new { category.CourseId, category.Name });
+            entity.HasOne(category => category.Course).WithMany()
+                .HasForeignKey(category => category.CourseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CourseReviewCategoryAssignment>(entity =>
+        {
+            entity.HasKey(assignment => assignment.Id);
+            entity.Property(assignment => assignment.ClassificationSource).HasMaxLength(24);
+            entity.HasIndex(assignment => new { assignment.ReviewId, assignment.CategoryId }).IsUnique();
+            entity.HasOne(assignment => assignment.Review).WithMany()
+                .HasForeignKey(assignment => assignment.ReviewId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(assignment => assignment.Category).WithMany()
+                .HasForeignKey(assignment => assignment.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CourseEvaluationSurvey>(entity =>
+        {
+            entity.HasKey(survey => survey.Id);
+            entity.Property(survey => survey.Title).HasMaxLength(200).IsRequired();
+            entity.Property(survey => survey.Description).HasMaxLength(5000);
+            entity.Property(survey => survey.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(survey => new { survey.CourseId, survey.Status, survey.CreatedAtUtc });
+            entity.HasOne(survey => survey.Course).WithMany()
+                .HasForeignKey(survey => survey.CourseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(survey => survey.CreatedByInstructor).WithMany()
+                .HasForeignKey(survey => survey.CreatedByInstructorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CourseEvaluationQuestion>(entity =>
+        {
+            entity.HasKey(question => question.Id);
+            entity.Property(question => question.QuestionText).HasMaxLength(1000).IsRequired();
+            entity.Property(question => question.QuestionType).HasConversion<string>().HasMaxLength(24);
+            entity.Property(question => question.ConfigurationJson).HasMaxLength(8000);
+            entity.HasIndex(question => new { question.SurveyId, question.DisplayOrder });
+            entity.HasOne(question => question.Survey).WithMany(survey => survey.Questions)
+                .HasForeignKey(question => question.SurveyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CourseEvaluationResponse>(entity =>
+        {
+            entity.HasKey(response => response.Id);
+            entity.HasIndex(response => new { response.SurveyId, response.SubmittedAtUtc });
+            entity.HasOne(response => response.Survey).WithMany(survey => survey.Responses)
+                .HasForeignKey(response => response.SurveyId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(response => response.Student).WithMany()
+                .HasForeignKey(response => response.StudentUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CourseEvaluationAnswer>(entity =>
+        {
+            entity.HasKey(answer => answer.Id);
+            entity.Property(answer => answer.AnswerValue).HasMaxLength(20000).IsRequired();
+            entity.HasIndex(answer => new { answer.ResponseId, answer.QuestionId }).IsUnique();
+            entity.HasOne(answer => answer.Response).WithMany(response => response.Answers)
+                .HasForeignKey(answer => answer.ResponseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(answer => answer.Question).WithMany()
+                .HasForeignKey(answer => answer.QuestionId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CourseSuggestion>(entity =>
+        {
+            entity.HasKey(suggestion => suggestion.Id);
+            entity.Property(suggestion => suggestion.Title).HasMaxLength(200).IsRequired();
+            entity.Property(suggestion => suggestion.Description).HasMaxLength(5000).IsRequired();
+            entity.Property(suggestion => suggestion.Status).HasConversion<string>().HasMaxLength(24);
+            entity.Property(suggestion => suggestion.InternalNote).HasMaxLength(5000);
+            entity.HasIndex(suggestion => new { suggestion.CourseId, suggestion.Status, suggestion.CreatedAtUtc });
+        });
+
+        builder.Entity<CourseImprovementAction>(entity =>
+        {
+            entity.HasKey(action => action.Id);
+            entity.Property(action => action.Title).HasMaxLength(200).IsRequired();
+            entity.Property(action => action.Description).HasMaxLength(5000).IsRequired();
+            entity.Property(action => action.Priority).HasConversion<string>().HasMaxLength(24);
+            entity.Property(action => action.Status).HasConversion<string>().HasMaxLength(24);
+            entity.Property(action => action.ResolutionReason).HasMaxLength(2000);
+            entity.HasIndex(action => new { action.CourseId, action.Status, action.DueAtUtc });
+        });
+
+        builder.Entity<FeedbackAttentionRecord>(entity =>
+        {
+            entity.HasKey(record => record.Id);
+            entity.Property(record => record.FeedbackType).HasMaxLength(32).IsRequired();
+            entity.Property(record => record.Priority).HasConversion<string>().HasMaxLength(24);
+            entity.Property(record => record.Status).HasConversion<string>().HasMaxLength(24);
+            entity.Property(record => record.EscalationReason).HasMaxLength(2000);
+            entity.Property(record => record.ResolutionNote).HasMaxLength(2000);
+            entity.HasIndex(record => new { record.CourseId, record.Status, record.CreatedAtUtc });
+        });
+
+        builder.Entity<FeedbackSettings>(entity =>
+        {
+            entity.HasKey(settings => settings.Id);
+            entity.HasIndex(settings => settings.CourseId).IsUnique();
+        });
+
+        builder.Entity<FeedbackAuditLog>(entity =>
+        {
+            entity.HasKey(log => log.Id);
+            entity.Property(log => log.EntityType).HasMaxLength(64).IsRequired();
+            entity.Property(log => log.ActionType).HasMaxLength(64).IsRequired();
+            entity.Property(log => log.PreviousState).HasMaxLength(2000);
+            entity.Property(log => log.NewState).HasMaxLength(2000);
+            entity.HasIndex(log => new { log.EntityType, log.EntityId, log.CreatedAtUtc });
         });
 
         builder.Entity<CourseStatusHistory>(entity =>
@@ -538,6 +808,36 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
                 .HasForeignKey(history => history.CourseId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(history => history.ChangedBy).WithMany()
                 .HasForeignKey(history => history.ChangedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<CourseSubmission>(entity =>
+        {
+            entity.HasKey(submission => submission.Id);
+            entity.Property(submission => submission.RevisionSummary).HasMaxLength(1000);
+            entity.Property(submission => submission.ReviewDecision).HasMaxLength(1000);
+            entity.Property(submission => submission.ReviewerComments).HasMaxLength(4000);
+            entity.Property(submission => submission.Status).HasConversion<string>().HasMaxLength(30);
+            entity.HasIndex(submission => new { submission.CourseId, submission.VersionNumber }).IsUnique();
+            entity.HasIndex(submission => new { submission.Status, submission.SubmittedAtUtc });
+            entity.HasOne(submission => submission.Course).WithMany(course => course.Submissions)
+                .HasForeignKey(submission => submission.CourseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(submission => submission.SubmittedBy).WithMany()
+                .HasForeignKey(submission => submission.SubmittedByInstructorId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(submission => submission.Reviewer).WithMany()
+                .HasForeignKey(submission => submission.ReviewerId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<CourseReviewComment>(entity =>
+        {
+            entity.HasKey(comment => comment.Id);
+            entity.Property(comment => comment.CourseField).HasMaxLength(200);
+            entity.Property(comment => comment.Comment).HasMaxLength(4000).IsRequired();
+            entity.Property(comment => comment.RequestedAction).HasMaxLength(100).IsRequired();
+            entity.HasIndex(comment => new { comment.CourseSubmissionId, comment.CreatedAtUtc });
+            entity.HasOne(comment => comment.CourseSubmission).WithMany(submission => submission.ReviewComments)
+                .HasForeignKey(comment => comment.CourseSubmissionId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(comment => comment.Reviewer).WithMany()
+                .HasForeignKey(comment => comment.ReviewerId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<CourseCompletionSettings>(entity =>
@@ -670,6 +970,8 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(progress => progress.WatchedPercent).HasPrecision(5, 2);
             entity.Property(progress => progress.TotalWatchTimeSeconds).HasDefaultValue(0);
             entity.Property(progress => progress.AccessCount).HasDefaultValue(0);
+            entity.HasCheckConstraint("CK_LessonProgress_Position_NonNegative", "[LastPositionSeconds] >= 0");
+            entity.HasCheckConstraint("CK_LessonProgress_WatchedPercent_Range", "[WatchedPercent] >= 0 AND [WatchedPercent] <= 100");
             entity.HasIndex(progress => new { progress.StudentUserId, progress.LessonId }).IsUnique();
             entity.HasOne(progress => progress.Student).WithMany()
                 .HasForeignKey(progress => progress.StudentUserId).OnDelete(DeleteBehavior.Cascade);
@@ -763,6 +1065,37 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
                 .HasForeignKey(rule => rule.CourseId).OnDelete(DeleteBehavior.Cascade);
         });
 
+        builder.Entity<CourseCompletionEvaluation>(entity =>
+        {
+            entity.HasKey(evaluation => evaluation.Id);
+            entity.Property(evaluation => evaluation.Status).HasConversion<string>().HasMaxLength(32);
+            entity.Property(evaluation => evaluation.OutstandingRequirementsJson).HasMaxLength(8000);
+            entity.Property(evaluation => evaluation.SourceDataJson).HasMaxLength(8000);
+            entity.HasIndex(evaluation => new { evaluation.EnrollmentId, evaluation.EvaluatedAtUtc });
+            entity.HasOne(evaluation => evaluation.Enrollment).WithMany()
+                .HasForeignKey(evaluation => evaluation.EnrollmentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CourseCompletionRuleHistory>(entity =>
+        {
+            entity.HasKey(history => history.Id);
+            entity.Property(history => history.RequirementType).HasMaxLength(64).IsRequired();
+            entity.Property(history => history.Threshold).HasPrecision(10, 2);
+            entity.Property(history => history.ChangeReason).HasMaxLength(1000);
+            entity.HasIndex(history => new { history.CourseId, history.ChangedAtUtc });
+        });
+
+        builder.Entity<CertificateAuditLog>(entity =>
+        {
+            entity.HasKey(log => log.Id);
+            entity.Property(log => log.Action).HasMaxLength(64).IsRequired();
+            entity.Property(log => log.PreviousStatus).HasMaxLength(32);
+            entity.Property(log => log.NewStatus).HasMaxLength(32);
+            entity.Property(log => log.Reason).HasMaxLength(1000);
+            entity.HasIndex(log => new { log.CertificateId, log.OccurredAtUtc });
+            entity.HasIndex(log => new { log.EnrollmentId, log.OccurredAtUtc });
+        });
+
         builder.Entity<CertificateVerificationLog>(entity =>
         {
             entity.HasKey(log => log.Id);
@@ -813,10 +1146,18 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(order => order.Currency).HasMaxLength(3).IsRequired();
             entity.Property(order => order.ProviderName).HasMaxLength(40);
             entity.Property(order => order.FailureReason).HasMaxLength(1000);
+            entity.Property(order => order.SubtotalAmount).HasPrecision(18, 2);
+            entity.Property(order => order.DiscountAmount).HasPrecision(18, 2);
+            entity.Property(order => order.TaxAmount).HasPrecision(18, 2);
+            entity.Property(order => order.TotalAmount).HasPrecision(18, 2);
             entity.HasIndex(order => order.OrderNumber).IsUnique();
             entity.HasIndex(order => order.StudentUserId);
             entity.HasIndex(order => order.Status);
             entity.HasIndex(order => order.SubscriptionId);
+            entity.HasCheckConstraint("CK_PaymentOrder_Subtotal_NonNegative", "[SubtotalAmount] >= 0");
+            entity.HasCheckConstraint("CK_PaymentOrder_Discount_NonNegative", "[DiscountAmount] >= 0");
+            entity.HasCheckConstraint("CK_PaymentOrder_Tax_NonNegative", "[TaxAmount] >= 0");
+            entity.HasCheckConstraint("CK_PaymentOrder_Total_NonNegative", "[TotalAmount] >= 0");
             entity.HasOne(order => order.Student).WithMany()
                 .HasForeignKey(order => order.StudentUserId).OnDelete(DeleteBehavior.Restrict);
         });
@@ -839,10 +1180,15 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(transaction => transaction.Currency).HasMaxLength(3).IsRequired();
             entity.Property(transaction => transaction.FailureReason).HasMaxLength(1000);
             entity.Property(transaction => transaction.IdempotencyKey).HasMaxLength(120);
+            entity.Property(transaction => transaction.Amount).HasPrecision(18, 2);
+            entity.Property(transaction => transaction.RefundedAmount).HasPrecision(18, 2);
             entity.HasIndex(transaction => transaction.TransactionNumber).IsUnique();
             entity.HasIndex(transaction => transaction.OrderId);
             entity.HasIndex(transaction => transaction.Status);
+            entity.HasIndex(transaction => new { transaction.Status, transaction.CreatedAtUtc });
             entity.HasIndex(transaction => new { transaction.Provider, transaction.IdempotencyKey }).IsUnique();
+            entity.HasCheckConstraint("CK_PaymentTransaction_Amount_NonNegative", "[Amount] >= 0");
+            entity.HasCheckConstraint("CK_PaymentTransaction_Refunded_NonNegative", "[RefundedAmount] >= 0");
             entity.HasOne(transaction => transaction.Order).WithMany(order => order.Transactions)
                 .HasForeignKey(transaction => transaction.OrderId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -853,6 +1199,8 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(refund => refund.Currency).HasMaxLength(3).IsRequired();
             entity.Property(refund => refund.Reason).HasMaxLength(1000);
             entity.HasIndex(refund => refund.TransactionId);
+            entity.Property(refund => refund.Amount).HasPrecision(10, 2);
+            entity.HasCheckConstraint("CK_PaymentRefund_Amount_NonNegative", "[Amount] >= 0");
             entity.HasOne(refund => refund.Transaction).WithMany(transaction => transaction.Refunds)
                 .HasForeignKey(refund => refund.TransactionId).OnDelete(DeleteBehavior.Cascade);
         });
@@ -893,6 +1241,8 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.HasKey(subscription => subscription.Id);
             entity.Property(subscription => subscription.Currency).HasMaxLength(3).IsRequired();
             entity.Property(subscription => subscription.Price).HasPrecision(10, 2);
+            entity.HasCheckConstraint("CK_Subscription_Price_NonNegative", "[Price] >= 0");
+            entity.HasCheckConstraint("CK_Subscription_Period_Valid", "[CurrentPeriodEndUtc] >= [CurrentPeriodStartUtc]");
             entity.HasIndex(subscription => subscription.StudentUserId);
             entity.HasIndex(subscription => new { subscription.Status, subscription.CurrentPeriodEndUtc });
             entity.HasOne(subscription => subscription.Student).WithMany()
@@ -913,6 +1263,8 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(invoice => invoice.InvoiceNumber).HasMaxLength(64).IsRequired();
             entity.Property(invoice => invoice.Currency).HasMaxLength(3).IsRequired();
             entity.Property(invoice => invoice.Amount).HasPrecision(10, 2);
+            entity.HasCheckConstraint("CK_SubscriptionInvoice_Amount_NonNegative", "[Amount] >= 0");
+            entity.HasCheckConstraint("CK_SubscriptionInvoice_Period_Valid", "[BillingPeriodEndUtc] >= [BillingPeriodStartUtc]");
             entity.HasIndex(invoice => invoice.InvoiceNumber).IsUnique();
             entity.HasIndex(invoice => new { invoice.SubscriptionId, invoice.Status });
             entity.HasOne(invoice => invoice.PaymentOrder).WithMany()
@@ -931,6 +1283,8 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
         {
             entity.HasKey(coupon => coupon.Id);
             entity.Property(coupon => coupon.Code).HasMaxLength(40).IsRequired();
+            entity.Property(coupon => coupon.Name).HasMaxLength(200);
+            entity.Property(coupon => coupon.InternalNotes).HasMaxLength(2000);
             entity.Property(coupon => coupon.Description).HasMaxLength(500);
             entity.Property(coupon => coupon.Currency).HasMaxLength(3).IsRequired();
             entity.Property(coupon => coupon.Value).HasPrecision(10, 2);
@@ -999,6 +1353,69 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.HasIndex(category => new { category.CampaignId, category.CategoryId }).IsUnique();
             entity.HasOne(category => category.Category).WithMany()
                 .HasForeignKey(category => category.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CoursePricingHistory>(entity =>
+        {
+            entity.HasKey(history => history.Id);
+            entity.Property(history => history.Currency).HasMaxLength(3).IsRequired();
+            entity.Property(history => history.PreviousPrice).HasPrecision(10, 2);
+            entity.Property(history => history.NewPrice).HasPrecision(10, 2);
+            entity.Property(history => history.PreviousDiscountPrice).HasPrecision(10, 2);
+            entity.Property(history => history.NewDiscountPrice).HasPrecision(10, 2);
+            entity.Property(history => history.Reason).HasMaxLength(2000).IsRequired();
+            entity.Property(history => history.ApprovalStatus).HasMaxLength(32);
+            entity.HasIndex(history => new { history.CourseId, history.ChangedAtUtc });
+            entity.HasOne(history => history.Course).WithMany()
+                .HasForeignKey(history => history.CourseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(history => history.ChangedBy).WithMany()
+                .HasForeignKey(history => history.ChangedByUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<MarketingEvent>(entity =>
+        {
+            entity.HasKey(marketingEvent => marketingEvent.Id);
+            entity.Property(marketingEvent => marketingEvent.EventType).HasConversion<string>().HasMaxLength(32);
+            entity.Property(marketingEvent => marketingEvent.AttributionSource).HasConversion<string>().HasMaxLength(24);
+            entity.Property(marketingEvent => marketingEvent.SourceParameter).HasMaxLength(500);
+            entity.HasIndex(marketingEvent => new { marketingEvent.CourseId, marketingEvent.OccurredAtUtc });
+            entity.HasIndex(marketingEvent => new { marketingEvent.CampaignId, marketingEvent.OccurredAtUtc });
+            entity.HasIndex(marketingEvent => new { marketingEvent.CouponId, marketingEvent.OccurredAtUtc });
+            entity.HasOne(marketingEvent => marketingEvent.Course).WithMany()
+                .HasForeignKey(marketingEvent => marketingEvent.CourseId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(marketingEvent => marketingEvent.Campaign).WithMany()
+                .HasForeignKey(marketingEvent => marketingEvent.CampaignId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(marketingEvent => marketingEvent.Coupon).WithMany()
+                .HasForeignKey(marketingEvent => marketingEvent.CouponId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(marketingEvent => marketingEvent.Student).WithMany()
+                .HasForeignKey(marketingEvent => marketingEvent.StudentUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<CourseLandingPageMetadata>(entity =>
+        {
+            entity.HasKey(metadata => metadata.Id);
+            entity.Property(metadata => metadata.SeoTitle).HasMaxLength(180);
+            entity.Property(metadata => metadata.MetaDescription).HasMaxLength(500);
+            entity.Property(metadata => metadata.CanonicalUrl).HasMaxLength(2048);
+            entity.Property(metadata => metadata.SearchKeywords).HasMaxLength(1000);
+            entity.Property(metadata => metadata.SocialTitle).HasMaxLength(180);
+            entity.Property(metadata => metadata.SocialDescription).HasMaxLength(500);
+            entity.Property(metadata => metadata.SocialPreviewImageUrl).HasMaxLength(2048);
+            entity.Property(metadata => metadata.Status).HasMaxLength(32);
+            entity.HasIndex(metadata => metadata.CourseId).IsUnique();
+            entity.HasOne(metadata => metadata.Course).WithMany()
+                .HasForeignKey(metadata => metadata.CourseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorMarketingPreference>(entity =>
+        {
+            entity.HasKey(preference => preference.Id);
+            entity.Property(preference => preference.DefaultTimezone).HasMaxLength(64).IsRequired();
+            entity.Property(preference => preference.DefaultCurrency).HasMaxLength(3).IsRequired();
+            entity.Property(preference => preference.DefaultTrackingParameters).HasMaxLength(2000);
+            entity.HasIndex(preference => preference.InstructorProfileId).IsUnique();
+            entity.HasOne(preference => preference.InstructorProfile).WithMany()
+                .HasForeignKey(preference => preference.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<Scholarship>(entity =>
@@ -1079,6 +1496,7 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.HasIndex(notification => new { notification.RecipientUserId, notification.CreatedAtUtc });
             entity.HasIndex(notification => new { notification.RecipientUserId, notification.ReadAtUtc });
             entity.HasIndex(notification => new { notification.RecipientUserId, notification.IsArchived });
+            entity.HasIndex(notification => new { notification.RecipientUserId, notification.IsArchived, notification.CreatedAtUtc });
             entity.HasIndex(notification => new { notification.RecipientUserId, notification.DedupeKey })
                 .IsUnique().HasFilter("[DedupeKey] IS NOT NULL");
             entity.HasOne(notification => notification.Recipient).WithMany()
@@ -1107,6 +1525,7 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(assignment => assignment.AllowedFileTypes).HasMaxLength(500).IsRequired();
             entity.Property(assignment => assignment.ReferenceAttachments).HasMaxLength(8000);
             entity.Property(assignment => assignment.RubricJson).HasMaxLength(8000);
+            entity.Property(assignment => assignment.Status).HasConversion<string>().HasMaxLength(24);
             entity.HasIndex(assignment => new { assignment.CourseId, assignment.DueAtUtc });
             entity.HasOne(assignment => assignment.Course).WithMany()
                 .HasForeignKey(assignment => assignment.CourseId).OnDelete(DeleteBehavior.Cascade);
@@ -1132,6 +1551,22 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
                 .HasForeignKey(submission => submission.StudentUserId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(submission => submission.Reviewer).WithMany()
                 .HasForeignKey(submission => submission.ReviewerUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<AssignmentTemplate>(entity =>
+        {
+            entity.HasKey(template => template.Id);
+            entity.Property(template => template.Name).HasMaxLength(180).IsRequired();
+            entity.Property(template => template.Description).HasMaxLength(4000);
+            entity.Property(template => template.Instructions).HasMaxLength(10000).IsRequired();
+            entity.Property(template => template.AssignmentType).HasMaxLength(40).IsRequired();
+            entity.Property(template => template.AllowedFileTypes).HasMaxLength(500).IsRequired();
+            entity.Property(template => template.ReferenceAttachmentsJson).HasMaxLength(8000);
+            entity.Property(template => template.RubricJson).HasMaxLength(8000);
+            entity.Property(template => template.GroupMode).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(template => new { template.InstructorUserId, template.IsSystemTemplate });
+            entity.HasOne(template => template.Instructor).WithMany()
+                .HasForeignKey(template => template.InstructorUserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<AssignmentAttachment>(entity =>
@@ -1169,6 +1604,9 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
         {
             entity.HasKey(config => config.Id);
             entity.Property(config => config.GradeScale).HasConversion<string>().HasMaxLength(24);
+            entity.Property(config => config.LatePenaltyPercent).HasPrecision(5, 2);
+            entity.HasCheckConstraint("CK_CourseGradingConfig_PassingScore_Range", "[PassingScorePercent] >= 0 AND [PassingScorePercent] <= 100");
+            entity.HasCheckConstraint("CK_CourseGradingConfig_LatePenalty_Range", "[LatePenaltyPercent] >= 0 AND [LatePenaltyPercent] <= 100");
             entity.HasIndex(config => config.CourseId).IsUnique();
             entity.HasOne(config => config.Course).WithMany()
                 .HasForeignKey(config => config.CourseId).OnDelete(DeleteBehavior.Cascade);
@@ -1180,6 +1618,7 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(category => category.Name).HasMaxLength(120).IsRequired();
             entity.Property(category => category.Type).HasConversion<string>().HasMaxLength(32);
             entity.Property(category => category.Weight).HasPrecision(5, 2);
+            entity.HasCheckConstraint("CK_GradeCategory_Weight_Range", "[Weight] >= 0 AND [Weight] <= 100");
             entity.HasIndex(category => new { category.CourseId, category.Position });
             entity.HasOne(category => category.Course).WithMany()
                 .HasForeignKey(category => category.CourseId).OnDelete(DeleteBehavior.Cascade);
@@ -1190,6 +1629,7 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.HasKey(assessment => assessment.Id);
             entity.Property(assessment => assessment.Title).HasMaxLength(180).IsRequired();
             entity.Property(assessment => assessment.MaxMarks).HasPrecision(10, 2);
+            entity.HasCheckConstraint("CK_ManualAssessment_MaxMarks_NonNegative", "[MaxMarks] >= 0");
             entity.HasIndex(assessment => new { assessment.CourseId, assessment.CategoryId });
             entity.HasOne(assessment => assessment.Category).WithMany(category => category.ManualAssessments)
                 .HasForeignKey(assessment => assessment.CategoryId).OnDelete(DeleteBehavior.Cascade);
@@ -1200,6 +1640,7 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.HasKey(score => score.Id);
             entity.Property(score => score.ObtainedMarks).HasPrecision(10, 2);
             entity.Property(score => score.Feedback).HasMaxLength(2000);
+            entity.HasCheckConstraint("CK_ManualAssessmentScore_ObtainedMarks_NonNegative", "[ObtainedMarks] IS NULL OR [ObtainedMarks] >= 0");
             entity.HasIndex(score => new { score.ManualAssessmentId, score.StudentUserId }).IsUnique();
             entity.HasOne(score => score.Assessment).WithMany(assessment => assessment.Scores)
                 .HasForeignKey(score => score.ManualAssessmentId).OnDelete(DeleteBehavior.Cascade);
@@ -1214,6 +1655,10 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(grade => grade.GpaPoints).HasPrecision(3, 2);
             entity.Property(grade => grade.CompletionStatus).HasConversion<string>().HasMaxLength(24);
             entity.Property(grade => grade.AdjustmentReason).HasMaxLength(1000);
+            entity.Property(grade => grade.GpaPoints).HasPrecision(3, 2);
+            entity.HasCheckConstraint("CK_StudentCourseGrade_FinalPercentage_Range", "[FinalPercentage] >= 0 AND [FinalPercentage] <= 100");
+            entity.HasCheckConstraint("CK_StudentCourseGrade_Gpa_Range", "[GpaPoints] IS NULL OR ([GpaPoints] >= 0 AND [GpaPoints] <= 4)");
+            entity.HasCheckConstraint("CK_StudentCourseGrade_Adjustment_Range", "[ManualAdjustmentPercent] >= -100 AND [ManualAdjustmentPercent] <= 100");
             entity.HasIndex(grade => new { grade.CourseId, grade.StudentUserId }).IsUnique();
             entity.HasOne(grade => grade.Student).WithMany()
                 .HasForeignKey(grade => grade.StudentUserId).OnDelete(DeleteBehavior.Restrict);
@@ -1294,6 +1739,7 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(enrollment => enrollment.Method).HasConversion<string>().HasMaxLength(32);
             entity.Property(enrollment => enrollment.AmountPaid).HasPrecision(10, 2);
             entity.Property(enrollment => enrollment.Currency).HasMaxLength(3).IsRequired();
+            entity.HasCheckConstraint("CK_Enrollment_AmountPaid_NonNegative", "[AmountPaid] >= 0");
             entity.Property(enrollment => enrollment.SubscriptionId).HasMaxLength(128);
             entity.Property(enrollment => enrollment.InvitationToken).HasMaxLength(128);
             entity.Property(enrollment => enrollment.ScholarshipReference).HasMaxLength(128);
@@ -1301,6 +1747,7 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.HasIndex(enrollment => new { enrollment.StudentUserId, enrollment.EnrolledAtUtc });
             entity.HasIndex(enrollment => new { enrollment.Status, enrollment.EnrolledAtUtc });
             entity.HasIndex(enrollment => enrollment.CourseId);
+            entity.HasIndex(enrollment => new { enrollment.CourseId, enrollment.Status, enrollment.StudentUserId });
             entity.HasOne(enrollment => enrollment.Student).WithMany()
                 .HasForeignKey(enrollment => enrollment.StudentUserId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(enrollment => enrollment.Course).WithMany()
@@ -1318,6 +1765,95 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.HasIndex(history => new { history.EnrollmentId, history.ChangedAtUtc });
             entity.HasOne(history => history.Enrollment).WithMany(enrollment => enrollment.StatusHistory)
                 .HasForeignKey(history => history.EnrollmentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StudentAcademicNote>(entity =>
+        {
+            entity.HasKey(note => note.Id);
+            entity.Property(note => note.Title).HasMaxLength(200).IsRequired();
+            entity.Property(note => note.Subject).HasMaxLength(200);
+            entity.Property(note => note.Content).HasMaxLength(10000).IsRequired();
+            entity.Property(note => note.Category).HasMaxLength(100).IsRequired();
+            entity.Property(note => note.Visibility).HasConversion<string>().HasMaxLength(32);
+            entity.HasIndex(note => new { note.CourseId, note.StudentUserId, note.CreatedAtUtc });
+            entity.HasOne(note => note.Student).WithMany().HasForeignKey(note => note.StudentUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(note => note.Course).WithMany().HasForeignKey(note => note.CourseId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(note => note.Instructor).WithMany().HasForeignKey(note => note.InstructorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StudentFollowUpTask>(entity =>
+        {
+            entity.HasKey(task => task.Id);
+            entity.Property(task => task.Title).HasMaxLength(200).IsRequired();
+            entity.Property(task => task.Description).HasMaxLength(5000);
+            entity.Property(task => task.Status).HasConversion<string>().HasMaxLength(32);
+            entity.Property(task => task.Priority).HasConversion<string>().HasMaxLength(32);
+            entity.HasIndex(task => new { task.CourseId, task.StudentUserId, task.Status, task.DueAtUtc });
+            entity.HasOne(task => task.Student).WithMany().HasForeignKey(task => task.StudentUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(task => task.Course).WithMany().HasForeignKey(task => task.CourseId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(task => task.Instructor).WithMany().HasForeignKey(task => task.InstructorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StudentRiskIndicator>(entity =>
+        {
+            entity.HasKey(indicator => indicator.Id);
+            entity.Property(indicator => indicator.RiskLevel).HasConversion<string>().HasMaxLength(32);
+            entity.Property(indicator => indicator.ResolutionStatus).HasConversion<string>().HasMaxLength(32);
+            entity.Property(indicator => indicator.ReasonsJson).HasMaxLength(8000);
+            entity.Property(indicator => indicator.ResolutionNote).HasMaxLength(2000);
+            entity.HasIndex(indicator => new { indicator.CourseId, indicator.StudentUserId, indicator.CalculatedAtUtc });
+            entity.HasOne(indicator => indicator.Student).WithMany().HasForeignKey(indicator => indicator.StudentUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(indicator => indicator.Course).WithMany().HasForeignKey(indicator => indicator.CourseId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(indicator => indicator.ReviewedBy).WithMany().HasForeignKey(indicator => indicator.ReviewedByUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StudentSupportActivity>(entity =>
+        {
+            entity.HasKey(activity => activity.Id);
+            entity.Property(activity => activity.ActivityType).HasConversion<string>().HasMaxLength(32);
+            entity.Property(activity => activity.Summary).HasMaxLength(500).IsRequired();
+            entity.Property(activity => activity.Details).HasMaxLength(5000);
+            entity.HasIndex(activity => new { activity.CourseId, activity.StudentUserId, activity.CreatedAtUtc });
+            entity.HasOne(activity => activity.Student).WithMany().HasForeignKey(activity => activity.StudentUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(activity => activity.Course).WithMany().HasForeignKey(activity => activity.CourseId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(activity => activity.Instructor).WithMany().HasForeignKey(activity => activity.InstructorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StudentEnrollmentActionLog>(entity =>
+        {
+            entity.HasKey(log => log.Id);
+            entity.Property(log => log.Action).HasMaxLength(100).IsRequired();
+            entity.Property(log => log.PreviousStatus).HasMaxLength(24);
+            entity.Property(log => log.NewStatus).HasMaxLength(24);
+            entity.Property(log => log.Note).HasMaxLength(1000);
+            entity.HasIndex(log => new { log.EnrollmentId, log.CreatedAtUtc });
+            entity.HasOne(log => log.Enrollment).WithMany().HasForeignKey(log => log.EnrollmentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(log => log.Actor).WithMany().HasForeignKey(log => log.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StudentCommunicationReference>(entity =>
+        {
+            entity.HasKey(reference => reference.Id);
+            entity.Property(reference => reference.Channel).HasMaxLength(32).IsRequired();
+            entity.Property(reference => reference.Subject).HasMaxLength(200).IsRequired();
+            entity.Property(reference => reference.Message).HasMaxLength(20000).IsRequired();
+            entity.HasIndex(reference => new { reference.CourseId, reference.StudentUserId, reference.SentAtUtc });
+            entity.HasOne(reference => reference.Student).WithMany().HasForeignKey(reference => reference.StudentUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(reference => reference.Course).WithMany().HasForeignKey(reference => reference.CourseId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(reference => reference.Instructor).WithMany().HasForeignKey(reference => reference.InstructorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StudentAttendanceCorrection>(entity =>
+        {
+            entity.HasKey(correction => correction.Id);
+            entity.Property(correction => correction.PreviousStatus).HasMaxLength(32).IsRequired();
+            entity.Property(correction => correction.NewStatus).HasMaxLength(32).IsRequired();
+            entity.Property(correction => correction.Reason).HasMaxLength(1000).IsRequired();
+            entity.HasIndex(correction => new { correction.AttendanceId, correction.CorrectedAtUtc });
+            entity.HasOne(correction => correction.Attendance).WithMany().HasForeignKey(correction => correction.AttendanceId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(correction => correction.Course).WithMany().HasForeignKey(correction => correction.CourseId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(correction => correction.Student).WithMany().HasForeignKey(correction => correction.StudentUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(correction => correction.Instructor).WithMany().HasForeignKey(correction => correction.InstructorUserId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<VideoAsset>(entity =>
@@ -1425,14 +1961,111 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(application => application.LinkedInUrl).HasMaxLength(2048);
             entity.Property(application => application.ResearchGateUrl).HasMaxLength(2048);
             entity.Property(application => application.GoogleScholarUrl).HasMaxLength(2048);
-            entity.Property(application => application.Status).HasConversion<string>().HasMaxLength(24);
+            entity.Property(application => application.ApplicationReference).HasMaxLength(40);
+            entity.Property(application => application.ReviewStage).HasMaxLength(100);
+            entity.Property(application => application.ConcurrencyStamp).HasMaxLength(64);
+            entity.Property(application => application.Status).HasConversion<string>().HasMaxLength(40);
             entity.Property(application => application.ReviewNotes).HasMaxLength(2000);
-            entity.HasIndex(application => application.Email).IsUnique();
+            entity.HasIndex(application => application.Email);
+            entity.HasIndex(application => application.ApplicationReference).IsUnique();
+            entity.HasIndex(application => application.UserId);
             entity.HasIndex(application => new { application.Status, application.CreatedAtUtc });
             entity.HasOne(application => application.User).WithMany().HasForeignKey(application => application.UserId)
                 .OnDelete(DeleteBehavior.SetNull);
             entity.HasOne(application => application.ReviewedBy).WithMany()
                 .HasForeignKey(application => application.ReviewedByUserId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(application => application.AssignedReviewer).WithMany()
+                .HasForeignKey(application => application.AssignedReviewerUserId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity<InstructorApplicationDocument>(entity =>
+        {
+            entity.HasKey(document => document.Id);
+            entity.Property(document => document.DocumentType).HasMaxLength(100).IsRequired();
+            entity.Property(document => document.DisplayName).HasMaxLength(200).IsRequired();
+            entity.Property(document => document.OriginalFileName).HasMaxLength(255).IsRequired();
+            entity.Property(document => document.StorageKey).HasMaxLength(1000).IsRequired();
+            entity.Property(document => document.ContentType).HasMaxLength(100).IsRequired();
+            entity.Property(document => document.Status).HasConversion<string>().HasMaxLength(30);
+            entity.Property(document => document.ReviewComments).HasMaxLength(2000);
+            entity.HasIndex(document => new { document.ApplicationId, document.Status });
+            entity.HasIndex(document => document.UploadedAtUtc);
+            entity.HasOne(document => document.Application).WithMany(application => application.Documents)
+                .HasForeignKey(document => document.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(document => document.ReviewedBy).WithMany()
+                .HasForeignKey(document => document.ReviewedByUserId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity<InstructorApplicationCredential>(entity =>
+        {
+            entity.HasKey(credential => credential.Id);
+            entity.Property(credential => credential.CredentialType).HasMaxLength(100).IsRequired();
+            entity.Property(credential => credential.Title).HasMaxLength(200).IsRequired();
+            entity.Property(credential => credential.IssuingOrganization).HasMaxLength(200).IsRequired();
+            entity.Property(credential => credential.Status).HasConversion<string>().HasMaxLength(30);
+            entity.HasIndex(credential => new { credential.ApplicationId, credential.Status });
+            entity.HasOne(credential => credential.Application).WithMany(application => application.Credentials)
+                .HasForeignKey(credential => credential.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(credential => credential.Document).WithMany()
+                .HasForeignKey(credential => credential.DocumentId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(credential => credential.ReviewedBy).WithMany()
+                .HasForeignKey(credential => credential.ReviewedByUserId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity<InstructorApplicationReviewAction>(entity =>
+        {
+            entity.HasKey(action => action.Id);
+            entity.Property(action => action.ActionType).HasConversion<string>().HasMaxLength(40);
+            entity.Property(action => action.Message).HasMaxLength(4000);
+            entity.Property(action => action.Target).HasMaxLength(200);
+            entity.HasIndex(action => new { action.ApplicationId, action.CreatedAtUtc });
+            entity.HasOne(action => action.Application).WithMany(application => application.ReviewActions)
+                .HasForeignKey(action => action.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(action => action.Actor).WithMany()
+                .HasForeignKey(action => action.ActorUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<InstructorApplicationRevision>(entity =>
+        {
+            entity.HasKey(revision => revision.Id);
+            entity.Property(revision => revision.SnapshotJson).IsRequired();
+            entity.HasIndex(revision => new { revision.ApplicationId, revision.RevisionNumber }).IsUnique();
+            entity.HasOne(revision => revision.Application).WithMany(application => application.Revisions)
+                .HasForeignKey(revision => revision.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(revision => revision.CreatedBy).WithMany()
+                .HasForeignKey(revision => revision.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<ApplicationConsentRecord>(entity =>
+        {
+            entity.HasKey(consent => consent.Id);
+            entity.Property(consent => consent.PolicyType).HasMaxLength(100).IsRequired();
+            entity.Property(consent => consent.PolicyVersion).HasMaxLength(100).IsRequired();
+            entity.Property(consent => consent.IpAddress).HasMaxLength(64);
+            entity.HasIndex(consent => new { consent.ApplicationId, consent.PolicyType, consent.PolicyVersion });
+            entity.HasOne(consent => consent.Application).WithMany(application => application.ConsentRecords)
+                .HasForeignKey(consent => consent.ApplicationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorOnboarding>(entity =>
+        {
+            entity.HasKey(onboarding => onboarding.Id);
+            entity.HasIndex(onboarding => onboarding.InstructorProfileId).IsUnique();
+            entity.HasOne(onboarding => onboarding.InstructorProfile).WithMany()
+                .HasForeignKey(onboarding => onboarding.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(onboarding => onboarding.Application).WithMany()
+                .HasForeignKey(onboarding => onboarding.ApplicationId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<InstructorOnboardingTask>(entity =>
+        {
+            entity.HasKey(task => task.Id);
+            entity.Property(task => task.TaskKey).HasMaxLength(100).IsRequired();
+            entity.Property(task => task.Title).HasMaxLength(200).IsRequired();
+            entity.Property(task => task.Description).HasMaxLength(1000);
+            entity.HasIndex(task => new { task.OnboardingId, task.TaskKey }).IsUnique();
+            entity.HasOne(task => task.Onboarding).WithMany(onboarding => onboarding.Tasks)
+                .HasForeignKey(task => task.OnboardingId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<PasswordHistory>(entity =>
@@ -1475,6 +2108,7 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(token => token.RowVersion).IsRowVersion();
             entity.HasIndex(token => token.TokenHash).IsUnique();
             entity.HasIndex(token => new { token.UserId, token.ExpiresAtUtc });
+            entity.HasIndex(token => new { token.UserId, token.FamilyId });
             entity.HasOne(token => token.User)
                 .WithMany()
                 .HasForeignKey(token => token.UserId)
@@ -1562,11 +2196,234 @@ public DbSet<InstructorApplication> InstructorApplications => Set<InstructorAppl
             entity.Property(instructor => instructor.RevenueShareType).HasConversion<string>().HasMaxLength(24);
             entity.Property(instructor => instructor.RevenueShareValue).HasPrecision(10, 2);
             entity.Property(instructor => instructor.RevenueShareCurrency).HasMaxLength(3).IsRequired();
+            entity.Property(instructor => instructor.PublicationState).HasConversion<string>().HasMaxLength(24);
+            entity.Property(instructor => instructor.ProfessionalTitle).HasMaxLength(100);
+            entity.Property(instructor => instructor.CurrentAcademicPosition).HasMaxLength(200);
+            entity.Property(instructor => instructor.ProfessionalDesignation).HasMaxLength(100);
+            entity.Property(instructor => instructor.PrimarySpecialization).HasMaxLength(150);
+            entity.Property(instructor => instructor.CurrentInstitution).HasMaxLength(200);
+            entity.Property(instructor => instructor.ProfessionalMission).HasMaxLength(4000);
+            entity.Property(instructor => instructor.CareerOverview).HasMaxLength(4000);
+            entity.Property(instructor => instructor.CountryOfPractice).HasMaxLength(100);
+            entity.Property(instructor => instructor.ShortIntroduction).HasMaxLength(1000);
+            entity.Property(instructor => instructor.ShortIntroductionFa).HasMaxLength(1000);
+            entity.Property(instructor => instructor.ShortIntroductionPs).HasMaxLength(1000);
+            entity.Property(instructor => instructor.BioFa).HasMaxLength(4000);
+            entity.Property(instructor => instructor.BioPs).HasMaxLength(4000);
+            entity.Property(instructor => instructor.SlugRedirectFrom).HasMaxLength(200);
+            entity.Property(instructor => instructor.ConcurrencyStamp).HasMaxLength(64);
             entity.HasIndex(instructor => instructor.UserId).IsUnique().HasFilter("[UserId] <> '00000000-0000-0000-0000-000000000000'");
             entity.HasIndex(instructor => instructor.Slug).IsUnique();
             entity.HasIndex(instructor => instructor.Status);
+            entity.HasIndex(instructor => new { instructor.PublicationState, instructor.Status, instructor.IsPublished });
             entity.HasOne(instructor => instructor.User).WithMany()
                 .HasForeignKey(instructor => instructor.UserId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(instructor => instructor.VerifiedBy).WithMany()
+                .HasForeignKey(instructor => instructor.VerifiedByUserId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity<InstructorResearchInterest>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Topic).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.Description).HasMaxLength(2000);
+            entity.Property(item => item.Department).HasMaxLength(100);
+            entity.Property(item => item.ResearchFocus).HasMaxLength(500);
+            entity.Property(item => item.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(item => new { item.InstructorProfileId, item.Status });
+            entity.HasOne(item => item.InstructorProfile).WithMany(profile => profile.ResearchInterests)
+                .HasForeignKey(item => item.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorPublication>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Title).HasMaxLength(300).IsRequired();
+            entity.Property(item => item.PublicationType).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.AuthorList).HasMaxLength(1000);
+            entity.Property(item => item.JournalOrPublisher).HasMaxLength(300);
+            entity.Property(item => item.Doi).HasMaxLength(200);
+            entity.Property(item => item.Pmid).HasMaxLength(50);
+            entity.Property(item => item.ExternalUrl).HasMaxLength(2048);
+            entity.Property(item => item.SupportingDocumentUrl).HasMaxLength(2048);
+            entity.Property(item => item.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(item => new { item.InstructorProfileId, item.Status, item.IsPublic });
+            entity.HasOne(item => item.InstructorProfile).WithMany(profile => profile.Publications)
+                .HasForeignKey(item => item.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.ReviewedBy).WithMany()
+                .HasForeignKey(item => item.ReviewedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<InstructorAchievement>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Title).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.Category).HasMaxLength(100);
+            entity.Property(item => item.IssuingOrganization).HasMaxLength(200);
+            entity.Property(item => item.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(item => new { item.InstructorProfileId, item.Status, item.IsPublic });
+            entity.HasOne(item => item.InstructorProfile).WithMany(profile => profile.Achievements)
+                .HasForeignKey(item => item.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.ReviewedBy).WithMany()
+                .HasForeignKey(item => item.ReviewedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<InstructorTeachingExperience>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Institution).HasMaxLength(200).IsRequired();
+            entity.Property(item => item.Subject).HasMaxLength(200);
+            entity.Property(item => item.Position).HasMaxLength(200);
+            entity.Property(item => item.TeachingLevel).HasMaxLength(100);
+            entity.Property(item => item.Format).HasMaxLength(100);
+            entity.Property(item => item.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(item => new { item.InstructorProfileId, item.Status, item.IsPublic });
+            entity.HasOne(item => item.InstructorProfile).WithMany(profile => profile.TeachingExperiences)
+                .HasForeignKey(item => item.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorLanguage>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.LanguageCode).HasMaxLength(10).IsRequired();
+            entity.Property(item => item.LanguageName).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Proficiency).HasMaxLength(30).IsRequired();
+            entity.HasIndex(item => new { item.InstructorProfileId, item.LanguageCode }).IsUnique();
+            entity.HasOne(item => item.InstructorProfile).WithMany(profile => profile.Languages)
+                .HasForeignKey(item => item.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorExternalLink>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Category).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Label).HasMaxLength(100).IsRequired();
+            entity.Property(item => item.Url).HasMaxLength(2048).IsRequired();
+            entity.HasIndex(item => new { item.InstructorProfileId, item.Category });
+            entity.HasOne(item => item.InstructorProfile).WithMany(profile => profile.ExternalLinks)
+                .HasForeignKey(item => item.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorProfileRevision>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.SnapshotJson).IsRequired();
+            entity.Property(item => item.ChangeSummary).HasMaxLength(1000).IsRequired();
+            entity.HasIndex(item => new { item.InstructorProfileId, item.RevisionNumber }).IsUnique();
+            entity.HasOne(item => item.InstructorProfile).WithMany(profile => profile.Revisions)
+                .HasForeignKey(item => item.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.CreatedBy).WithMany()
+                .HasForeignKey(item => item.CreatedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<InstructorProfileAnalytics>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.HasIndex(item => new { item.InstructorProfileId, item.DateUtc }).IsUnique();
+            entity.HasOne(item => item.InstructorProfile).WithMany(profile => profile.Analytics)
+                .HasForeignKey(item => item.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorEducation>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Institution).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Degree).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.FieldOfStudy).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.Department).HasMaxLength(200);
+            entity.Property(e => e.Country).HasMaxLength(100);
+            entity.Property(e => e.City).HasMaxLength(100);
+            entity.Property(e => e.Description).HasMaxLength(2000);
+            entity.Property(e => e.SupportingDocumentUrl).HasMaxLength(2048);
+            entity.Property(e => e.VerificationStatus).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(e => new { e.InstructorProfileId, e.SortOrder });
+            entity.HasOne(e => e.InstructorProfile).WithMany(p => p.Educations)
+                .HasForeignKey(e => e.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.VerifiedBy).WithMany()
+                .HasForeignKey(e => e.VerifiedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<InstructorExperience>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Organization).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.JobTitle).HasMaxLength(200).IsRequired();
+            entity.Property(e => e.EmploymentType).HasMaxLength(50);
+            entity.Property(e => e.Department).HasMaxLength(200);
+            entity.Property(e => e.Location).HasMaxLength(200);
+            entity.Property(e => e.Description).HasMaxLength(2000);
+            entity.Property(e => e.KeyResponsibilities).HasMaxLength(2000);
+            entity.Property(e => e.Achievements).HasMaxLength(2000);
+            entity.Property(e => e.SupportingDocumentUrl).HasMaxLength(2048);
+            entity.Property(e => e.VerificationStatus).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(e => new { e.InstructorProfileId, e.SortOrder });
+            entity.HasOne(e => e.InstructorProfile).WithMany(p => p.Experiences)
+                .HasForeignKey(e => e.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.VerifiedBy).WithMany()
+                .HasForeignKey(e => e.VerifiedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<InstructorCertification>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Name).HasMaxLength(200).IsRequired();
+            entity.Property(c => c.IssuingOrganization).HasMaxLength(200).IsRequired();
+            entity.Property(c => c.CredentialId).HasMaxLength(200);
+            entity.Property(c => c.CredentialUrl).HasMaxLength(2048);
+            entity.Property(c => c.SupportingDocumentUrl).HasMaxLength(2048);
+            entity.Property(c => c.Description).HasMaxLength(2000);
+            entity.Property(c => c.VerificationStatus).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(c => new { c.InstructorProfileId, c.SortOrder });
+            entity.HasOne(c => c.InstructorProfile).WithMany(p => p.Certifications)
+                .HasForeignKey(c => c.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(c => c.VerifiedBy).WithMany()
+                .HasForeignKey(c => c.VerifiedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<Specialization>(entity =>
+        {
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Name).HasMaxLength(200).IsRequired();
+            entity.Property(s => s.NameFa).HasMaxLength(200);
+            entity.Property(s => s.NamePs).HasMaxLength(200);
+            entity.Property(s => s.Slug).HasMaxLength(200).IsRequired();
+            entity.Property(s => s.Description).HasMaxLength(2000);
+            entity.Property(s => s.DescriptionFa).HasMaxLength(2000);
+            entity.Property(s => s.DescriptionPs).HasMaxLength(2000);
+            entity.Property(s => s.Category).HasMaxLength(100);
+            entity.HasIndex(s => s.Slug).IsUnique();
+            entity.HasIndex(s => new { s.Category, s.SortOrder });
+        });
+
+        builder.Entity<InstructorSpecialization>(entity =>
+        {
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Description).HasMaxLength(2000);
+            entity.Property(s => s.EvidenceReference).HasMaxLength(2048);
+            entity.Property(s => s.VerificationStatus).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(s => new { s.InstructorProfileId, s.SpecializationId }).IsUnique();
+            entity.HasIndex(s => new { s.InstructorProfileId, s.IsPrimary });
+            entity.HasOne(s => s.InstructorProfile).WithMany(p => p.Specializations)
+                .HasForeignKey(s => s.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(s => s.Specialization).WithMany()
+                .HasForeignKey(s => s.SpecializationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(s => s.VerifiedBy).WithMany()
+                .HasForeignKey(s => s.VerifiedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<InstructorProfileVerification>(entity =>
+        {
+            entity.HasKey(v => v.Id);
+            entity.Property(v => v.VerificationCategory).HasMaxLength(100).IsRequired();
+            entity.Property(v => v.ClaimedValue).HasMaxLength(2000).IsRequired();
+            entity.Property(v => v.SupportingDocumentUrl).HasMaxLength(2048);
+            entity.Property(v => v.Notes).HasMaxLength(2000);
+            entity.Property(v => v.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(v => new { v.InstructorProfileId, v.VerificationCategory });
+            entity.HasOne(v => v.InstructorProfile).WithMany(p => p.Verifications)
+                .HasForeignKey(v => v.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(v => v.ReviewedBy).WithMany()
+                .HasForeignKey(v => v.ReviewedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<FaqItem>(entity =>
@@ -1817,6 +2674,7 @@ builder.Entity<StudentAchievement>(entity =>
             entity.Property(quiz => quiz.Instructions).HasMaxLength(5000);
             entity.Property(quiz => quiz.GradingMode).HasConversion<string>().HasMaxLength(24);
             entity.Property(quiz => quiz.ResultVisibility).HasConversion<string>().HasMaxLength(24);
+            entity.Property(quiz => quiz.Status).HasConversion<string>().HasMaxLength(24);
             entity.Property(quiz => quiz.NegativeMarkPenaltyPercent).HasPrecision(5, 2);
             entity.HasIndex(quiz => new { quiz.CourseId, quiz.Title });
             entity.HasIndex(quiz => new { quiz.CourseId, quiz.SectionId, quiz.LessonId });
@@ -1855,6 +2713,26 @@ builder.Entity<StudentAchievement>(entity =>
                 .HasForeignKey(qa => qa.StudentUserId).OnDelete(DeleteBehavior.NoAction);
             entity.HasOne(qa => qa.GradedBy).WithMany()
                 .HasForeignKey(qa => qa.GradedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<AssessmentQuestionPool>(entity =>
+        {
+            entity.HasKey(pool => pool.Id);
+            entity.Property(pool => pool.Kind).HasConversion<string>().HasMaxLength(24);
+            entity.Property(pool => pool.Name).HasMaxLength(200).IsRequired();
+            entity.Property(pool => pool.Description).HasMaxLength(2000);
+            entity.HasIndex(pool => new { pool.Kind, pool.AssessmentId, pool.Position });
+        });
+
+        builder.Entity<AssessmentQuestionPoolItem>(entity =>
+        {
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.MarksOverride).HasPrecision(10, 2);
+            entity.HasIndex(item => new { item.PoolId, item.QuestionBankQuestionId }).IsUnique();
+            entity.HasOne(item => item.Pool).WithMany(pool => pool.Items)
+                .HasForeignKey(item => item.PoolId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(item => item.QuestionBankQuestion).WithMany()
+                .HasForeignKey(item => item.QuestionBankQuestionId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<QuizAnswer>(entity =>
@@ -2191,12 +3069,87 @@ builder.Entity<FinancialSettings>(entity =>
             entity.HasKey(p => p.Id);
             entity.Property(p => p.Currency).HasMaxLength(3).IsRequired();
             entity.Property(p => p.Amount).HasPrecision(10, 2);
+            entity.Property(p => p.FeeAmount).HasPrecision(10, 2);
+            entity.Property(p => p.NetAmount).HasPrecision(10, 2);
             entity.Property(p => p.PaymentReference).HasMaxLength(200);
+            entity.Property(p => p.ProviderReference).HasMaxLength(200);
             entity.Property(p => p.Notes).HasMaxLength(2000);
             entity.HasIndex(p => p.InstructorProfileId);
             entity.HasIndex(p => p.Status);
             entity.HasOne(p => p.InstructorProfile).WithMany(ip => ip.Payouts)
                 .HasForeignKey(p => p.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorPayoutMethod>(entity =>
+        {
+            entity.HasKey(method => method.Id);
+            entity.Property(method => method.Type).HasConversion<string>().HasMaxLength(32);
+            entity.Property(method => method.Status).HasConversion<string>().HasMaxLength(32);
+            entity.Property(method => method.ProviderName).HasMaxLength(100).IsRequired();
+            entity.Property(method => method.AccountHolderName).HasMaxLength(200).IsRequired();
+            entity.Property(method => method.BankName).HasMaxLength(200);
+            entity.Property(method => method.Country).HasMaxLength(64);
+            entity.Property(method => method.Currency).HasMaxLength(3).IsRequired();
+            entity.Property(method => method.MaskedDestination).HasMaxLength(64).IsRequired();
+            entity.Property(method => method.ProviderDestinationToken).HasMaxLength(500);
+            entity.HasIndex(method => new { method.InstructorProfileId, method.IsDefault });
+            entity.HasOne(method => method.InstructorProfile).WithMany()
+                .HasForeignKey(method => method.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorFinancialLedgerEntry>(entity =>
+        {
+            entity.HasKey(entry => entry.Id);
+            entity.Property(entry => entry.EntryType).HasConversion<string>().HasMaxLength(32);
+            entity.Property(entry => entry.Amount).HasPrecision(10, 2);
+            entity.Property(entry => entry.Currency).HasMaxLength(3).IsRequired();
+            entity.Property(entry => entry.Reference).HasMaxLength(200).IsRequired();
+            entity.Property(entry => entry.Description).HasMaxLength(2000);
+            entity.HasIndex(entry => new { entry.InstructorProfileId, entry.RecordedAtUtc });
+            entity.HasOne(entry => entry.InstructorProfile).WithMany()
+                .HasForeignKey(entry => entry.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(entry => entry.Course).WithMany()
+                .HasForeignKey(entry => entry.CourseId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(entry => entry.PaymentOrder).WithMany()
+                .HasForeignKey(entry => entry.PaymentOrderId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(entry => entry.Payout).WithMany()
+                .HasForeignKey(entry => entry.PayoutId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<InstructorTaxProfile>(entity =>
+        {
+            entity.HasKey(profile => profile.Id);
+            entity.Property(profile => profile.CountryCode).HasMaxLength(2).IsRequired();
+            entity.Property(profile => profile.TaxResidency).HasMaxLength(100);
+            entity.Property(profile => profile.TaxIdentificationMasked).HasMaxLength(64);
+            entity.Property(profile => profile.Status).HasConversion<string>().HasMaxLength(32);
+            entity.HasIndex(profile => profile.InstructorProfileId).IsUnique();
+            entity.HasOne(profile => profile.InstructorProfile).WithMany()
+                .HasForeignKey(profile => profile.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorFinancialStatement>(entity =>
+        {
+            entity.HasKey(statement => statement.Id);
+            entity.Property(statement => statement.Currency).HasMaxLength(3).IsRequired();
+            entity.Property(statement => statement.GrossSales).HasPrecision(10, 2);
+            entity.Property(statement => statement.Discounts).HasPrecision(10, 2);
+            entity.Property(statement => statement.Refunds).HasPrecision(10, 2);
+            entity.Property(statement => statement.Fees).HasPrecision(10, 2);
+            entity.Property(statement => statement.Commission).HasPrecision(10, 2);
+            entity.Property(statement => statement.NetEarnings).HasPrecision(10, 2);
+            entity.Property(statement => statement.Payouts).HasPrecision(10, 2);
+            entity.Property(statement => statement.ClosingBalance).HasPrecision(10, 2);
+            entity.Property(statement => statement.Status).HasMaxLength(32);
+            entity.HasIndex(statement => new { statement.InstructorProfileId, statement.PeriodFromUtc, statement.PeriodToUtc });
+        });
+
+        builder.Entity<InstructorFinancialAuditEvent>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.EventType).HasMaxLength(64).IsRequired();
+            entity.Property(e => e.Description).HasMaxLength(2000).IsRequired();
+            entity.HasIndex(e => new { e.InstructorProfileId, e.OccurredAtUtc });
         });
 
         builder.Entity<LiveClass>(entity =>
@@ -2269,6 +3222,9 @@ builder.Entity<FinancialSettings>(entity =>
             entity.HasKey(a => a.Id);
             entity.Property(a => a.Title).HasMaxLength(200).IsRequired();
             entity.Property(a => a.Content).HasMaxLength(4000).IsRequired();
+            entity.Property(a => a.Status).HasConversion<string>().HasMaxLength(32);
+            entity.Property(a => a.Priority).HasConversion<string>().HasMaxLength(32);
+            entity.Property(a => a.TargetAudience).HasMaxLength(64);
             entity.HasIndex(a => a.CourseId);
             entity.HasIndex(a => a.InstructorProfileId);
             entity.HasIndex(a => a.PublishedAtUtc);
@@ -2409,6 +3365,41 @@ builder.Entity<FinancialSettings>(entity =>
                 .HasForeignKey(s => s.IssuedByUserId).OnDelete(DeleteBehavior.NoAction);
         });
 
+        builder.Entity<CourseCommunitySettings>(entity =>
+        {
+            entity.HasKey(settings => settings.Id);
+            entity.Property(settings => settings.DiscussionGuidelines).HasMaxLength(10000);
+            entity.HasIndex(settings => settings.CourseId).IsUnique();
+            entity.HasOne(settings => settings.Course).WithMany()
+                .HasForeignKey(settings => settings.CourseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CommunityCategory>(entity =>
+        {
+            entity.HasKey(category => category.Id);
+            entity.Property(category => category.Name).HasMaxLength(100).IsRequired();
+            entity.Property(category => category.Description).HasMaxLength(1000);
+            entity.Property(category => category.Icon).HasMaxLength(64).IsRequired();
+            entity.HasIndex(category => new { category.CourseId, category.DisplayOrder });
+            entity.HasOne(category => category.Course).WithMany()
+                .HasForeignKey(category => category.CourseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<DiscussionContentHistory>(entity =>
+        {
+            entity.HasKey(history => history.Id);
+            entity.Property(history => history.PreviousContent).HasMaxLength(20000).IsRequired();
+            entity.Property(history => history.ChangeReason).HasMaxLength(2000);
+            entity.HasIndex(history => new { history.DiscussionId, history.ChangedAtUtc });
+            entity.HasIndex(history => new { history.ReplyId, history.ChangedAtUtc });
+            entity.HasOne(history => history.Discussion).WithMany()
+                .HasForeignKey(history => history.DiscussionId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(history => history.Reply).WithMany()
+                .HasForeignKey(history => history.ReplyId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(history => history.ChangedBy).WithMany()
+                .HasForeignKey(history => history.ChangedByUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         builder.Entity<MessageConversation>(entity =>
         {
             entity.HasKey(c => c.Id);
@@ -2416,8 +3407,11 @@ builder.Entity<FinancialSettings>(entity =>
             entity.Property(c => c.Subject).HasMaxLength(200);
             entity.HasIndex(c => c.LastMessageAtUtc);
             entity.HasIndex(c => c.CreatedByUserId);
+            entity.HasIndex(c => c.CourseId);
             entity.HasOne(c => c.CreatedBy).WithMany()
                 .HasForeignKey(c => c.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(c => c.Course).WithMany()
+                .HasForeignKey(c => c.CourseId).OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<MessageParticipant>(entity =>
@@ -2429,6 +3423,25 @@ builder.Entity<FinancialSettings>(entity =>
                 .HasForeignKey(p => p.ConversationId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(p => p.User).WithMany()
                 .HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<InstructorCommunicationSettings>(entity =>
+        {
+            entity.HasKey(settings => settings.Id);
+            entity.Property(settings => settings.NotificationFrequency).HasMaxLength(32).IsRequired();
+            entity.Property(settings => settings.DefaultAnnouncementTimezone).HasMaxLength(64).IsRequired();
+            entity.Property(settings => settings.DefaultAnnouncementPriority).HasConversion<string>().HasMaxLength(32);
+            entity.HasIndex(settings => settings.InstructorProfileId).IsUnique();
+            entity.HasOne(settings => settings.InstructorProfile).WithMany()
+                .HasForeignKey(settings => settings.InstructorProfileId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorCommunicationAuditEvent>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.EventType).HasMaxLength(64).IsRequired();
+            entity.Property(e => e.Description).HasMaxLength(2000).IsRequired();
+            entity.HasIndex(e => new { e.InstructorProfileId, e.OccurredAtUtc });
         });
 
         builder.Entity<Message>(entity =>
@@ -2708,6 +3721,427 @@ builder.Entity<FinancialSettings>(entity =>
             entity.Property(v => v.ChangeReason).HasMaxLength(500);
             entity.HasOne(v => v.ContentPage).WithMany().HasForeignKey(v => v.ContentPageId).OnDelete(DeleteBehavior.Cascade);
             entity.HasIndex(v => new { v.ContentPageId, v.Version }).IsUnique();
+        });
+
+        builder.Entity<StudySession>(entity =>
+        {
+            entity.HasKey(s => s.Id);
+            entity.Property(s => s.Title).HasMaxLength(200).IsRequired();
+            entity.Property(s => s.Notes).HasMaxLength(5000);
+            entity.Property(s => s.Type).HasConversion<string>().HasMaxLength(24);
+            entity.Property(s => s.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(s => s.StudentUserId);
+            entity.HasIndex(s => s.StartAtUtc);
+            entity.HasIndex(s => new { s.StudentUserId, s.StartAtUtc });
+            entity.HasOne(s => s.Student).WithMany()
+                .HasForeignKey(s => s.StudentUserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(s => s.Course).WithMany()
+                .HasForeignKey(s => s.CourseId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<StudyPlan>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Name).HasMaxLength(200).IsRequired();
+            entity.Property(p => p.Description).HasMaxLength(2000);
+            entity.HasIndex(p => p.StudentUserId);
+            entity.HasIndex(p => new { p.StudentUserId, p.StartDate, p.EndDate });
+            entity.HasOne(p => p.Student).WithMany()
+                .HasForeignKey(p => p.StudentUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<QuestionBankItem>(entity =>
+        {
+            entity.HasKey(q => q.Id);
+            entity.Property(q => q.Question).HasMaxLength(1000).IsRequired();
+            entity.Property(q => q.Answer).HasMaxLength(5000);
+            entity.Property(q => q.Explanation).HasMaxLength(1000);
+            entity.Property(q => q.Difficulty).HasConversion<string>().HasMaxLength(24);
+            entity.Property(q => q.Tags).HasMaxLength(200);
+            entity.Property(q => q.Source).HasMaxLength(200);
+            entity.HasIndex(q => q.StudentUserId);
+            entity.HasIndex(q => q.CourseId);
+            entity.HasIndex(q => new { q.StudentUserId, q.CourseId });
+            entity.HasOne(q => q.Student).WithMany()
+                .HasForeignKey(q => q.StudentUserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(q => q.Course).WithMany()
+                .HasForeignKey(q => q.CourseId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<QuestionReview>(entity =>
+        {
+            entity.HasKey(r => r.Id);
+            entity.HasIndex(r => r.QuestionBankItemId);
+            entity.HasIndex(r => r.NextReviewAtUtc);
+            entity.HasIndex(r => new { r.QuestionBankItemId, r.ReviewedAtUtc });
+            entity.HasOne(r => r.QuestionBankItem).WithMany(q => q.Reviews)
+                .HasForeignKey(r => r.QuestionBankItemId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<SpacedRepetitionSettings>(entity =>
+        {
+            entity.HasKey(s => s.Id);
+            entity.HasIndex(s => s.StudentUserId).IsUnique();
+            entity.HasOne(s => s.Student).WithMany()
+                .HasForeignKey(s => s.StudentUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ClinicalCase>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Title).HasMaxLength(300).IsRequired();
+            entity.Property(c => c.PatientInitials).HasMaxLength(200).IsRequired();
+            entity.Property(c => c.PatientGender).HasMaxLength(20).IsRequired();
+            entity.Property(c => c.ChiefComplaint).HasMaxLength(500);
+            entity.Property(c => c.HistoryOfPresentIllness).HasMaxLength(5000);
+            entity.Property(c => c.PastMedicalHistory).HasMaxLength(5000);
+            entity.Property(c => c.Medications).HasMaxLength(2000);
+            entity.Property(c => c.Allergies).HasMaxLength(2000);
+            entity.Property(c => c.FamilyHistory).HasMaxLength(2000);
+            entity.Property(c => c.SocialHistory).HasMaxLength(2000);
+            entity.Property(c => c.ReviewOfSystems).HasMaxLength(5000);
+            entity.Property(c => c.PhysicalExamination).HasMaxLength(5000);
+            entity.Property(c => c.Assessment).HasMaxLength(5000);
+            entity.Property(c => c.DifferentialDiagnosis).HasMaxLength(5000);
+            entity.Property(c => c.Plan).HasMaxLength(5000);
+            entity.Property(c => c.FollowUp).HasMaxLength(5000);
+            entity.Property(c => c.Reflection).HasMaxLength(5000);
+            entity.Property(c => c.Tags).HasMaxLength(1000);
+            entity.Property(c => c.ReviewerComments).HasMaxLength(2000);
+            entity.Property(c => c.Specialty).HasConversion<string>().HasMaxLength(32);
+            entity.Property(c => c.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(c => c.StudentUserId);
+            entity.HasIndex(c => c.CourseId);
+            entity.HasIndex(c => c.Status);
+            entity.HasIndex(c => c.Specialty);
+            entity.HasIndex(c => c.CreatedAtUtc);
+            entity.HasOne(c => c.Student).WithMany()
+                .HasForeignKey(c => c.StudentUserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(c => c.Course).WithMany()
+                .HasForeignKey(c => c.CourseId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(c => c.ReviewedBy).WithMany()
+                .HasForeignKey(c => c.ReviewedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<ClinicalCaseAttachment>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.FileName).HasMaxLength(500).IsRequired();
+            entity.Property(a => a.ContentType).HasMaxLength(100).IsRequired();
+            entity.Property(a => a.StoragePath).HasMaxLength(2048).IsRequired();
+            entity.Property(a => a.Description).HasMaxLength(200);
+            entity.HasIndex(a => a.ClinicalCaseId);
+            entity.HasOne(a => a.ClinicalCase).WithMany(c => c.Attachments)
+                .HasForeignKey(a => a.ClinicalCaseId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<ClinicalCaseComment>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Content).HasMaxLength(3000).IsRequired();
+            entity.HasIndex(c => c.ClinicalCaseId);
+            entity.HasIndex(c => c.AuthorUserId);
+            entity.HasIndex(c => c.CreatedAtUtc);
+            entity.HasOne(c => c.ClinicalCase).WithMany(cc => cc.Comments)
+                .HasForeignKey(c => c.ClinicalCaseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(c => c.Author).WithMany()
+                .HasForeignKey(c => c.AuthorUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CompetencyFramework>(entity =>
+        {
+            entity.HasKey(f => f.Id);
+            entity.Property(f => f.Name).HasMaxLength(200).IsRequired();
+            entity.Property(f => f.Description).HasMaxLength(1000);
+            entity.Property(f => f.Version).HasMaxLength(100).IsRequired();
+            entity.HasIndex(f => f.IsActive);
+            entity.HasMany(f => f.Competencies).WithOne(c => c.Framework)
+                .HasForeignKey(c => c.FrameworkId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<Competency>(entity =>
+        {
+            entity.HasKey(c => c.Id);
+            entity.Property(c => c.Code).HasMaxLength(300).IsRequired();
+            entity.Property(c => c.Title).HasMaxLength(500).IsRequired();
+            entity.Property(c => c.Description).HasMaxLength(2000);
+            entity.Property(c => c.Domain).HasConversion<string>().HasMaxLength(32);
+            entity.HasIndex(c => c.FrameworkId);
+            entity.HasIndex(c => c.ParentCompetencyId);
+            entity.HasIndex(c => c.Domain);
+            entity.HasIndex(c => c.Code).IsUnique();
+            entity.HasOne(c => c.Framework).WithMany(f => f.Competencies)
+                .HasForeignKey(c => c.FrameworkId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(c => c.ParentCompetency).WithMany(c => c.SubCompetencies)
+                .HasForeignKey(c => c.ParentCompetencyId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CompetencyAssessment>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.Title).HasMaxLength(300).IsRequired();
+            entity.Property(a => a.Description).HasMaxLength(2000);
+            entity.Property(a => a.Method).HasConversion<string>().HasMaxLength(32);
+            entity.Property(a => a.ExpectedLevel).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(a => a.CompetencyId);
+            entity.HasOne(a => a.Competency).WithMany(c => c.Assessments)
+                .HasForeignKey(a => a.CompetencyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StudentCompetencyProgress>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.CurrentLevel).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(p => p.StudentUserId);
+            entity.HasIndex(p => p.CompetencyId);
+            entity.HasIndex(p => new { p.StudentUserId, p.CompetencyId }).IsUnique();
+            entity.HasOne(p => p.Student).WithMany()
+                .HasForeignKey(p => p.StudentUserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(p => p.Competency).WithMany(c => c.StudentProgress)
+                .HasForeignKey(p => p.CompetencyId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StudentCompetencyAssessment>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.AssessedLevel).HasConversion<string>().HasMaxLength(24);
+            entity.Property(a => a.Feedback).HasMaxLength(2000);
+            entity.Property(a => a.Evidence).HasMaxLength(2000);
+            entity.HasIndex(a => a.StudentUserId);
+            entity.HasIndex(a => a.CompetencyId);
+            entity.HasIndex(a => a.AssessmentId);
+            entity.HasIndex(a => a.AssessedByUserId);
+            entity.HasOne(a => a.Student).WithMany()
+                .HasForeignKey(a => a.StudentUserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(a => a.Competency).WithMany()
+                .HasForeignKey(a => a.CompetencyId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(a => a.Assessment).WithMany(a => a.StudentAssessments)
+                .HasForeignKey(a => a.AssessmentId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(a => a.AssessedBy).WithMany()
+                .HasForeignKey(a => a.AssessedByUserId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<CompetencyMilestone>(entity =>
+        {
+            entity.HasKey(m => m.Id);
+            entity.Property(m => m.Title).HasMaxLength(300).IsRequired();
+            entity.Property(m => m.Description).HasMaxLength(2000);
+            entity.Property(m => m.Domain).HasConversion<string>().HasMaxLength(32);
+            entity.Property(m => m.TargetLevel).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(m => m.StudentUserId);
+            entity.HasIndex(m => m.Domain);
+            entity.HasOne(m => m.Student).WithMany()
+                .HasForeignKey(m => m.StudentUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StudyGroup>(entity =>
+        {
+            entity.HasKey(g => g.Id);
+            entity.Property(g => g.Name).HasMaxLength(200).IsRequired();
+            entity.Property(g => g.Description).HasMaxLength(2000);
+            entity.Property(g => g.Subject).HasMaxLength(100);
+            entity.Property(g => g.CourseId).HasMaxLength(100);
+            entity.Property(g => g.Status).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(g => g.OwnerUserId);
+            entity.HasIndex(g => g.Status);
+            entity.HasIndex(g => g.Subject);
+            entity.HasOne(g => g.Owner).WithMany()
+                .HasForeignKey(g => g.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<StudyGroupMember>(entity =>
+        {
+            entity.HasKey(m => m.Id);
+            entity.Property(m => m.Role).HasConversion<string>().HasMaxLength(24);
+            entity.HasIndex(m => m.StudyGroupId);
+            entity.HasIndex(m => m.UserId);
+            entity.HasIndex(m => new { m.StudyGroupId, m.UserId }).IsUnique();
+entity.HasOne(m => m.StudyGroup).WithMany(g => g.Members)
+                  .HasForeignKey(m => m.StudyGroupId).OnDelete(DeleteBehavior.NoAction);
+              entity.HasOne(m => m.User).WithMany()
+                  .HasForeignKey(m => m.UserId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity<StudyGroupPost>(entity =>
+        {
+            entity.HasKey(p => p.Id);
+            entity.Property(p => p.Content).HasMaxLength(5000).IsRequired();
+            entity.HasIndex(p => p.StudyGroupId);
+            entity.HasIndex(p => p.AuthorUserId);
+            entity.HasIndex(p => p.ParentPostId);
+entity.HasOne(p => p.StudyGroup).WithMany(g => g.Posts)
+                  .HasForeignKey(p => p.StudyGroupId).OnDelete(DeleteBehavior.NoAction);
+              entity.HasOne(p => p.Author).WithMany()
+                  .HasForeignKey(p => p.AuthorUserId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(p => p.ParentPost).WithMany(p => p.Replies)
+                .HasForeignKey(p => p.ParentPostId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<StudyGroupEvent>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Title).HasMaxLength(300).IsRequired();
+            entity.Property(e => e.Description).HasMaxLength(2000);
+            entity.Property(e => e.Location).HasMaxLength(500);
+            entity.Property(e => e.MeetingUrl).HasMaxLength(500);
+            entity.HasIndex(e => e.StudyGroupId);
+            entity.HasIndex(e => e.CreatorUserId);
+            entity.HasIndex(e => e.StartsAtUtc);
+            entity.HasOne(e => e.StudyGroup).WithMany(g => g.Events)
+                .HasForeignKey(e => e.StudyGroupId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne(e => e.Creator).WithMany()
+                .HasForeignKey(e => e.CreatorUserId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        builder.Entity<StudyGroupEventAttendee>(entity =>
+        {
+            entity.HasKey(a => a.Id);
+            entity.HasIndex(a => a.StudyGroupEventId);
+            entity.HasIndex(a => a.UserId);
+            entity.HasIndex(a => new { a.StudyGroupEventId, a.UserId }).IsUnique();
+entity.HasOne(a => a.StudyGroupEvent).WithMany(e => e.Attendees)
+                  .HasForeignKey(a => a.StudyGroupEventId).OnDelete(DeleteBehavior.NoAction);
+              entity.HasOne(a => a.User).WithMany()
+                  .HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.NoAction);
+        });
+
+        // Dashboard Read Models (keyless, mapped to SQL views)
+        builder.Entity<StudentDashboardSummary>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("StudentDashboardSummary", "dbo");
+            entity.Property(e => e.StudentUserId).HasColumnName("StudentUserId");
+        });
+
+        builder.Entity<StudentCourseProgress>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("StudentCourseProgress", "dbo");
+        });
+
+        builder.Entity<StudentUpcomingActivity>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("StudentUpcomingActivity", "dbo");
+        });
+
+        builder.Entity<StudentScheduleItem>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("StudentScheduleItem", "dbo");
+        });
+
+        builder.Entity<StudentNotificationPreview>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("StudentNotificationPreview", "dbo");
+        });
+
+        builder.Entity<StudentReminder>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("StudentReminder", "dbo");
+        });
+
+        builder.Entity<StudentRecentActivity>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("StudentRecentActivity", "dbo");
+        });
+
+        builder.Entity<StudentLearningAnalytics>(entity =>
+        {
+            entity.HasNoKey();
+            entity.ToView("StudentLearningAnalytics", "dbo");
+        });
+
+        builder.Entity<InstructorAccountPreference>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorAppearancePreference>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorLocalizationPreference>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorTeachingPreference>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorWorkspacePreference>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorCalendarPreference>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorCommunicationConsent>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId).IsUnique();
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorSavedView>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.UserId, e.Module });
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<InstructorSettingsAuditLog>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId);
+            entity.HasIndex(e => e.CreatedAtUtc);
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<AccountDataExportRequest>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId);
+            entity.HasIndex(e => e.Status);
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<AccountLifecycleRequest>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId);
+            entity.HasIndex(e => e.Status);
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<SupportRequest>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.UserId);
+            entity.HasIndex(e => e.Status);
+            entity.HasIndex(e => e.Category);
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

@@ -25,7 +25,15 @@ public sealed class ApplicationUser : IdentityUser<Guid>
 
     public string LastName { get; set; } = string.Empty;
 
+    public string? PreferredDisplayName { get; set; }
+
     public string? PhoneNumberNormalized { get; set; }
+
+    public string? AlternateEmail { get; set; }
+
+    public string? AlternatePhone { get; set; }
+
+    public string? PhoneCountryCode { get; set; }
 
     public bool TermsAccepted { get; set; }
 
@@ -39,6 +47,12 @@ public sealed class ApplicationUser : IdentityUser<Guid>
     public string? ProfileImageUrl { get; set; }
 
     public string? Country { get; set; }
+
+    public string? State { get; set; }
+
+    public string? City { get; set; }
+
+    public string? PostalCode { get; set; }
 
     public string? Address { get; set; }
 
@@ -62,6 +76,19 @@ public sealed class ApplicationUser : IdentityUser<Guid>
     public string? SpecializationInterests { get; set; }
 
     public string? LearningGoals { get; set; }
+
+    // Institution-controlled academic record (read-only to student)
+    public string? StudentIdNumber { get; set; }
+
+    public string? Program { get; set; }
+
+    public string? Department { get; set; }
+
+    public string? Cohort { get; set; }
+
+    public DateTime? EnrollmentDate { get; set; }
+
+    public string? AcademicStatus { get; set; }
 
     // Instructor profile
     public string? ProfessionalBiography { get; set; }

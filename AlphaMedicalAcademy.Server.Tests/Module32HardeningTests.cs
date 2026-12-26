@@ -340,7 +340,7 @@ public sealed class Module32HardeningTests
 
         await using var db = new ApplicationDbContext(
             new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connectionString).Options);
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
 
         var service = new AnalyticsService(db);
         var table = await service.GetAsync("revenue", new AnalyticsFilter(), CancellationToken.None);
@@ -360,7 +360,7 @@ public sealed class Module32HardeningTests
 
         await using var db = new ApplicationDbContext(
             new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(connectionString).Options);
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
 
         var options = new AiOptions { Enabled = true };
         var service = new AiService(db, new HeuristicAiProvider(), Options.Create(options));

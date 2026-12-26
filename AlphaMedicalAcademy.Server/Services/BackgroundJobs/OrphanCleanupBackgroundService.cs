@@ -100,7 +100,18 @@ public class OrphanCleanupBackgroundService : BackgroundService
             totalFilesScanned++;
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!referencedPathSet.Contains(fileInfo.Path))
+            if (_options.ExcludedPaths.Any(excluded =>
+                    fileInfo.Path.StartsWith(excluded.TrimEnd('/'), StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            if (fileInfo.LastModifiedUtc > DateTimeOffset.UtcNow.Subtract(_options.MinimumOrphanAge))
+            {
+                continue;
+            }
+
+            if (!referencedPathSet.Contains(fileInfo.Path) && orphanedFiles.Count < _options.MaxFilesPerRun)
             {
                 orphanedFiles.Add(new OrphanedFileInfo
                 {

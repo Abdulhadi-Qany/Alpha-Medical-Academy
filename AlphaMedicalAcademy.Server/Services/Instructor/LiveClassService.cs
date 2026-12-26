@@ -386,6 +386,92 @@ public sealed class LiveClassService(ApplicationDbContext dbContext, MeetingProv
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<LiveClassDashboardResponse> GetInstructorDashboardAsync(Guid instructorProfileId, CancellationToken cancellationToken)
+    {
+        var courseIds = await dbContext.InstructorCourseAssignments
+            .Where(a => a.InstructorProfileId == instructorProfileId)
+            .Select(a => a.CourseId)
+            .ToListAsync(cancellationToken);
+        var classes = await dbContext.LiveClasses
+            .Include(lc => lc.Course)
+            .Include(lc => lc.Attendees)
+            .Include(lc => lc.Registrations)
+            .Include(lc => lc.Recordings)
+            .Where(lc => courseIds.Contains(lc.CourseId))
+            .ToListAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        var upcoming = classes.Where(lc => lc.Status == LiveClassStatus.Scheduled && lc.ScheduledAtUtc >= now).ToList();
+        var attendees = classes.SelectMany(lc => lc.Attendees).ToList();
+        var uniqueAttendees = attendees.Select(attendee => attendee.StudentUserId).Distinct().Count();
+        var completed = classes.Where(lc => lc.Status == LiveClassStatus.Completed).ToList();
+        var totalTeachingMinutes = completed.Sum(lc =>
+        {
+            if (lc.StartedAtUtc.HasValue && lc.EndedAtUtc.HasValue)
+                return (int)Math.Max(0, (lc.EndedAtUtc.Value - lc.StartedAtUtc.Value).TotalMinutes);
+            return lc.DurationMinutes;
+        });
+        var averageAttendance = completed.Count == 0
+            ? 0
+            : Math.Round(completed.Average(lc =>
+            {
+                var registered = lc.Registrations.Count;
+                return registered == 0 ? 0 : lc.Attendees.Count * 100d / registered;
+            }), 1);
+        var summaries = classes.OrderByDescending(lc => lc.ScheduledAtUtc).Take(12)
+            .Select(lc => new LiveClassSummary(
+                lc.Id, lc.CourseId, lc.Course?.Title ?? "Course",
+                lc.Title, lc.ScheduledAtUtc, lc.DurationMinutes, lc.Status.ToString(),
+                lc.Provider.ToString(), lc.IsProvisioned, lc.Registrations.Count,
+                lc.Attendees.Count, lc.Attendees.Count(attendee => attendee.Completed),
+                lc.Recordings.Count))
+            .ToList();
+
+        return new LiveClassDashboardResponse(
+            classes.Count,
+            upcoming.Count,
+            classes.Count(lc => lc.Status == LiveClassStatus.Live),
+            completed.Count,
+            classes.Count(lc => lc.Status == LiveClassStatus.Cancelled),
+            attendees.Count,
+            uniqueAttendees,
+            averageAttendance,
+            totalTeachingMinutes,
+            summaries);
+    }
+
+    public async Task<LiveClassAnalyticsResponse> GetClassAnalyticsAsync(Guid instructorProfileId, Guid liveClassId, CancellationToken cancellationToken)
+    {
+        var liveClass = await dbContext.LiveClasses
+            .Include(lc => lc.Course)
+            .Include(lc => lc.Attendees)
+            .Include(lc => lc.Registrations)
+            .Include(lc => lc.Recordings)
+            .FirstOrDefaultAsync(lc => lc.Id == liveClassId, cancellationToken)
+            ?? throw new InvalidOperationException("Live class not found.");
+        await VerifyInstructorCanManageCourse(instructorProfileId, liveClass.CourseId, cancellationToken);
+        var durationMinutes = liveClass.StartedAtUtc.HasValue && liveClass.EndedAtUtc.HasValue
+            ? (int)Math.Max(0, (liveClass.EndedAtUtc.Value - liveClass.StartedAtUtc.Value).TotalMinutes)
+            : liveClass.DurationMinutes;
+        var averageAttendanceSeconds = liveClass.Attendees.Count == 0
+            ? 0
+            : (int)Math.Round(liveClass.Attendees.Average(attendee => (double)attendee.DurationSeconds));
+        var attendanceRate = liveClass.Registrations.Count == 0
+            ? 0
+            : Math.Round(liveClass.Attendees.Count * 100d / liveClass.Registrations.Count, 1);
+        return new LiveClassAnalyticsResponse(
+            liveClass.Id,
+            liveClass.Title,
+            liveClass.Status.ToString(),
+            liveClass.Registrations.Count,
+            liveClass.Attendees.Count,
+            liveClass.Attendees.Count(attendee => attendee.Completed),
+            attendanceRate,
+            durationMinutes,
+            averageAttendanceSeconds,
+            liveClass.Recordings.Count,
+            liveClass.Recordings.Sum(recording => recording.DurationSeconds));
+    }
+
     public async Task<List<LiveClassRecording>> GetRecordingsForStudentAsync(Guid studentUserId, Guid liveClassId, CancellationToken cancellationToken)
     {
         var liveClass = await dbContext.LiveClasses.Include(lc => lc.Course)
@@ -498,3 +584,43 @@ public sealed record InstructorLiveClassInput(
     string? RecurrenceRule = null,
     int? ReminderMinutes = null,
     int? RecordingRetentionDays = null);
+
+public sealed record LiveClassSummary(
+    Guid Id,
+    Guid CourseId,
+    string CourseTitle,
+    string Title,
+    DateTimeOffset ScheduledAtUtc,
+    int DurationMinutes,
+    string Status,
+    string Provider,
+    bool IsProvisioned,
+    int RegisteredCount,
+    int AttendeeCount,
+    int CompletedAttendeeCount,
+    int RecordingCount);
+
+public sealed record LiveClassDashboardResponse(
+    int TotalScheduled,
+    int Upcoming,
+    int LiveNow,
+    int Completed,
+    int Cancelled,
+    int TotalAttendanceEvents,
+    int UniqueAttendees,
+    double AverageAttendanceRate,
+    int TotalTeachingMinutes,
+    IReadOnlyCollection<LiveClassSummary> Recent);
+
+public sealed record LiveClassAnalyticsResponse(
+    Guid Id,
+    string Title,
+    string Status,
+    int RegisteredCount,
+    int AttendeeCount,
+    int CompletedAttendeeCount,
+    double AttendanceRate,
+    int DurationMinutes,
+    int AverageAttendanceSeconds,
+    int RecordingCount,
+    int RecordingDurationSeconds);

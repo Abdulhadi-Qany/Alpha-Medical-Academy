@@ -187,7 +187,33 @@ public sealed class CourseDiscoveryController(
         var courses = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(c => CreateDiscoveryResponse(c))
+            .Select(c => new CourseDiscoveryResponse(
+                c.Id,
+                c.Title,
+                c.Slug,
+                c.ShortDescription,
+                c.ThumbnailUrl,
+                c.DepartmentId,
+                c.Department.Name,
+                c.Department.Slug,
+                c.CategoryId,
+                c.Category.Name,
+                c.Category.Slug,
+                c.SubcategoryId,
+                c.Subcategory != null ? c.Subcategory.Name : null,
+                c.Subcategory != null ? c.Subcategory.Slug : null,
+                c.Difficulty.ToString(),
+                c.Language,
+                c.DurationMinutes,
+                c.Price,
+                c.DiscountPrice,
+                c.CertificateAvailable,
+                c.Instructor != null ? c.Instructor.FirstName + " " + c.Instructor.LastName : null,
+                dbContext.Enrollments.Count(e => e.CourseId == c.Id),
+                dbContext.CourseReviews.Where(r => r.CourseId == c.Id).Average(r => (double?)r.Rating) ?? 0,
+                dbContext.CourseReviews.Count(r => r.CourseId == c.Id),
+                c.CreatedAtUtc,
+                c.PublishedAtUtc))
             .ToListAsync(cancellationToken);
 
         return Ok(new PagedCourseDiscoveryResponse(courses, page, pageSize, totalCount));
@@ -280,7 +306,33 @@ public sealed class CourseDiscoveryController(
         var courses = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(c => CreateDiscoveryResponse(c))
+            .Select(c => new CourseDiscoveryResponse(
+                c.Id,
+                c.Title,
+                c.Slug,
+                c.ShortDescription,
+                c.ThumbnailUrl,
+                c.DepartmentId,
+                c.Department.Name,
+                c.Department.Slug,
+                c.CategoryId,
+                c.Category.Name,
+                c.Category.Slug,
+                c.SubcategoryId,
+                c.Subcategory != null ? c.Subcategory.Name : null,
+                c.Subcategory != null ? c.Subcategory.Slug : null,
+                c.Difficulty.ToString(),
+                c.Language,
+                c.DurationMinutes,
+                c.Price,
+                c.DiscountPrice,
+                c.CertificateAvailable,
+                c.Instructor != null ? c.Instructor.FirstName + " " + c.Instructor.LastName : null,
+                dbContext.Enrollments.Count(e => e.CourseId == c.Id),
+                dbContext.CourseReviews.Where(r => r.CourseId == c.Id).Average(r => (double?)r.Rating) ?? 0,
+                dbContext.CourseReviews.Count(r => r.CourseId == c.Id),
+                c.CreatedAtUtc,
+                c.PublishedAtUtc))
             .ToListAsync(cancellationToken);
 
         return Ok(new PagedCourseDiscoveryResponse(courses, page, pageSize, totalCount));
@@ -335,40 +387,37 @@ public sealed class CourseDiscoveryController(
             .ThenBy(course => course.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(c => CreateDiscoveryResponse(c))
+            .Select(c => new CourseDiscoveryResponse(
+                c.Id,
+                c.Title,
+                c.Slug,
+                c.ShortDescription,
+                c.ThumbnailUrl,
+                c.DepartmentId,
+                c.Department.Name,
+                c.Department.Slug,
+                c.CategoryId,
+                c.Category.Name,
+                c.Category.Slug,
+                c.SubcategoryId,
+                c.Subcategory != null ? c.Subcategory.Name : null,
+                c.Subcategory != null ? c.Subcategory.Slug : null,
+                c.Difficulty.ToString(),
+                c.Language,
+                c.DurationMinutes,
+                c.Price,
+                c.DiscountPrice,
+                c.CertificateAvailable,
+                c.Instructor != null ? c.Instructor.FirstName + " " + c.Instructor.LastName : null,
+                dbContext.Enrollments.Count(e => e.CourseId == c.Id),
+                dbContext.CourseReviews.Where(r => r.CourseId == c.Id).Average(r => (double?)r.Rating) ?? 0,
+                dbContext.CourseReviews.Count(r => r.CourseId == c.Id),
+                c.CreatedAtUtc,
+                c.PublishedAtUtc))
             .ToListAsync(cancellationToken);
 
         return Ok(new PagedCourseDiscoveryResponse(courses, page, pageSize, totalCount));
     }
-
-    private CourseDiscoveryResponse CreateDiscoveryResponse(Course course) => new CourseDiscoveryResponse(
-        course.Id,
-        course.Title,
-        course.Slug,
-        course.ShortDescription,
-        course.ThumbnailUrl,
-        course.DepartmentId,
-        course.Department.Name,
-        course.Department.Slug,
-        course.CategoryId,
-        course.Category.Name,
-        course.Category.Slug,
-        course.SubcategoryId,
-        course.Subcategory != null ? course.Subcategory.Name : null,
-        course.Subcategory != null ? course.Subcategory.Slug : null,
-        course.Difficulty.ToString(),
-        course.Language,
-        course.DurationMinutes,
-        course.Price,
-        course.DiscountPrice,
-        course.CertificateAvailable,
-        course.Instructor != null ? course.Instructor.FirstName + " " + course.Instructor.LastName : null,
-        dbContext.Enrollments.Count(enrollment => enrollment.CourseId == course.Id),
-        dbContext.CourseReviews.Where(review => review.CourseId == course.Id)
-            .Average(review => (double?)review.Rating) ?? 0,
-        dbContext.CourseReviews.Count(review => review.CourseId == course.Id),
-        course.CreatedAtUtc,
-        course.PublishedAtUtc);
 
     private async Task<HashSet<Guid>?> SearchByFullTextAsync(string term, CancellationToken cancellationToken)
     {

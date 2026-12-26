@@ -88,6 +88,20 @@ public sealed class MessagingService(
         var recipientExists = await dbContext.Users.AsNoTracking().AnyAsync(u => u.Id == input.RecipientUserId, cancellationToken);
         if (!recipientExists) throw new MessagingException("Recipient not found.", StatusCodes.Status404NotFound);
 
+        if (input.CourseId is Guid courseId)
+        {
+            var actorCanManage = await access.InstructorCourseIdsAsync(actor.UserId, cancellationToken);
+            if (!actorCanManage.Contains(courseId))
+                throw new MessagingException("You are not authorized to communicate in this course.", StatusCodes.Status403Forbidden);
+            var recipientEnrolled = await dbContext.Enrollments.AsNoTracking()
+                .AnyAsync(e => e.CourseId == courseId
+                    && e.StudentUserId == input.RecipientUserId
+                    && (e.Status == EnrollmentStatus.Active || e.Status == EnrollmentStatus.Completed),
+                    cancellationToken);
+            if (!recipientEnrolled)
+                throw new MessagingException("The recipient is not enrolled in the selected course.", StatusCodes.Status403Forbidden);
+        }
+
         if (input.Kind == ConversationKind.Direct && !actor.CanManage
             && !await access.CanMessageAsync(actor.UserId, input.RecipientUserId, cancellationToken))
         {
@@ -96,6 +110,7 @@ public sealed class MessagingService(
 
         var existingId = await dbContext.MessageConversations.AsNoTracking()
             .Where(c => c.Kind == input.Kind
+                && c.CourseId == input.CourseId
                 && c.Participants.Any(p => p.UserId == actor.UserId)
                 && c.Participants.Any(p => p.UserId == input.RecipientUserId))
             .Select(c => c.Id)
@@ -112,6 +127,7 @@ public sealed class MessagingService(
             Kind = input.Kind,
             Subject = string.IsNullOrWhiteSpace(input.Subject) ? null : input.Subject.Trim(),
             CreatedByUserId = actor.UserId,
+            CourseId = input.CourseId,
             CreatedAtUtc = now,
             LastMessageAtUtc = now
         };

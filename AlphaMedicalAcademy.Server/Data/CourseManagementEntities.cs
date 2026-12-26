@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace AlphaMedicalAcademy.Server.Data;
 
@@ -10,6 +11,7 @@ public enum CourseType
     Hybrid
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum CourseOwnership
 {
     Individual,
@@ -144,6 +146,7 @@ public sealed class CoursePrerequisite
     public Course? RequiredCourse { get; set; }
 }
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum PrerequisiteType
 {
     Course,
@@ -183,6 +186,14 @@ public enum WaitlistStatus
     Cancelled
 }
 
+public enum CourseReviewStatus
+{
+    Published,
+    UnderReview,
+    Hidden,
+    Removed
+}
+
 public sealed class CourseReview
 {
     public Guid Id { get; set; }
@@ -198,6 +209,10 @@ public sealed class CourseReview
     public string? Comment { get; set; }
 
     public bool IsVerifiedPurchase { get; set; }
+
+    public bool IsAnonymous { get; set; }
+
+    public CourseReviewStatus Status { get; set; } = CourseReviewStatus.Published;
 
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
@@ -325,6 +340,50 @@ public sealed class CourseRevision
     public Course Course { get; set; } = null!;
 
     public ApplicationUser ChangedBy { get; set; } = null!;
+}
+
+public enum CourseSubmissionStatus
+{
+    Submitted,
+    UnderInitialReview,
+    UnderAcademicReview,
+    RevisionRequested,
+    Resubmitted,
+    Approved,
+    Rejected
+}
+
+public sealed class CourseSubmission
+{
+    public Guid Id { get; set; }
+    public Guid CourseId { get; set; }
+    public Course Course { get; set; } = null!;
+    public int VersionNumber { get; set; } = 1;
+    public Guid SubmittedByInstructorId { get; set; }
+    public ApplicationUser SubmittedBy { get; set; } = null!;
+    public Guid? ReviewerId { get; set; }
+    public ApplicationUser? Reviewer { get; set; }
+    public CourseSubmissionStatus Status { get; set; } = CourseSubmissionStatus.Submitted;
+    public string? RevisionSummary { get; set; }
+    public string? ReviewDecision { get; set; }
+    public string? ReviewerComments { get; set; }
+    public DateTimeOffset SubmittedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? ReviewedAtUtc { get; set; }
+    public ICollection<CourseReviewComment> ReviewComments { get; set; } = new List<CourseReviewComment>();
+}
+
+public sealed class CourseReviewComment
+{
+    public Guid Id { get; set; }
+    public Guid CourseSubmissionId { get; set; }
+    public CourseSubmission CourseSubmission { get; set; } = null!;
+    public Guid ReviewerId { get; set; }
+    public ApplicationUser Reviewer { get; set; } = null!;
+    public string? CourseField { get; set; }
+    public string Comment { get; set; } = string.Empty;
+    public string RequestedAction { get; set; } = "Review";
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset? ResolvedAtUtc { get; set; }
 }
 
 public sealed class CourseCurriculumTopic

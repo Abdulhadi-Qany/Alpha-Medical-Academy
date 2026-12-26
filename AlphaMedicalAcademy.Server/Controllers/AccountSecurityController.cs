@@ -11,15 +11,19 @@ using Microsoft.Extensions.Options;
 
 namespace AlphaMedicalAcademy.Server.Controllers;
 
+using Microsoft.AspNetCore.RateLimiting;
+
 [ApiController]
 [Route("api/v1/auth")]
 [Authorize]
+[EnableRateLimiting("auth")]
 public sealed class AccountSecurityController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
     ApplicationDbContext dbContext,
     IEmailSender emailSender,
-    IOptions<EmailDeliveryOptions> emailOptions) : ControllerBase
+    IOptions<EmailDeliveryOptions> emailOptions,
+    ICurrentUserService currentUserService) : ControllerBase
 {
     private const string RefreshCookieName = "alpha_refresh";
     [HttpGet("csrf")]
@@ -156,8 +160,7 @@ public sealed class AccountSecurityController(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
-    private bool TryGetUserId(out Guid userId) =>
-        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out userId);
+    private bool TryGetUserId(out Guid userId) => currentUserService.TryGetUserId(out userId);
 
     public sealed record CsrfResponse(string RequestToken);
     public sealed record SessionResponse(Guid Id, string? DeviceLabel, string? IpAddress,
@@ -184,7 +187,7 @@ public sealed class AccountSecurityController(
         if (user.DeletionRequestedAtUtc != null)
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Account deletion is already scheduled." });
 
-        var deletionDate = DateTimeOffset.UtcNow.AddDays(14);
+        var deletionDate = DateTimeOffset.UtcNow.AddDays(30);
         user.DeletionRequestedAtUtc = DateTimeOffset.UtcNow;
         user.DeletionScheduledForUtc = deletionDate;
         await userManager.UpdateAsync(user);
@@ -296,7 +299,7 @@ public sealed class AccountSecurityController(
     {
         HttpOnly = true,
         Secure = true,
-        SameSite = SameSiteMode.Lax,
-        Path = "/"
+        SameSite = SameSiteMode.Strict,
+        Path = "/api/v1/auth"
     });
 }

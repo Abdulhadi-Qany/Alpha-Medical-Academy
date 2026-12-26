@@ -39,8 +39,28 @@ export interface InstructorProfile {
   slug: string;
   headline: string;
   bio: string;
+  shortIntroduction?: string | null;
+  shortIntroductionFa?: string | null;
+  shortIntroductionPs?: string | null;
+  bioFa?: string | null;
+  bioPs?: string | null;
   avatarUrl: string | null;
+  coverImageUrl?: string | null;
   department: string;
+  professionalTitle?: string | null;
+  currentAcademicPosition?: string | null;
+  professionalDesignation?: string | null;
+  primarySpecialization?: string | null;
+  secondarySpecializationsJson?: string | null;
+  currentInstitution?: string | null;
+  countryOfPractice?: string | null;
+  yearsOfExperience?: number | null;
+  professionalMission?: string | null;
+  careerOverview?: string | null;
+  clinicalInterestsJson?: string | null;
+  academicInterestsJson?: string | null;
+  researchInterestsJson?: string | null;
+  publicationState?: string;
   specialtiesJson: string | null;
   educationJson: string | null;
   experienceJson: string | null;
@@ -55,6 +75,7 @@ export interface InstructorProfile {
   officeHoursJson: string | null;
   status: InstructorStatus;
   isPublished: boolean;
+  isVerified?: boolean;
   acceptsStudents: boolean;
   revenueShareType: RevenueShareType;
   revenueShareValue: number;
@@ -65,6 +86,45 @@ export interface InstructorProfile {
   courseAssignments: InstructorCourseAssignment[];
   earnings: InstructorEarnings[];
   payouts: InstructorPayout[];
+}
+
+export interface InstructorProfileUpdateRequest {
+  name: string;
+  headline: string;
+  bio: string;
+  shortIntroduction?: string;
+  shortIntroductionFa?: string;
+  shortIntroductionPs?: string;
+  bioFa?: string;
+  bioPs?: string;
+  avatarUrl: string;
+  department: string;
+  professionalTitle?: string;
+  currentAcademicPosition?: string;
+  professionalDesignation?: string;
+  primarySpecialization?: string;
+  secondarySpecializationsJson?: string;
+  currentInstitution?: string;
+  professionalMission?: string;
+  careerOverview?: string;
+  clinicalInterestsJson?: string;
+  academicInterestsJson?: string;
+  researchInterestsJson?: string;
+  yearsOfExperience?: number | null;
+  countryOfPractice?: string;
+  specialtiesJson: string;
+  educationJson: string;
+  experienceJson: string;
+  certificationsJson: string;
+  teachingPhilosophy: string;
+  portfolioUrl: string;
+  linkedInUrl: string;
+  researchGateUrl: string;
+  googleScholarUrl: string;
+  websiteUrl: string;
+  languagesJson: string;
+  officeHoursJson: string;
+  revenueShareValue?: number;
 }
 
 export interface InstructorCourseAssignment {
@@ -812,8 +872,18 @@ export async function getPublicInstructorProfile(slug: string) {
   return apiRequest<InstructorProfile>(`${base}/profile/public/${slug}`);
 }
 
-export async function updateInstructorProfile(input: any) {
+export async function updateInstructorProfile(input: InstructorProfileUpdateRequest) {
   return apiRequest<InstructorProfile>(`${base}/profile`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export async function uploadInstructorProfileImage(file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  return apiRequest<{ avatarUrl: string }>(`${base}/profile/image`, { method: 'POST', body: form });
+}
+
+export async function removeInstructorProfileImage() {
+  return apiRequest<void>(`${base}/profile/image`, { method: 'DELETE' });
 }
 
 export async function getEarnings(filter: any) {

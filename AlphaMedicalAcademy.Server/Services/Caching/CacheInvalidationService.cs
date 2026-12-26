@@ -63,25 +63,12 @@ public sealed class CacheInvalidationService(
 
     private Task InvalidateMemoryCacheByPrefixAsync(string prefix, CancellationToken cancellationToken = default)
     {
-        if (memoryCache is MemoryCache memCache)
+        if (_prefixToKeys.TryRemove(prefix, out var keys))
         {
-            var field = typeof(MemoryCache).GetField("_coherentState", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (field?.GetValue(memCache) is IDictionary<object, object> coherentState)
+            foreach (var key in keys)
             {
-                var keysToRemove = coherentState.Keys
-                    .OfType<string>()
-                    .Where(k => k.StartsWith(prefix, StringComparison.Ordinal))
-                    .ToList();
-
-                foreach (var key in keysToRemove)
-                {
-                    memCache.Remove(key);
-                    _keyExists.TryRemove(key, out _);
-                    foreach (var kvp in _prefixToKeys)
-                    {
-                        kvp.Value.Remove(key);
-                    }
-                }
+                memoryCache.Remove(key);
+                _keyExists.TryRemove(key, out _);
             }
         }
         return Task.CompletedTask;

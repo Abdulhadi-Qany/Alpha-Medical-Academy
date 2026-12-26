@@ -21,7 +21,7 @@ public sealed class InstructorDashboardService(ApplicationDbContext dbContext)
                 instructorProfileId,
                 fromDate,
                 toDate,
-                0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0,
                 0, 0, 0, 0, 0,
                 0, 0,
                 new List<DashboardDailyEarnings>(),
@@ -36,6 +36,9 @@ public sealed class InstructorDashboardService(ApplicationDbContext dbContext)
         var publishedCourses = courses.Count(c => c.Status == CourseStatus.Published);
         var draftCourses = courses.Count(c => c.Status == CourseStatus.Draft);
         var pendingApprovals = courses.Count(c => c.Status == CourseStatus.PendingReview);
+        var totalLessons = await dbContext.CourseLessons
+            .Where(l => courseIds.Contains(l.Section.CourseId))
+            .CountAsync(cancellationToken);
 
         var enrollments = await dbContext.Enrollments
             .Where(e => courseIds.Contains(e.CourseId))
@@ -107,6 +110,7 @@ public sealed class InstructorDashboardService(ApplicationDbContext dbContext)
             assignmentSubmissions,
             pendingGrading,
             upcomingLiveClasses,
+            totalLessons,
             totalEarnings,
             pendingEarnings,
             earningsByDay,
@@ -130,6 +134,7 @@ public sealed class InstructorDashboardData
     public int AssignmentSubmissions { get; init; }
     public int PendingGrading { get; init; }
     public int UpcomingLiveClasses { get; init; }
+    public int TotalLessons { get; init; }
     public decimal TotalEarnings { get; init; }
     public decimal PendingEarnings { get; init; }
     public List<DashboardDailyEarnings> EarningsByDay { get; init; } = new();
@@ -150,6 +155,7 @@ public sealed class InstructorDashboardData
         int assignmentSubmissions,
         int pendingGrading,
         int upcomingLiveClasses,
+        int totalLessons,
         decimal totalEarnings,
         decimal pendingEarnings,
         List<DashboardDailyEarnings> earningsByDay,
@@ -169,6 +175,7 @@ public sealed class InstructorDashboardData
         AssignmentSubmissions = assignmentSubmissions;
         PendingGrading = pendingGrading;
         UpcomingLiveClasses = upcomingLiveClasses;
+        TotalLessons = totalLessons;
         TotalEarnings = totalEarnings;
         PendingEarnings = pendingEarnings;
         EarningsByDay = earningsByDay;

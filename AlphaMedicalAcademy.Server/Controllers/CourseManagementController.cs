@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Services.Caching;
+using AlphaMedicalAcademy.Server.Services.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +12,12 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/course-management")]
-[Authorize(Roles = "SuperAdministrator,Administrator,Reviewer")]
+[Authorize(Roles = "SuperAdministrator,Administrator,Reviewer,Instructor")]
 public sealed class CourseManagementController(
     ApplicationDbContext dbContext,
     UserManager<ApplicationUser> userManager,
-    ICacheInvalidationService cacheInvalidation) : ControllerBase
+    ICacheInvalidationService cacheInvalidation,
+    IStorageProvider storageProvider) : ControllerBase
 {
     private const int DefaultPageSize = 20;
     private const int MaxPageSize = 100;
@@ -24,6 +26,7 @@ public sealed class CourseManagementController(
     public async Task<IActionResult> GetCourses(
         [FromQuery] string? search,
         [FromQuery] CourseStatus? status,
+        [FromQuery] CourseDifficulty? difficulty,
         [FromQuery] Guid? departmentId,
         [FromQuery] Guid? categoryId,
         [FromQuery] Guid? subcategoryId,
@@ -34,6 +37,8 @@ public sealed class CourseManagementController(
         [FromQuery] int pageSize = DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
@@ -42,13 +47,13 @@ public sealed class CourseManagementController(
         var isReviewer = await userManager.IsInRoleAsync(user, "Reviewer");
 
         IQueryable<Course> query = dbContext.Courses.AsNoTracking()
-            .Include(c => c.Department)
-            .Include(c => c.Category)
-            .Include(c => c.Subcategory)
-            .Include(c => c.AcademicProgram)
-            .Include(c => c.CourseType)
             .Include(c => c.Instructor)
-            .Include(c => c.ReviewedBy);
+            .Include(c => c.ReviewedBy)
+            .Include(c => c.Sections)
+                .ThenInclude(s => s.Lessons)
+            .Include(c => c.LearningObjectives)
+            .Include(c => c.Prerequisites)
+            .Include(c => c.Reviews);
 
         if (!isAdmin)
         {
@@ -69,6 +74,7 @@ public sealed class CourseManagementController(
         }
 
         if (status.HasValue) query = query.Where(c => c.Status == status.Value);
+        if (difficulty.HasValue) query = query.Where(c => c.Difficulty == difficulty.Value);
 
         if (departmentId.HasValue) query = query.Where(c => c.DepartmentId == departmentId.Value);
 
@@ -84,27 +90,99 @@ public sealed class CourseManagementController(
         query = ApplySorting((IQueryable<Course>)query, sortBy, sortDir);
 
         var total = await query.CountAsync(cancellationToken);
-        var items = await query
+        var courses = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(c => new CourseListItemResponse(
-                c.Id, c.Title, c.Slug, c.ShortDescription, c.ThumbnailUrl,
-                c.Department.Name, c.Category.Name, c.Subcategory != null ? c.Subcategory.Name : null,
-                c.AcademicProgram != null ? c.AcademicProgram.Name : null,
-                c.CourseType != null ? c.CourseType.Name : null,
-                c.Difficulty.ToString(), c.Language, c.DurationMinutes, c.Price, c.DiscountPrice,
-                c.CertificateAvailable, c.Status.ToString(), c.Ownership.ToString(),
-                c.Instructor != null ? $"{c.Instructor.FirstName} {c.Instructor.LastName}" : null,
-                c.CreatedAtUtc, c.UpdatedAtUtc, c.PublishedAtUtc,
-                c.Instructors.Select(ci => new InstructorSummary(ci.InstructorUserId, $"{ci.Instructor.FirstName} {ci.Instructor.LastName}", ci.Role.ToString(), ci.IsCourseOwner)).ToList(),
-                c.Sections.Count, c.Sections.SelectMany(s => s.Lessons).Count(),
-                c.LearningObjectives.Count, c.Prerequisites.Count, c.Reviews.Count,
-                c.Visibility.ToString(), c.EnrollmentStartUtc, c.EnrollmentEndUtc,
-                CalculateContentReadiness(c)))
             .ToListAsync(cancellationToken);
+
+        var departmentIds = courses.Select(c => c.DepartmentId).Distinct().ToList();
+        var categoryIds = courses.Select(c => c.CategoryId).Distinct().ToList();
+        var subcategoryIds = courses
+            .Where(c => c.SubcategoryId.HasValue)
+            .Select(c => c.SubcategoryId!.Value)
+            .Distinct()
+            .ToList();
+        var academicProgramIds = courses
+            .Where(c => c.AcademicProgramId.HasValue)
+            .Select(c => c.AcademicProgramId!.Value)
+            .Distinct()
+            .ToList();
+        var courseTypeIds = courses
+            .Where(c => c.CourseTypeEntityId.HasValue)
+            .Select(c => c.CourseTypeEntityId!.Value)
+            .Distinct()
+            .ToList();
+
+        var departmentNames = await dbContext.Departments.AsNoTracking()
+            .Where(department => departmentIds.Contains(department.Id))
+            .Select(department => new { department.Id, department.Name })
+            .ToDictionaryAsync(department => department.Id, department => department.Name, cancellationToken);
+        var categoryNames = await dbContext.CourseCategories.AsNoTracking()
+            .Where(category => categoryIds.Contains(category.Id))
+            .Select(category => new { category.Id, category.Name })
+            .ToDictionaryAsync(category => category.Id, category => category.Name, cancellationToken);
+        var subcategoryNames = await dbContext.CourseSubcategories.AsNoTracking()
+            .Where(subcategory => subcategoryIds.Contains(subcategory.Id))
+            .Select(subcategory => new { subcategory.Id, subcategory.Name })
+            .ToDictionaryAsync(subcategory => subcategory.Id, subcategory => subcategory.Name, cancellationToken);
+        var academicProgramNames = await dbContext.CourseAcademicPrograms.AsNoTracking()
+            .Where(program => academicProgramIds.Contains(program.Id))
+            .Select(program => new { program.Id, program.Name })
+            .ToDictionaryAsync(program => program.Id, program => program.Name, cancellationToken);
+        var courseTypeNames = await dbContext.CourseTypes.AsNoTracking()
+            .Where(courseType => courseTypeIds.Contains(courseType.Id))
+            .Select(courseType => new { courseType.Id, courseType.Name })
+            .ToDictionaryAsync(courseType => courseType.Id, courseType => courseType.Name, cancellationToken);
+
+        var items = courses.Select(c => new CourseListItemResponse(
+            c.Id, c.Title, c.Slug, c.ShortDescription, c.ThumbnailUrl,
+            departmentNames.GetValueOrDefault(c.DepartmentId, string.Empty),
+            categoryNames.GetValueOrDefault(c.CategoryId, string.Empty),
+            c.SubcategoryId.HasValue && subcategoryNames.TryGetValue(c.SubcategoryId.Value, out var subcategoryName)
+                ? subcategoryName : null,
+            c.AcademicProgramId.HasValue && academicProgramNames.TryGetValue(c.AcademicProgramId.Value, out var academicProgramName)
+                ? academicProgramName : null,
+            c.CourseTypeEntityId.HasValue && courseTypeNames.TryGetValue(c.CourseTypeEntityId.Value, out var courseTypeName)
+                ? courseTypeName : null,
+            c.Difficulty.ToString(), c.Language, c.DurationMinutes, c.Price, c.DiscountPrice,
+            c.CertificateAvailable, c.Status.ToString(), c.Ownership.ToString(),
+            c.Instructor != null ? $"{c.Instructor.FirstName} {c.Instructor.LastName}" : null,
+            c.CreatedAtUtc, c.UpdatedAtUtc, c.PublishedAtUtc,
+            c.Instructors.Select(ci => new InstructorSummary(ci.InstructorUserId, $"{ci.Instructor.FirstName} {ci.Instructor.LastName}", ci.Role.ToString(), ci.IsCourseOwner)).ToList(),
+            c.Sections.Count, c.Sections.SelectMany(s => s.Lessons).Count(),
+            c.LearningObjectives.Count, c.Prerequisites.Count, c.Reviews.Count,
+            c.Visibility.ToString(), c.EnrollmentStartUtc, c.EnrollmentEndUtc,
+            CalculateContentReadiness(c))).ToList();
 
         Response.Headers.CacheControl = "no-store";
         return Ok(new PagedResponse<CourseListItemResponse>(items, total, page, pageSize));
+    }
+
+    [HttpGet("statistics")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    public async Task<IActionResult> GetStatistics(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
+            await userManager.IsInRoleAsync(user, "Administrator");
+
+        IQueryable<Course> query = dbContext.Courses.AsNoTracking();
+        if (!isAdmin)
+            query = query.Where(course => course.InstructorUserId == userId ||
+                course.Instructors.Any(instructor => instructor.InstructorUserId == userId));
+
+        var statistics = new CourseStatisticsResponse(
+            await query.CountAsync(cancellationToken),
+            await query.CountAsync(course => course.Status == CourseStatus.Published, cancellationToken),
+            await query.CountAsync(course => course.Status == CourseStatus.Draft, cancellationToken),
+            await query.CountAsync(course => course.Status == CourseStatus.PendingReview, cancellationToken),
+            await query.CountAsync(course => course.Status == CourseStatus.Rejected, cancellationToken),
+            await query.CountAsync(course => course.Status == CourseStatus.Archived, cancellationToken),
+            await query.CountAsync(course => course.Status == CourseStatus.Approved, cancellationToken),
+            await query.SumAsync(course => (int?)course.Instructors.Count, cancellationToken) ?? 0);
+        return Ok(statistics);
     }
 
     [HttpGet("{id:guid}")]
@@ -148,6 +226,11 @@ public sealed class CourseManagementController(
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
 
+        if (!request.DepartmentId.HasValue)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Department is required" });
+        if (!request.CategoryId.HasValue)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Category is required" });
+
         if (await dbContext.Courses.AnyAsync(c => c.Slug == request.Slug, cancellationToken))
             return Conflict(new ProblemDetails { Status = 409, Title = "A course with this slug already exists" });
 
@@ -162,8 +245,8 @@ public sealed class CourseManagementController(
             ThumbnailUrl = request.ThumbnailUrl,
             BannerUrl = request.BannerUrl,
             PromotionalVideoUrl = request.PromotionalVideoUrl,
-            DepartmentId = request.DepartmentId,
-            CategoryId = request.CategoryId,
+            DepartmentId = request.DepartmentId.Value,
+            CategoryId = request.CategoryId.Value,
             SubcategoryId = request.SubcategoryId,
             AcademicProgramId = request.AcademicProgramId,
             CourseTypeEntityId = request.CourseTypeId,
@@ -273,11 +356,18 @@ public sealed class CourseManagementController(
 
         var course = await dbContext.Courses
             .Include(c => c.Instructors)
+            .Include(c => c.LearningObjectives)
+            .Include(c => c.Prerequisites)
+            .Include(c => c.CompletionSettings)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
 
-        if (!isAdmin && course.InstructorUserId != userId && !course.Instructors.Any(ci => ci.InstructorUserId == userId))
+        if (!isAdmin && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
+
+        if (!isAdmin && course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Courses can only be edited while in draft or revision status." });
 
         if (request.Title != null) course.Title = request.Title.Trim();
         if (request.Slug != null)
@@ -392,7 +482,11 @@ public sealed class CourseManagementController(
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
 
-        var course = await dbContext.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var course = await dbContext.Courses
+            .Include(c => c.Sections).ThenInclude(s => s.Lessons)
+            .Include(c => c.LearningObjectives)
+            .Include(c => c.Instructors)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
 
         if (course.InstructorUserId != userId)
@@ -412,6 +506,20 @@ public sealed class CourseManagementController(
         var oldStatus = course.Status;
         course.Status = CourseStatus.PendingReview;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        var versionNumber = await dbContext.CourseSubmissions
+            .Where(submission => submission.CourseId == id)
+            .MaxAsync(submission => (int?)submission.VersionNumber, cancellationToken) ?? 0;
+        dbContext.CourseSubmissions.Add(new CourseSubmission
+        {
+            Id = Guid.NewGuid(),
+            CourseId = id,
+            VersionNumber = versionNumber + 1,
+            SubmittedByInstructorId = userId,
+            Status = CourseSubmissionStatus.Submitted,
+            RevisionSummary = request.Reason,
+            SubmittedAtUtc = DateTimeOffset.UtcNow
+        });
 
         dbContext.CourseStatusHistory.Add(new CourseStatusHistory
         {
@@ -446,6 +554,19 @@ public sealed class CourseManagementController(
         course.ReviewedAtUtc = DateTimeOffset.UtcNow;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
+        var latestSubmission = await dbContext.CourseSubmissions
+            .Where(submission => submission.CourseId == id)
+            .OrderByDescending(submission => submission.VersionNumber)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (latestSubmission != null)
+        {
+            latestSubmission.Status = CourseSubmissionStatus.Approved;
+            latestSubmission.ReviewerId = userId;
+            latestSubmission.ReviewDecision = "Approved";
+            latestSubmission.ReviewerComments = request.Reason;
+            latestSubmission.ReviewedAtUtc = DateTimeOffset.UtcNow;
+        }
+
         dbContext.CourseStatusHistory.Add(new CourseStatusHistory
         {
             Id = Guid.NewGuid(),
@@ -479,6 +600,19 @@ public sealed class CourseManagementController(
         course.ReviewedAtUtc = DateTimeOffset.UtcNow;
         course.RejectionReason = request.Reason;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        var latestSubmission = await dbContext.CourseSubmissions
+            .Where(submission => submission.CourseId == id)
+            .OrderByDescending(submission => submission.VersionNumber)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (latestSubmission != null)
+        {
+            latestSubmission.Status = CourseSubmissionStatus.RevisionRequested;
+            latestSubmission.ReviewerId = userId;
+            latestSubmission.ReviewDecision = "Revision Requested";
+            latestSubmission.ReviewerComments = request.Reason;
+            latestSubmission.ReviewedAtUtc = DateTimeOffset.UtcNow;
+        }
 
         dbContext.CourseStatusHistory.Add(new CourseStatusHistory
         {
@@ -533,13 +667,19 @@ public sealed class CourseManagementController(
     }
 
     [HttpPost("{id:guid}/archive")]
-    [Authorize(Roles = "SuperAdministrator,Administrator")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
     public async Task<IActionResult> ArchiveCourse(Guid id, ArchiveCourseRequest request, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
-
-        var course = await dbContext.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+        var course = await dbContext.Courses.Include(item => item.Instructors)
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") || await userManager.IsInRoleAsync(user, "Administrator");
+        if (!isAdmin && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
+            return Forbid();
 
         if (course.Status == CourseStatus.Archived)
             return Conflict(new ProblemDetails { Status = 409, Title = "Course is already archived" });
@@ -554,43 +694,6 @@ public sealed class CourseManagementController(
             CourseId = course.Id,
             FromStatus = oldStatus,
             ToStatus = CourseStatus.Archived,
-            Reason = request.Reason,
-            ChangedByUserId = userId,
-            ChangedAtUtc = DateTimeOffset.UtcNow
-        });
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
-        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/courses", cancellationToken);
-        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/departments", cancellationToken);
-        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/categories", cancellationToken);
-        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/subcategories", cancellationToken);
-        return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
-    }
-
-    [HttpPost("{id:guid}/unpublish")]
-    [Authorize(Roles = "SuperAdministrator,Administrator")]
-    public async Task<IActionResult> UnpublishCourse(Guid id, UnpublishCourseRequest request, CancellationToken cancellationToken)
-    {
-        if (!TryGetUserId(out var userId)) return Unauthorized();
-
-        var course = await dbContext.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
-        if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
-
-        if (course.Status != CourseStatus.Published)
-            return Conflict(new ProblemDetails { Status = 409, Title = "Only published courses can be unpublished" });
-
-        var oldStatus = course.Status;
-        course.Status = CourseStatus.Unpublished;
-        course.UnpublishedAtUtc = DateTimeOffset.UtcNow;
-        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
-
-        dbContext.CourseStatusHistory.Add(new CourseStatusHistory
-        {
-            Id = Guid.NewGuid(),
-            CourseId = course.Id,
-            FromStatus = oldStatus,
-            ToStatus = CourseStatus.Unpublished,
             Reason = request.Reason,
             ChangedByUserId = userId,
             ChangedAtUtc = DateTimeOffset.UtcNow
@@ -758,8 +861,8 @@ public sealed class CourseManagementController(
         if (!isAdmin && sourceCourse.InstructorUserId != userId && !sourceCourse.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
 
-        var newSlug = request.NewSlug ?? $"{sourceCourse.Slug}-copy-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}";
-        if (await dbContext.Courses.AnyAsync(c => c.Slug == newSlug, cancellationToken))
+        var newSlug = (request.NewSlug ?? $"{sourceCourse.Slug}-copy-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}").Trim().ToLowerInvariant();
+        if (await dbContext.Courses.AnyAsync(course => course.Slug.ToLower() == newSlug, cancellationToken))
             return Conflict(new ProblemDetails { Status = 409, Title = "A course with this slug already exists" });
 
         var newCourse = new Course
@@ -863,17 +966,142 @@ public sealed class CourseManagementController(
         return CreatedAtAction(nameof(GetCourse), new { id = newCourse.Id }, new CourseCreatedResponse(newCourse.Id, newCourse.Slug));
     }
 
+    [HttpPost("{id:guid}/thumbnail")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    public async Task<IActionResult> UploadThumbnail(Guid id, IFormFile file, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (file is null || file.Length == 0)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "A course cover image is required." });
+        if (file.Length > 10 * 1024 * 1024)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "The course cover image exceeds 10 MB." });
+
+        var course = await dbContext.Courses.Include(c => c.Instructors)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound();
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
+            await userManager.IsInRoleAsync(user, "Administrator");
+        if (!isAdmin && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
+            return Forbid();
+        if (!isAdmin && course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+            return Conflict(new ProblemDetails { Status = 409, Title = "The course cover can only be changed in draft or revision status." });
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var allowed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [".jpg"] = "image/jpeg",
+            [".jpeg"] = "image/jpeg",
+            [".png"] = "image/png",
+            [".webp"] = "image/webp"
+        };
+        if (!allowed.TryGetValue(extension, out var expectedMime) ||
+            !string.Equals(file.ContentType, expectedMime, StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Only JPEG, PNG and WebP course cover images are allowed." });
+
+        await using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, cancellationToken);
+        buffer.Position = 0;
+        var header = new byte[12];
+        var headerLength = await buffer.ReadAsync(header.AsMemory(0, header.Length), cancellationToken);
+        var validSignature =
+            (headerLength >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF) ||
+            (headerLength >= 4 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47) ||
+            (headerLength >= 12 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 &&
+             header[3] == 0x46 && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50);
+        if (!validSignature)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "The uploaded file content is not a valid image." });
+
+        var storageKey = $"public/course-covers/{course.Id:N}/{Guid.NewGuid():N}{extension}";
+        buffer.Position = 0;
+        var upload = await storageProvider.UploadAsync(buffer, storageKey, expectedMime, file.FileName, cancellationToken);
+        course.ThumbnailUrl = upload.PublicUrl;
+        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/courses", cancellationToken);
+        return Ok(new { thumbnailUrl = upload.PublicUrl });
+    }
+
+    [HttpPost("{id:guid}/promotional-video")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    [RequestSizeLimit(500 * 1024 * 1024)]
+    public async Task<IActionResult> UploadPromotionalVideo(Guid id, IFormFile file, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (file is null || file.Length == 0)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "A promotional video file is required." });
+        if (file.Length > 500 * 1024 * 1024)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "The promotional video exceeds 500 MB." });
+
+        var course = await dbContext.Courses.Include(c => c.Instructors)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound();
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") ||
+            await userManager.IsInRoleAsync(user, "Administrator");
+        if (!isAdmin && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
+            return Forbid();
+        if (!isAdmin && course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+            return Conflict(new ProblemDetails { Status = 409, Title = "The promotional video can only be changed in draft or revision status." });
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        var allowed = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [".mp4"] = "video/mp4",
+            [".webm"] = "video/webm",
+            [".mov"] = "video/quicktime",
+            [".mkv"] = "video/x-matroska"
+        };
+        if (!allowed.TryGetValue(extension, out var expectedMime) ||
+            !string.Equals(file.ContentType, expectedMime, StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Only MP4, WebM, MOV and MKV video files are allowed." });
+
+        await using var buffer = new MemoryStream();
+        await file.CopyToAsync(buffer, cancellationToken);
+        buffer.Position = 0;
+
+        var storageKey = $"public/course-videos/{course.Id:N}/{Guid.NewGuid():N}{extension}";
+        buffer.Position = 0;
+        var upload = await storageProvider.UploadAsync(buffer, storageKey, expectedMime, file.FileName, cancellationToken);
+        course.PromotionalVideoUrl = upload.PublicUrl;
+        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/courses", cancellationToken);
+        return Ok(new { promotionalVideoUrl = upload.PublicUrl });
+    }
+
     [HttpDelete("{id:guid}")]
-    [Authorize(Roles = "SuperAdministrator,Administrator")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
     public async Task<IActionResult> DeleteCourse(Guid id, CancellationToken cancellationToken)
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
 
-        var course = await dbContext.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var course = await dbContext.Courses.Include(c => c.Instructors)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
 
-        if (course.Status == CourseStatus.Published)
-            return Conflict(new ProblemDetails { Status = 409, Title = "Cannot delete a published course. Archive it first." });
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator") || await userManager.IsInRoleAsync(user, "Administrator");
+        if (!isAdmin && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
+            return Forbid();
+        if (course.Status != CourseStatus.Draft)
+            return Conflict(new ProblemDetails { Status = 409, Title = "Only draft courses can be deleted." });
+        if (await dbContext.CourseSubmissions.AnyAsync(submission => submission.CourseId == id, cancellationToken) ||
+            await dbContext.Enrollments.AnyAsync(enrollment => enrollment.CourseId == id, cancellationToken) ||
+            await dbContext.CourseCertificates.AnyAsync(certificate => certificate.Enrollment.CourseId == id, cancellationToken) ||
+            await dbContext.PaymentOrderItems.AnyAsync(item => item.CourseId == id, cancellationToken))
+            return Conflict(new ProblemDetails { Status = 409, Title = "This course has protected academic or financial records and cannot be deleted." });
 
         dbContext.Courses.Remove(course);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -909,8 +1137,19 @@ public sealed class CourseManagementController(
         if (course.DepartmentId == Guid.Empty) errors.Add("Department is required");
         if (course.CategoryId == Guid.Empty) errors.Add("Category is required");
         if (course.DurationMinutes <= 0) errors.Add("Duration must be greater than zero");
+        if (course.LearningObjectives.Count == 0) errors.Add("Add at least one learning outcome");
+        if (course.Sections.Count == 0 || !course.Sections.Any(section => section.Lessons.Count > 0))
+            errors.Add("Add at least one section containing a lesson");
         if (course.Price < 0) errors.Add("Price cannot be negative");
         if (course.DiscountPrice.HasValue && course.DiscountPrice.Value < 0) errors.Add("Discount price cannot be negative");
+        if (course.DiscountPrice.HasValue && course.DiscountPrice.Value > course.Price) errors.Add("Discount price cannot exceed the course price");
+        if (course.EnrollmentStartUtc.HasValue && course.EnrollmentEndUtc.HasValue &&
+            course.EnrollmentEndUtc.Value < course.EnrollmentStartUtc.Value)
+            errors.Add("Enrollment end date cannot be before the enrollment start date");
+        if (course.CourseStartUtc.HasValue && course.CourseEndUtc.HasValue &&
+            course.CourseEndUtc.Value < course.CourseStartUtc.Value)
+            errors.Add("Course end date cannot be before the course start date");
+        if (string.IsNullOrWhiteSpace(course.Language)) errors.Add("Primary course language is required");
         return errors;
     }
 
@@ -949,10 +1188,140 @@ public sealed class CourseManagementController(
         CalculateContentReadiness(course)
     );
 
+    [HttpGet("{id:guid}/readiness")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    public async Task<IActionResult> GetReadiness(Guid id, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var course = await dbContext.Courses
+            .Include(c => c.Instructors)
+            .Include(c => c.Sections).ThenInclude(s => s.Lessons)
+            .Include(c => c.LearningObjectives)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound();
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
+            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator");
+        if (!isAdmin && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
+            return Forbid();
+        var missing = ValidateCourseForReview(course);
+        var readiness = CalculateContentReadiness(course);
+        return Ok(new CourseReadinessResponse(Math.Round(readiness, 1), missing.Count == 0, missing));
+    }
+
+    [HttpGet("{id:guid}/submissions")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor,Reviewer")]
+    public async Task<IActionResult> GetSubmissions(Guid id, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var course = await dbContext.Courses.Include(c => c.Instructors)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound();
+        var isAdminOrReviewer = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
+            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator")
+            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Reviewer");
+        if (!isAdminOrReviewer && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId))
+            return Forbid();
+        var submissions = await dbContext.CourseSubmissions.AsNoTracking()
+            .Include(submission => submission.ReviewComments)
+            .Include(submission => submission.Reviewer)
+            .Where(submission => submission.CourseId == id)
+            .OrderByDescending(submission => submission.SubmittedAtUtc)
+            .Select(submission => new CourseSubmissionResponse(
+                submission.Id, submission.VersionNumber, submission.Status.ToString(),
+                submission.RevisionSummary, submission.ReviewDecision, submission.ReviewerComments,
+                submission.SubmittedAtUtc, submission.ReviewedAtUtc,
+                submission.Reviewer != null ? submission.Reviewer.FirstName + " " + submission.Reviewer.LastName : null,
+                submission.ReviewComments.Select(comment => new CourseReviewCommentResponse(
+                    comment.Id, comment.CourseField, comment.Comment, comment.RequestedAction,
+                    comment.CreatedAtUtc, comment.ResolvedAtUtc)).ToList()))
+            .ToListAsync(cancellationToken);
+        return Ok(submissions);
+    }
+
+    [HttpGet("{id:guid}/preview")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    public async Task<IActionResult> Preview(Guid id, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var course = await dbContext.Courses
+            .Include(c => c.Department).Include(c => c.Category).Include(c => c.Subcategory)
+            .Include(c => c.AcademicProgram).Include(c => c.CourseType)
+            .Include(c => c.Instructors).ThenInclude(instructor => instructor.Instructor)
+            .Include(c => c.Sections).ThenInclude(section => section.Lessons)
+            .Include(c => c.LearningObjectives)
+            .Include(c => c.Prerequisites).ThenInclude(prerequisite => prerequisite.RequiredCourse)
+            .Include(c => c.CompletionSettings)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound();
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
+            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator");
+        if (!isAdmin && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId))
+            return Forbid();
+        return Ok(ToDetailResponse(course));
+    }
+
+    [HttpPost("{id:guid}/restore")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    public async Task<IActionResult> Restore(Guid id, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var course = await dbContext.Courses.Include(c => c.Instructors)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound();
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
+            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator");
+        if (!isAdmin && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
+            return Forbid();
+        if (course.Status != CourseStatus.Archived)
+            return Conflict(new ProblemDetails { Status = 409, Title = "Only archived courses can be restored" });
+        var oldStatus = course.Status;
+        course.Status = CourseStatus.Draft;
+        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        dbContext.CourseStatusHistory.Add(new CourseStatusHistory
+        {
+            Id = Guid.NewGuid(), CourseId = course.Id, FromStatus = oldStatus, ToStatus = CourseStatus.Draft,
+            Reason = "Course restored", ChangedByUserId = userId, ChangedAtUtc = DateTimeOffset.UtcNow
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
+    }
+
+    [HttpPost("{id:guid}/unpublish")]
+    [Authorize(Roles = "SuperAdministrator,Administrator,Instructor")]
+    public async Task<IActionResult> Unpublish(Guid id, UnpublishCourseRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var course = await dbContext.Courses.Include(c => c.Instructors)
+            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound();
+        var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator")
+            || await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString())!, "Administrator");
+        if (!isAdmin && course.InstructorUserId != userId &&
+            !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
+            return Forbid();
+        if (course.Status != CourseStatus.Published)
+            return Conflict(new ProblemDetails { Status = 409, Title = "Only published courses can be unpublished" });
+        var oldStatus = course.Status;
+        course.Status = CourseStatus.Unpublished;
+        course.UnpublishedAtUtc = DateTimeOffset.UtcNow;
+        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        dbContext.CourseStatusHistory.Add(new CourseStatusHistory
+        {
+            Id = Guid.NewGuid(), CourseId = course.Id, FromStatus = oldStatus, ToStatus = CourseStatus.Unpublished,
+            Reason = request.Reason, ChangedByUserId = userId, ChangedAtUtc = DateTimeOffset.UtcNow
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/discovery/courses", cancellationToken);
+        await cacheInvalidation.InvalidateByPrefixAsync("/api/v1/catalog/courses", cancellationToken);
+        return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
+    }
+
     private static double CalculateContentReadiness(Course course)
     {
-        if (course.Sections.Count == 0) return 0;
-
         var totalChecks = 0;
         var passedChecks = 0;
 
@@ -1014,6 +1383,16 @@ public sealed class CourseManagementController(
 
     public sealed record PagedResponse<T>(IReadOnlyCollection<T> Items, int Total, int Page, int PageSize);
 
+    public sealed record CourseStatisticsResponse(
+        int Total,
+        int Published,
+        int Draft,
+        int PendingReview,
+        int NeedsRevision,
+        int Archived,
+        int Approved,
+        int AuthorizedTeachingAssignments);
+
     public sealed record CourseListItemResponse(
         Guid Id, string Title, string Slug, string ShortDescription, string? ThumbnailUrl,
         string Department, string Category, string? Subcategory, string? AcademicProgram,
@@ -1068,8 +1447,8 @@ public sealed class CourseManagementController(
         [Required, StringLength(500)] string ShortDescription,
         [Required, StringLength(10000)] string FullDescription,
         [StringLength(2000)] string? TargetAudience,
-        [Required] Guid DepartmentId,
-        [Required] Guid CategoryId,
+        Guid? DepartmentId,
+        Guid? CategoryId,
         [StringLength(2048)] string? ThumbnailUrl,
         [StringLength(2048)] string? BannerUrl,
         [StringLength(2048)] string? PromotionalVideoUrl,
@@ -1157,4 +1536,23 @@ public sealed class CourseManagementController(
     public sealed record CourseCreatedResponse(Guid Id, string Slug);
     public sealed record CourseUpdatedResponse(Guid Id, DateTimeOffset UpdatedAtUtc);
     public sealed record StatusChangeResponse(Guid Id, string Status, DateTimeOffset UpdatedAtUtc);
+    public sealed record CourseReadinessResponse(double Percentage, bool IsReady, IReadOnlyCollection<string> MissingRequirements);
+    public sealed record CourseSubmissionResponse(
+        Guid Id,
+        int VersionNumber,
+        string Status,
+        string? RevisionSummary,
+        string? ReviewDecision,
+        string? ReviewerComments,
+        DateTimeOffset SubmittedAtUtc,
+        DateTimeOffset? ReviewedAtUtc,
+        string? ReviewerName,
+        IReadOnlyCollection<CourseReviewCommentResponse> ReviewComments);
+    public sealed record CourseReviewCommentResponse(
+        Guid Id,
+        string? CourseField,
+        string Comment,
+        string RequestedAction,
+        DateTimeOffset CreatedAtUtc,
+        DateTimeOffset? ResolvedAtUtc);
 }

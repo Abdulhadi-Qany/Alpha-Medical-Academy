@@ -1,10 +1,12 @@
 using System.Data;
 using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Hubs;
 using AlphaMedicalAcademy.Server.Services;
 using AlphaMedicalAcademy.Server.Services.Learning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Controllers;
@@ -12,7 +14,11 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [ApiController]
 [Route("api/v1/learning")]
 [Authorize]
-public sealed class LearningController(ApplicationDbContext dbContext, ILearningEligibilityService eligibility, AutomaticCertificateIssuanceService autoIssuance) : ControllerBase
+public sealed class LearningController(
+    ApplicationDbContext dbContext,
+    ILearningEligibilityService eligibility,
+    AutomaticCertificateIssuanceService autoIssuance,
+    IHubContext<DashboardHub> dashboardHub) : ControllerBase
 {
     [HttpGet("courses/{courseId:guid}")]
     public async Task<IActionResult> GetCourseContent(Guid courseId, CancellationToken cancellationToken)
@@ -186,7 +192,48 @@ public sealed class LearningController(ApplicationDbContext dbContext, ILearning
         try { await autoIssuance.EvaluateAndIssueAsync(studentId, lessonCourseId.Value, cancellationToken); }
         catch { /* automatic issuance is best-effort and must never fail the request */ }
 
+        // Trigger real-time dashboard update
+        await dashboardHub.Clients.Group(DashboardHub.UserGroup(studentId)).SendAsync(
+            "dashboardUpdated",
+            new { type = "lessonCompleted", lessonId, courseId = lessonCourseId.Value, completedAtUtc = DateTimeOffset.UtcNow },
+            cancellationToken);
+
         return NoContent();
+    }
+
+    [HttpGet("certificates/mine")]
+    public async Task<IActionResult> GetMyCertificates(CancellationToken cancellationToken)
+    {
+        if (!TryGetStudentId(out var studentId)) return Unauthorized();
+
+        var certificates = await dbContext.CourseCertificates.AsNoTracking()
+            .Where(certificate => certificate.Enrollment.StudentUserId == studentId)
+            .Include(certificate => certificate.Enrollment).ThenInclude(enrollment => enrollment.Course)
+            .OrderByDescending(certificate => certificate.IssuedAtUtc)
+            .Select(certificate => new StudentCertificateResponse(
+                certificate.Id,
+                certificate.EnrollmentId,
+                certificate.Enrollment.CourseId,
+                certificate.CertificateNumber,
+                certificate.VerificationCode,
+                certificate.RecipientName,
+                certificate.CourseTitle,
+                certificate.InstructorName,
+                certificate.CertificateType.ToString(),
+                certificate.LearningHours,
+                certificate.Status.ToString(),
+                certificate.IssuedAtUtc,
+                certificate.CompletionDateUtc,
+                certificate.RevokedAtUtc,
+                certificate.RevocationReason,
+                certificate.VerificationCount,
+                certificate.LastVerifiedAtUtc,
+                certificate.IsReissued,
+                $"/certificates/verify/{certificate.CertificateNumber}"))
+            .ToListAsync(cancellationToken);
+
+        Response.Headers.CacheControl = "no-store";
+        return Ok(certificates);
     }
 
     private bool TryGetStudentId(out Guid studentId) =>
@@ -211,4 +258,25 @@ public sealed class LearningController(ApplicationDbContext dbContext, ILearning
 
     public sealed record LessonResponse(Guid Id, string Title, string Description, string? Content,
         string? VideoUrl, int DurationMinutes, int Position, bool IsCompleted);
+
+    public sealed record StudentCertificateResponse(
+        Guid CertificateId,
+        Guid EnrollmentId,
+        Guid CourseId,
+        string CertificateNumber,
+        string VerificationCode,
+        string RecipientName,
+        string CourseTitle,
+        string InstructorName,
+        string CertificateType,
+        decimal LearningHours,
+        string Status,
+        DateTimeOffset IssuedAtUtc,
+        DateTimeOffset? CompletionDateUtc,
+        DateTimeOffset? RevokedAtUtc,
+        string RevocationReason,
+        int VerificationCount,
+        DateTimeOffset? LastVerifiedAtUtc,
+        bool IsReissued,
+        string VerificationUrl);
 }

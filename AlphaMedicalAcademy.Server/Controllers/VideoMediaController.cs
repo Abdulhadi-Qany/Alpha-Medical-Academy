@@ -392,10 +392,14 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
 
     // Local development endpoints - only available when using LocalVideoProvider
     [HttpPost("api/v1/local/video/upload/{uploadId}")]
-    [AllowAnonymous]
+    [Authorize]
     [DisableRequestSizeLimit]
     public async Task<IActionResult> LocalVideoUpload(string uploadId, CancellationToken cancellationToken)
     {
+        if (!env.IsDevelopment())
+            return NotFound();
+        if (!Guid.TryParseExact(uploadId, "N", out _))
+            return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "The upload identifier is invalid." });
         if (!providerFactory.IsProviderConfigured(VideoProviderType.Mux) && providerFactory.GetDefault().ProviderType != VideoProviderType.Mux)
         {
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Local video upload is only available in development mode with LocalVideoProvider." });

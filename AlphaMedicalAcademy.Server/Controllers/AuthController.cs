@@ -29,23 +29,25 @@ public sealed class AuthController(
     INotificationService notifications,
     EmailTemplateService emailTemplates,
     SuspiciousLoginDetector suspiciousLoginDetector,
-    ILogger<AuthController> logger) : ControllerBase
+    ILogger<AuthController> logger,
+    ICurrentUserService currentUserService,
+    IWebHostEnvironment env) : ControllerBase
 {
     private const string RefreshCookieName = "alpha_refresh";
 
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken cancellationToken)
     {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
         if (!emailOptions.Value.IsConfigured)
             return EmailDeliveryUnavailable();
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var phone = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
         if (!request.TermsAccepted)
             return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "You must accept the terms to create an account." });
         if (request.Password != request.ConfirmPassword)
             return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "The passwords do not match." });
 
-        var phone = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
         var user = new ApplicationUser
         {
             UserName = request.Email.Trim(),
@@ -86,7 +88,6 @@ public sealed class AuthController(
             throw new InvalidOperationException($"Could not assign the default Student role: {string.Join("; ", roleResult.Errors.Select(error => error.Description))}");
         }
 
-        await transaction.CommitAsync(cancellationToken);
         var confirmationToken = await userManager.GenerateEmailConfirmationTokenAsync(user);
         var confirmationUrl = BuildClientUrl("confirm-email", user.Email!, confirmationToken);
         try
@@ -120,6 +121,7 @@ public sealed class AuthController(
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null)
         {
@@ -158,12 +160,21 @@ public sealed class AuthController(
         }
 
         await suspiciousLoginDetector.DetectAsync(user, HttpContext, HttpContext.RequestAborted);
+        dbContext.SecurityAuditEvents.Add(new SecurityAuditEvent
+        {
+            Id = Guid.NewGuid(), UserId = user.Id, EventType = "LoginSucceeded", Email = user.Email,
+            IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+            UserAgent = Request.Headers.UserAgent.ToString()[..Math.Min(Request.Headers.UserAgent.ToString().Length, 512)],
+            Detail = "Password login succeeded.", Succeeded = true, CreatedAtUtc = DateTimeOffset.UtcNow
+        });
+        await dbContext.SaveChangesAsync();
         return await CreateSessionAsync(user, request.RememberMe);
     }
 
     [HttpPost("login/mfa")]
     public async Task<IActionResult> CompleteMfaLogin(MfaLoginRequest request)
     {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null)
             return Unauthorized(new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = "Invalid email, password, or verification code." });
@@ -195,6 +206,7 @@ public sealed class AuthController(
     [HttpPost("resend-confirmation")]
     public async Task<IActionResult> ResendConfirmation(EmailRequest request, CancellationToken cancellationToken)
     {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
         if (!emailOptions.Value.IsConfigured) return EmailDeliveryUnavailable();
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is not null && !user.EmailConfirmed)
@@ -218,6 +230,7 @@ public sealed class AuthController(
     [HttpPost("confirm-email")]
     public async Task<IActionResult> ConfirmEmail(ConfirmEmailRequest request)
     {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null)
             return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "The confirmation link is invalid or has expired." });
@@ -240,6 +253,7 @@ public sealed class AuthController(
     [HttpPost("forgot-password")]
     public async Task<IActionResult> ForgotPassword(EmailRequest request, CancellationToken cancellationToken)
     {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
         if (!emailOptions.Value.IsConfigured) return EmailDeliveryUnavailable();
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is not null && user.EmailConfirmed)
@@ -266,6 +280,7 @@ public sealed class AuthController(
     [HttpPost("reset-password")]
     public async Task<IActionResult> ResetPassword(ResetPasswordRequest request, CancellationToken cancellationToken)
     {
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
         var user = await userManager.FindByEmailAsync(request.Email.Trim());
         if (user is null || !user.EmailConfirmed)
             return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "The password reset link is invalid or has expired." });
@@ -288,42 +303,55 @@ public sealed class AuthController(
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
     {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers.Pragma = "no-cache";
         if (!Request.Cookies.TryGetValue(RefreshCookieName, out var rawToken) || string.IsNullOrWhiteSpace(rawToken))
         {
-            return Unauthorized();
+            return NoContent();
         }
+
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
 
         var now = DateTimeOffset.UtcNow;
         var tokenHash = TokenService.HashRefreshToken(rawToken);
         var storedToken = await dbContext.RefreshTokens
             .Include(token => token.User)
-            .SingleOrDefaultAsync(token => token.TokenHash == tokenHash);
+            .SingleOrDefaultAsync(token => token.TokenHash == tokenHash, cancellationToken);
 
         if (storedToken is null)
         {
             ClearRefreshCookie();
-            return Unauthorized();
+            return NoContent();
         }
 
         if (storedToken.RevokedAtUtc is not null)
         {
-            await RevokeActiveTokensAsync(storedToken.UserId, now);
+            await RevokeTokenFamilyAsync(storedToken.UserId, storedToken.FamilyId, now, cancellationToken);
+            dbContext.SecurityAuditEvents.Add(new SecurityAuditEvent
+            {
+                Id = Guid.NewGuid(), UserId = storedToken.UserId, EventType = "RefreshTokenReuse",
+                Email = storedToken.User.Email, IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                UserAgent = Request.Headers.UserAgent.ToString()[..Math.Min(Request.Headers.UserAgent.ToString().Length, 512)],
+                Detail = "A previously rotated or revoked refresh token was reused.", Succeeded = false,
+                CreatedAtUtc = now
+            });
+            await dbContext.SaveChangesAsync(cancellationToken);
             ClearRefreshCookie();
-            return Unauthorized();
+            return NoContent();
         }
 
         if (storedToken.ExpiresAtUtc <= now)
         {
             storedToken.RevokedAtUtc = now;
-            await dbContext.SaveChangesAsync();
+            await dbContext.SaveChangesAsync(cancellationToken);
             ClearRefreshCookie();
-            return Unauthorized();
+            return NoContent();
         }
         if (!storedToken.User.EmailConfirmed || storedToken.User.IsDeactivated || storedToken.User.IsSuspended)
         {
             await RevokeActiveTokensAsync(storedToken.UserId, now, cancellationToken);
             ClearRefreshCookie();
-            return Unauthorized();
+            return NoContent();
         }
 
         var replacementRawToken = TokenService.CreateRefreshToken();
@@ -335,6 +363,7 @@ public sealed class AuthController(
         {
             Id = Guid.NewGuid(),
             UserId = storedToken.UserId,
+            FamilyId = storedToken.FamilyId,
             TokenHash = replacementHash,
             IsPersistent = storedToken.IsPersistent,
             DeviceLabel = storedToken.DeviceLabel,
@@ -347,12 +376,12 @@ public sealed class AuthController(
 
         try
         {
-            await dbContext.SaveChangesAsync();
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateConcurrencyException)
         {
             ClearRefreshCookie();
-            return Unauthorized();
+            return NoContent();
         }
 
         SetRefreshCookie(replacementRawToken, now.AddDays(jwtOptions.Value.RefreshTokenDays));
@@ -365,13 +394,19 @@ public sealed class AuthController(
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
-        if (Request.Cookies.TryGetValue(RefreshCookieName, out var rawToken) && !string.IsNullOrWhiteSpace(rawToken))
+        var hasRefreshCookie = Request.Cookies.TryGetValue(RefreshCookieName, out var rawToken) && !string.IsNullOrWhiteSpace(rawToken);
+
+        if (hasRefreshCookie)
         {
-            var tokenHash = TokenService.HashRefreshToken(rawToken);
+            if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
+
+            var tokenHash = TokenService.HashRefreshToken(rawToken!);
             var storedToken = await dbContext.RefreshTokens.SingleOrDefaultAsync(token => token.TokenHash == tokenHash);
             if (storedToken is not null && storedToken.RevokedAtUtc is null)
             {
-                storedToken.RevokedAtUtc = DateTimeOffset.UtcNow;
+                var now = DateTimeOffset.UtcNow;
+                await RevokeTokenFamilyAsync(storedToken.UserId, storedToken.FamilyId, now);
+                storedToken.RevokedAtUtc = now;
                 await dbContext.SaveChangesAsync();
             }
         }
@@ -401,11 +436,20 @@ public sealed class AuthController(
     [HttpPut("profile")]
     public async Task<IActionResult> UpdateProfile(ProfileRequest request)
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
 
         user.FirstName = request.FirstName.Trim();
         user.LastName = request.LastName.Trim();
+        if (request.PreferredDisplayName is not null)
+            user.PreferredDisplayName = request.PreferredDisplayName.Trim();
+        if (request.PhoneNumber is not null)
+            user.PhoneNumber = request.PhoneNumber.Trim();
+        if (request.Country is not null)
+            user.Country = request.Country.Trim();
+        if (request.City is not null)
+            user.City = request.City.Trim();
         var result = await userManager.UpdateAsync(user);
         if (!result.Succeeded) return IdentityFailure(result);
         return Ok(await CreateUserResponseAsync(user));
@@ -415,7 +459,9 @@ public sealed class AuthController(
     [HttpPost("change-password")]
     public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync();
+        if (!await AntiforgeryHelper.IsValidAsync(HttpContext)) return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Status = 403, Title = "The security token is missing or invalid." });
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
 
         var result = await userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
@@ -449,6 +495,7 @@ public sealed class AuthController(
         {
             Id = Guid.NewGuid(),
             UserId = user.Id,
+            FamilyId = Guid.NewGuid(),
             TokenHash = TokenService.HashRefreshToken(rawToken),
             IsPersistent = rememberMe,
             DeviceLabel = Request.Headers.UserAgent.ToString() is { Length: > 0 } agent
@@ -501,6 +548,18 @@ public sealed class AuthController(
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
+    private async Task RevokeTokenFamilyAsync(Guid userId, Guid familyId, DateTimeOffset now, CancellationToken cancellationToken = default)
+    {
+        var familyTokens = await dbContext.RefreshTokens
+            .Where(token => token.UserId == userId && token.FamilyId == familyId
+                && token.RevokedAtUtc == null && token.ExpiresAtUtc > now)
+            .ToListAsync(cancellationToken);
+        foreach (var token in familyTokens)
+        {
+            token.RevokedAtUtc = now;
+        }
+    }
+
     private async Task RevokeActiveTokensAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken = default)
     {
         var activeTokens = await dbContext.RefreshTokens
@@ -527,8 +586,8 @@ public sealed class AuthController(
         Response.Cookies.Append(RefreshCookieName, token, new CookieOptions
         {
             HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
+            Secure = !env.IsDevelopment(),
+            SameSite = env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict,
             Path = "/api/v1/auth",
             Expires = expiresAt
         });
@@ -537,8 +596,8 @@ public sealed class AuthController(
         Response.Cookies.Delete(RefreshCookieName, new CookieOptions
         {
             HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
+            Secure = !env.IsDevelopment(),
+            SameSite = env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict,
             Path = "/api/v1/auth"
         });
 
@@ -569,7 +628,11 @@ public sealed class AuthController(
 
     public sealed record ProfileRequest(
         [Required, StringLength(100, MinimumLength = 1)] string FirstName,
-        [Required, StringLength(100, MinimumLength = 1)] string LastName);
+        [Required, StringLength(100, MinimumLength = 1)] string LastName,
+        [StringLength(100)] string? PreferredDisplayName = null,
+        [StringLength(32)] string? PhoneNumber = null,
+        [StringLength(100)] string? Country = null,
+        [StringLength(100)] string? City = null);
 
     public sealed record ChangePasswordRequest(
         [Required] string CurrentPassword,

@@ -85,9 +85,6 @@ public sealed class PaymentProcessingService(
         }
         dbContext.PaymentOrders.Add(order);
 
-        if (discount.CouponId is { } couponId)
-            await discountService.RecordRedemptionAsync(couponId, studentId, order.Id, discount.Discount, discount.Currency, cancellationToken);
-
         await dbContext.SaveChangesAsync(cancellationToken);
         return new CreateOrderResult(order, pricing);
     }
@@ -278,6 +275,21 @@ public sealed class PaymentProcessingService(
             transaction.Order.Status = OrderStatus.Completed;
             transaction.Order.PaidAtUtc ??= DateTimeOffset.UtcNow;
             await GrantEntitlementAsync(transaction.Order, cancellationToken);
+
+            if (transaction.Order.CouponId is Guid couponId
+                && !await dbContext.CouponRedemptions.AnyAsync(
+                    redemption => redemption.CouponId == couponId
+                        && redemption.OrderId == transaction.Order.Id,
+                    cancellationToken))
+            {
+                await discountService.RecordRedemptionAsync(
+                    couponId,
+                    transaction.Order.StudentUserId,
+                    transaction.Order.Id,
+                    transaction.Order.DiscountAmount,
+                    transaction.Order.Currency,
+                    cancellationToken);
+            }
 
             if (notifications is not null)
             {

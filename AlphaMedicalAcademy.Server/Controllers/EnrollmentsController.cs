@@ -1,9 +1,11 @@
 using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Hubs;
 using AlphaMedicalAcademy.Server.Services;
 using AlphaMedicalAcademy.Server.Services.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Controllers;
@@ -14,7 +16,8 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 public sealed class EnrollmentsController(
     ApplicationDbContext dbContext,
     IEnrollmentService enrollmentService,
-    INotificationService notifications) : ControllerBase
+    INotificationService notifications,
+    IHubContext<DashboardHub> dashboardHub) : ControllerBase
 {
     [HttpGet("mine")]
     public async Task<IActionResult> GetMine(CancellationToken cancellationToken)
@@ -234,6 +237,13 @@ public sealed class EnrollmentsController(
 
         await enrollmentService.RecordHistoryAsync(enrollment, null, initialStatus, studentId, "Enrolled", cancellationToken);
         await NotifyEnrollmentAsync(studentId, course, enrollment.Id, cancellationToken);
+
+        // Trigger real-time dashboard update
+        await dashboardHub.Clients.Group(DashboardHub.UserGroup(studentId)).SendAsync(
+            "dashboardUpdated",
+            new { type = "enrollmentChanged", enrollmentId = enrollment.Id, courseId = course.Id, status = initialStatus.ToString(), enrolledAtUtc = enrollment.EnrolledAtUtc },
+            cancellationToken);
+
         return CreatedAtAction(nameof(GetStatus), new { id = enrollment.Id }, ToStudentResponse(enrollment, now, course.CourseStartUtc, course.CourseEndUtc));
     }
 
@@ -279,6 +289,13 @@ public sealed class EnrollmentsController(
 
         await dbContext.SaveChangesAsync(cancellationToken);
         var now = DateTimeOffset.UtcNow;
+
+        // Trigger real-time dashboard update
+        await dashboardHub.Clients.Group(DashboardHub.UserGroup(studentId)).SendAsync(
+            "dashboardUpdated",
+            new { type = "enrollmentChanged", enrollmentId = enrollment.Id, courseId = enrollment.CourseId, status = target.ToString(), changedAtUtc = DateTimeOffset.UtcNow },
+            cancellationToken);
+
         return Ok(ToStudentResponse(enrollment, now, enrollment.Course.CourseStartUtc, enrollment.Course.CourseEndUtc));
     }
 
@@ -503,7 +520,7 @@ public sealed class EnrollmentsController(
         var waitlistEntry = await dbContext.CourseWaitlists.AsNoTracking()
             .Include(w => w.Course)
             .SingleOrDefaultAsync(w => w.CourseId == courseId && w.StudentUserId == studentId, cancellationToken);
-        if (waitlistEntry is null) return NotFound();
+        if (waitlistEntry is null) return Ok(null);
 
         return Ok(new
         {

@@ -36,9 +36,8 @@ public sealed class AdminInstructorApplicationsController(InstructorApplicationS
     [Authorize(Policy = "instructor-applications.manage")]
     public async Task<IActionResult> Review(Guid id, [FromBody] InstructorApplicationReviewInput input, CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(User.FindFirstValue("sub") ?? User.FindFirstValue(System.Security.Claims.ClaimTypes.NameIdentifier), out var reviewerId))
+        if (!Guid.TryParse(User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier), out var reviewerId))
             return Unauthorized();
-
         try
         {
             var application = await applications.ReviewAsync(id, reviewerId, input, cancellationToken);
@@ -49,4 +48,85 @@ public sealed class AdminInstructorApplicationsController(InstructorApplicationS
             return BadRequest(new ProblemDetails { Status = 400, Title = exception.Message });
         }
     }
+
+    [HttpPost("{id:guid}/assign-reviewer")]
+    [Authorize(Policy = "instructor-applications.manage")]
+    public async Task<IActionResult> AssignReviewer(Guid id, [FromBody] AssignReviewerRequest input, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+            return Unauthorized();
+        try
+        {
+            var application = await applications.AssignReviewerAsync(id, input.ReviewerUserId, actorId, cancellationToken);
+            return Ok(application);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = exception.Message });
+        }
+    }
+
+    [HttpPost("{id:guid}/start-review")]
+    [Authorize(Policy = "instructor-applications.manage")]
+    public async Task<IActionResult> StartReview(Guid id, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier), out var reviewerId))
+            return Unauthorized();
+        try
+        {
+            var application = await applications.StartReviewAsync(id, reviewerId, cancellationToken);
+            return Ok(application);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = exception.Message });
+        }
+    }
+
+    [HttpPost("{id:guid}/request-information")]
+    [Authorize(Policy = "instructor-applications.manage")]
+    public async Task<IActionResult> RequestInformation(Guid id, [FromBody] RequestInformationInput input, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier), out var reviewerId))
+            return Unauthorized();
+        if (string.IsNullOrWhiteSpace(input.Message))
+            return BadRequest(new ProblemDetails { Status = 400, Title = "A clear correction request is required." });
+        try
+        {
+            var application = await applications.RequestResubmissionAsync(id, reviewerId, input.Message, input.RequestedChangesJson, cancellationToken);
+            return Ok(application);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = exception.Message });
+        }
+    }
+
+    [HttpPost("{id:guid}/credentials/{credentialId:guid}/verify")]
+    [Authorize(Policy = "instructor-applications.manage")]
+    public async Task<IActionResult> VerifyCredential(Guid id, Guid credentialId, [FromBody] InstructorCredentialVerificationInput input, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue("sub") ?? User.FindFirstValue(ClaimTypes.NameIdentifier), out var reviewerId))
+            return Unauthorized();
+        try
+        {
+            var credential = await applications.VerifyCredentialAsync(id, credentialId, reviewerId, input, cancellationToken);
+            return Ok(credential);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = exception.Message });
+        }
+    }
+
+    [HttpGet("{id:guid}/history")]
+    [Authorize(Policy = "instructor-applications.view")]
+    public async Task<IActionResult> History(Guid id, CancellationToken cancellationToken)
+    {
+        var application = await applications.GetByIdAsync(id, cancellationToken);
+        return application is null ? NotFound() : Ok(application.ReviewActions.OrderByDescending(a => a.CreatedAtUtc));
+    }
 }
+
+public sealed record AssignReviewerRequest(Guid ReviewerUserId);
+public sealed record RequestInformationInput(string Message, string? RequestedChangesJson);

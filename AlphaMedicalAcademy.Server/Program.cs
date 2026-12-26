@@ -1,4 +1,8 @@
 using System.Text;
+using System.Text.Json;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using Microsoft.AspNetCore.DataProtection;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Common;
@@ -7,8 +11,11 @@ using AlphaMedicalAcademy.Server.Services.BackgroundJobs;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Diagnostics.Metrics;
+using System.IO.Compression;
 using System.Threading.RateLimiting;
 using AlphaMedicalAcademy.Server.Media;
 using AlphaMedicalAcademy.Server.Configuration;
@@ -21,11 +28,24 @@ using AlphaMedicalAcademy.Server.Services.Storage;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Increase Kestrel limits to accommodate long JWT tokens in query strings for SignalR
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestLineSize = 16384; // 16KB
+    options.Limits.MaxRequestHeaderCount = 200;
+});
 
 // Structured application logging (console + rolling file). Errors are captured via
 // UseExceptionHandler + Serilog request logging below. Secrets are never logged.
@@ -45,13 +65,35 @@ builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>
     options.ForwardedHeaders =
         Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor
         | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
-    // Trust only the local reverse proxy (see DEPLOYMENT.md). Add the real proxy
-    // address/network here when deploying behind a remote load balancer.
     options.KnownProxies.Clear();
-    options.KnownProxies.Add(new System.Net.IPAddress(new byte[] { 127, 0, 0, 1 }));
     options.KnownProxies.Add(System.Net.IPAddress.IPv6Loopback);
-    options.KnownNetworks.Clear();
+    options.KnownProxies.Add(System.Net.IPAddress.Loopback);
+
+    foreach (var configuredProxy in builder.Configuration.GetSection("Foundation:KnownProxies").Get<string[]>() ?? [])
+    {
+        if (System.Net.IPAddress.TryParse(configuredProxy, out var proxyAddress))
+            options.KnownProxies.Add(proxyAddress);
+        else
+            throw new InvalidOperationException($"Foundation:KnownProxies contains an invalid IP address: '{configuredProxy}'.");
+    }
+
+    foreach (var configuredNetwork in builder.Configuration.GetSection("Foundation:KnownNetworks").Get<string[]>() ?? [])
+    {
+        if (System.Net.IPNetwork.TryParse(configuredNetwork, out var network))
+            options.KnownIPNetworks.Add(network);
+        else
+            throw new InvalidOperationException($"Foundation:KnownNetworks contains an invalid CIDR network: '{configuredNetwork}'.");
+    }
 });
+
+var configuredKeysDirectory = builder.Configuration["Foundation:DataProtectionKeysPath"];
+var keysDirectory = string.IsNullOrWhiteSpace(configuredKeysDirectory)
+    ? Path.Combine(builder.Environment.ContentRootPath, "..", "data-protection-keys")
+    : configuredKeysDirectory;
+Directory.CreateDirectory(keysDirectory);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(keysDirectory))
+    .SetApplicationName("AlphaMedicalAcademy.Server");
 
 builder.Services.AddOptions<ApplicationFoundationOptions>()
     .Bind(builder.Configuration.GetSection(ApplicationFoundationOptions.SectionName))
@@ -62,6 +104,12 @@ builder.Services.AddOptions<ApplicationFoundationOptions>()
     .ValidateOnStart();
 var connectionString = builder.Configuration.GetConnectionString("Academy")
     ?? throw new InvalidOperationException("Configure the ConnectionStrings:Academy database connection.");
+if (!builder.Environment.IsDevelopment()
+    && (connectionString.Contains("(localdb)", StringComparison.OrdinalIgnoreCase)
+        || connectionString.Contains("localdb;", StringComparison.OrdinalIgnoreCase)))
+{
+    throw new InvalidOperationException("Production cannot use LocalDB. Configure ConnectionStrings:Academy with a dedicated SQL Server connection.");
+}
 var jwtSettings = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
 if (Encoding.UTF8.GetByteCount(jwtSettings.SigningKey) < 32)
 {
@@ -73,13 +121,49 @@ if (string.IsNullOrWhiteSpace(jwtSettings.Issuer) || string.IsNullOrWhiteSpace(j
     throw new InvalidOperationException("Configure a JWT issuer and audience, an access-token lifetime between 1 and 60 minutes, and a refresh-token lifetime between 1 and 90 days.");
 }
 
+// Production must never use the development placeholder signing key.
+if (!builder.Environment.IsDevelopment() && jwtSettings.SigningKey == "Development-only-signing-key-please-change-0123456789")
+{
+    throw new InvalidOperationException("The 'Authentication:Jwt:SigningKey' for production must be set via environment variables or a secret store; the value below is a development placeholder only.");
+}
+
+var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SigningKey));
+builder.Services.AddSingleton(signingKey);
+
 builder.Services.AddDbContext<ApplicationDbContext>(options => options
-    .UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null)));
+    .UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(10), null))
+    .LogTo(
+        message => { if (builder.Environment.IsDevelopment()) Console.WriteLine(message); },
+        new[] { Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.CommandExecuted },
+        Microsoft.Extensions.Logging.LogLevel.Information
+    )
+    .EnableSensitiveDataLogging(builder.Environment.IsDevelopment())
+    .EnableDetailedErrors(builder.Environment.IsDevelopment()));
+
+// OpenTelemetry configuration
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService("AlphaMedicalAcademy.Server"))
+    .WithTracing(tracing => tracing
+        .AddAspNetCoreInstrumentation(options =>
+        {
+            options.RecordException = true;
+            options.Filter = context => !context.Request.Path.StartsWithSegments("/health");
+        })
+        .AddHttpClientInstrumentation()
+        .AddSource("AlphaMedicalAcademy.Server")
+        .AddConsoleExporter())
+    .WithMetrics(metrics => metrics
+        .AddAspNetCoreInstrumentation()
+        .AddHttpClientInstrumentation()
+        .AddMeter("AlphaMedicalAcademy.Server")
+        .AddConsoleExporter());
+
 builder.Services.AddScoped<DatabaseHealthCheck>();
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database", Microsoft.Extensions.Diagnostics.HealthChecks.HealthStatus.Unhealthy, ["ready"]);
 builder.Services.AddScoped<Microsoft.AspNetCore.Identity.IPasswordValidator<ApplicationUser>, AlphaMedicalAcademy.Server.Auth.PasswordHistoryValidator>();
 builder.Services.AddScoped<SuspiciousLoginDetector>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Auth.ICurrentUserService, AlphaMedicalAcademy.Server.Auth.CurrentUserService>();
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         options.User.RequireUniqueEmail = true;
@@ -91,6 +175,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.Lockout.MaxFailedAccessAttempts = 5;
         options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
         options.Lockout.AllowedForNewUsers = true;
+        options.SignIn.RequireConfirmedEmail = true;
     })
     .AddRoles<IdentityRole<Guid>>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
@@ -103,6 +188,76 @@ builder.Services.Configure<SmsDeliveryOptions>(builder.Configuration.GetSection(
 builder.Services.Configure<VideoProviderOptions>(builder.Configuration.GetSection(VideoProviderOptions.SectionName));
 builder.Services.AddMemoryCache();
 builder.Services.AddDistributedMemoryCache();
+
+// Redis distributed cache (with fallback to in-memory for development)
+var redisConnectionString = builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrWhiteSpace(redisConnectionString))
+{
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = redisConnectionString;
+        options.InstanceName = "Academy:";
+    });
+}
+else
+{
+    // Development fallback - will be replaced by Redis in production
+    builder.Services.AddDistributedMemoryCache();
+}
+
+// Hybrid Cache (L1: MemoryCache, L2: Distributed/Redis)
+builder.Services.AddHybridCache(options =>
+{
+    options.DefaultEntryOptions = new HybridCacheEntryOptions
+    {
+        Expiration = TimeSpan.FromMinutes(5),
+        LocalCacheExpiration = TimeSpan.FromMinutes(1),
+    };
+});
+
+// Response Compression
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat([
+        "application/json",
+        "application/javascript",
+        "text/css",
+        "text/html",
+        "text/xml",
+        "application/xml",
+        "font/woff",
+        "font/woff2",
+        "image/svg+xml",
+    ]);
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+
+// Output Caching (modern replacement for ResponseCaching)
+builder.Services.AddOutputCache(options =>
+{
+    // No base policy: only endpoints that opt in with [OutputCache(PolicyName = ...)]
+    // are cached. A base policy would also cache per-user and security endpoints
+    // such as GET /api/v1/auth/csrf and /api/v1/auth/me.
+    options.AddPolicy("departments", builder =>
+        builder.Expire(TimeSpan.FromMinutes(5))
+               .Tag("departments"));
+    options.AddPolicy("categories", builder =>
+        builder.Expire(TimeSpan.FromMinutes(5))
+               .Tag("categories"));
+    options.AddPolicy("courses-list", builder =>
+        builder.Expire(TimeSpan.FromSeconds(30))
+               .SetVaryByQuery(new[] { "search", "departmentId", "categoryId", "subcategoryId", "courseTypeId", "academicProgramId", "tagId", "instructorId", "difficulty", "language", "minimumPrice", "maximumPrice", "certificateAvailable", "minimumRating", "publishedFrom", "publishedTo", "minimumDurationMinutes", "maximumDurationMinutes", "freeOnly", "sort", "page", "pageSize" })
+               .Tag("courses"));
+    options.AddPolicy("course-detail", builder =>
+        builder.Expire(TimeSpan.FromMinutes(1))
+               .Tag("course-detail"));
+});
+
+// Response Caching (legacy - keep for compatibility)
 builder.Services.AddResponseCaching(options =>
 {
     options.MaximumBodySize = 1024 * 1024; // 1 MB
@@ -169,11 +324,36 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     {
         options.MapInboundClaims = false;
         options.Events ??= new JwtBearerEvents();
+        options.Events.OnTokenValidated = async context =>
+        {
+            var subject = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            if (!Guid.TryParse(subject, out var userId))
+            {
+                context.Fail("The access token is missing a valid subject.");
+                return;
+            }
+
+            var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = await userManager.FindByIdAsync(userId.ToString());
+            if (user is null || user.IsSuspended || user.IsDeactivated || !user.EmailConfirmed)
+            {
+                context.Fail("The account is no longer active.");
+                return;
+            }
+            if (await userManager.IsLockedOutAsync(user))
+            {
+                context.Fail("The account is locked.");
+            }
+        };
         options.Events.OnMessageReceived = context =>
         {
             var accessToken = context.Request.Query["access_token"];
             var path = context.HttpContext.Request.Path;
-            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/messaging"))
+            if (!string.IsNullOrEmpty(accessToken) &&
+                (path.StartsWithSegments("/hubs/messaging") ||
+                 path.StartsWithSegments("/hubs/notifications") ||
+                 path.StartsWithSegments("/hubs/reminders") ||
+                 path.StartsWithSegments("/hubs/dashboard")))
             {
                 context.Token = accessToken;
             }
@@ -186,7 +366,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidateAudience = true,
             ValidAudience = jwtSettings.Audience,
             ValidateIssuerSigningKey = true,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SigningKey)),
+            IssuerSigningKey = signingKey,
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            RequireSignedTokens = true,
+            RequireAudience = true,
+            RequireExpirationTime = true,
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromSeconds(30),
             NameClaimType = "name",
@@ -206,6 +390,18 @@ var rateLimitOptions = builder.Configuration.GetSection(AlphaMedicalAcademy.Serv
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        context.HttpContext.Response.ContentType = "application/problem+json";
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            type = "https://tools.ietf.org/html/rfc6585#section-4",
+            title = "Too many requests",
+            status = StatusCodes.Status429TooManyRequests,
+            traceId = context.HttpContext.TraceIdentifier
+        }, cancellationToken);
+    };
     // Global per-IP fixed window protects every endpoint from abuse.
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -263,7 +459,24 @@ builder.Services.AddProblemDetails(options =>
 
 var foundation = builder.Configuration.GetSection(ApplicationFoundationOptions.SectionName).Get<ApplicationFoundationOptions>()
     ?? new ApplicationFoundationOptions();
-var corsOrigins = foundation.CorsOrigins.Where(origin => Uri.TryCreate(origin, UriKind.Absolute, out _)).Distinct().ToArray();
+foreach (var configuredOrigin in foundation.CorsOrigins)
+{
+    if (!Uri.TryCreate(configuredOrigin, UriKind.Absolute, out var uri)
+        || (!builder.Environment.IsDevelopment()
+            && uri.Scheme != Uri.UriSchemeHttps)
+        || (builder.Environment.IsDevelopment()
+            && uri.Scheme is not ("http" or "https")))
+    {
+        throw new InvalidOperationException($"Foundation:CorsOrigins contains an invalid origin: '{configuredOrigin}'.");
+    }
+}
+var corsOrigins = foundation.CorsOrigins
+    .Where(origin => Uri.TryCreate(origin, UriKind.Absolute, out var uri)
+        && (builder.Environment.IsDevelopment()
+            ? uri.Scheme is "http" or "https"
+            : uri.Scheme == Uri.UriSchemeHttps))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
 builder.Services.AddCors(options => options.AddPolicy("academy", policy =>
 {
     if (corsOrigins.Length > 0)
@@ -284,11 +497,18 @@ builder.Services.AddCors(options => options.AddPolicy("academy", policy =>
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
+        options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
     });
 
-builder.Services.AddFluentValidationAutoValidation()
-    .AddFluentValidationClientsideAdapters()
+// Production CORS origins must be explicitly configured. Never allow wildcard
+// origins with credentials, and never silently fall back to an insecure policy.
+if (!builder.Environment.IsDevelopment() && corsOrigins.Length == 0)
+{
+    throw new InvalidOperationException("Configure Foundation:CorsOrigins for production. Production must not use wildcard origins with credentials.");
+}
+
+builder.Services.AddFluentValidationClientsideAdapters()
     .AddValidatorsFromAssemblyContaining<Program>();
 
 builder.Services.AddValidationFilter();
@@ -302,6 +522,7 @@ builder.Services.AddScoped<IBookmarkService, BookmarkService>();
 builder.Services.AddScoped<IAchievementService, AchievementService>();
 builder.Services.AddScoped<IGradeCalculationService, GradeCalculationService>();
 builder.Services.AddScoped<CertificateEligibilityService>();
+builder.Services.AddScoped<IDashboardQueryService, DashboardQueryService>();
 builder.Services.AddScoped<CertificatePdfService>();
 builder.Services.AddScoped<CertificateIssuanceService>();
 builder.Services.AddScoped<AutomaticCertificateIssuanceService>();
@@ -343,6 +564,8 @@ builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.Instru
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorDashboardService>();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorCourseService>();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorStudentService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorMarketingService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorFeedbackService>();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.AnnouncementService>();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.LiveClassService>();
 
@@ -362,6 +585,7 @@ builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.Live.LiveC
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorResourceService>();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorProfileService>();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.EarningsService>();
+builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Instructor.InstructorSettingsService>();
 
 // Module 28 — discussion forum and learning community.
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Community.ForumAccessService>();
@@ -400,8 +624,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.IAuditService, AlphaMedicalAcademy.Server.Services.AuditService>();
 builder.Services.AddScoped<AlphaMedicalAcademy.Server.Services.Analytics.AnalyticsService>();
 
-builder.Services.AddScoped<AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationHandler>();
-builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationHandler>(sp => sp.GetRequiredService<AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationHandler>());
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationHandler>();
 builder.Services.AddAuthorizationBuilder()
     .AddPolicy("courses.scoped", policy => policy.Requirements.Add(new AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationRequirement("courses.view")))
     .AddPolicy("lessons.scoped", policy => policy.Requirements.Add(new AlphaMedicalAcademy.Server.Auth.ScopedCourseAuthorizationRequirement("lessons.view")))
@@ -417,8 +640,17 @@ builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.Content.Sc
 builder.Services.AddExternalLinkValidation();
 
 // Orphan cleanup background service (Module 12 - storage)
-builder.Services.Configure<AlphaMedicalAcademy.Server.Services.BackgroundJobs.OrphanCleanupOptions>(
-    builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Services.BackgroundJobs.OrphanCleanupOptions.SectionName));
+builder.Services.AddOptions<AlphaMedicalAcademy.Server.Services.BackgroundJobs.OrphanCleanupOptions>()
+    .Bind(builder.Configuration.GetSection(AlphaMedicalAcademy.Server.Services.BackgroundJobs.OrphanCleanupOptions.SectionName))
+    .Validate(options => options.CleanupInterval > TimeSpan.Zero,
+        "OrphanCleanup:CleanupInterval must be greater than zero.")
+    .Validate(options => options.InitialDelay >= TimeSpan.Zero,
+        "OrphanCleanup:InitialDelay cannot be negative.")
+    .Validate(options => options.MinimumOrphanAge >= TimeSpan.Zero,
+        "OrphanCleanup:MinimumOrphanAge cannot be negative.")
+    .Validate(options => options.MaxFilesPerRun is > 0 and <= 10000,
+        "OrphanCleanup:MaxFilesPerRun must be between 1 and 10000.")
+    .ValidateOnStart();
 builder.Services.AddStorageServices(builder.Configuration);
 builder.Services.AddHostedService<AlphaMedicalAcademy.Server.Services.BackgroundJobs.OrphanCleanupBackgroundService>();
 
@@ -471,7 +703,38 @@ if (app.Environment.IsDevelopment())
 
 app.UseForwardedHeaders();
 app.UseDefaultFiles();
-app.MapStaticAssets();
+
+// Static files with Cache-Control headers
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var path = ctx.File.Name;
+        var isImmutable = path.Contains(".", StringComparison.Ordinal) && 
+            (path.EndsWith(".js", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".css", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".woff", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".woff2", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".gif", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase) ||
+             path.EndsWith(".ico", StringComparison.OrdinalIgnoreCase));
+
+        if (isImmutable)
+        {
+            // 1 year with immutable for versioned/fingerprinted assets
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        }
+        else
+        {
+            // 1 hour for HTML and other assets
+            ctx.Context.Response.Headers.CacheControl = "public, max-age=3600, must-revalidate";
+        }
+    }
+});
+
 app.UseSerilogRequestLogging(options =>
 {
     options.GetLevel = (httpContext, elapsed, ex) => ex is not null
@@ -480,12 +743,33 @@ app.UseSerilogRequestLogging(options =>
             ? Serilog.Events.LogEventLevel.Error
             : Serilog.Events.LogEventLevel.Information;
 });
-app.UseExceptionHandler();
-app.UseHttpsRedirection();
+app.UseMiddleware<AlphaMedicalAcademy.Server.Middleware.ApiExceptionMiddleware>();
+app.UseMiddleware<AlphaMedicalAcademy.Server.Middleware.SlowRequestMiddleware>();
+app.UseCors("academy");
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Rate limiting is activated after routing has established endpoint metadata so the
+// [EnableRateLimiting(...)] policies resolve, and before endpoint execution.
+app.UseRateLimiter();
+
+// Response Compression (must be before OutputCache and ResponseCaching)
+app.UseResponseCompression();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
 }
+
+// Output Caching (modern replacement for ResponseCaching)
+app.UseOutputCache();
+
 // Content-Security-Policy and related hardening headers. In production, terminate TLS at the
 // reverse proxy and keep these headers aligned with the proxy configuration.
 app.Use(async (context, next) =>
@@ -494,14 +778,15 @@ app.Use(async (context, next) =>
     headers["X-Content-Type-Options"] = "nosniff";
     headers["X-Frame-Options"] = "DENY";
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(self)";
     if (!headers.ContainsKey("Content-Security-Policy"))
     {
         headers["Content-Security-Policy"] =
             "default-src 'self'; " +
             "script-src 'self'; " +
-            "style-src 'self' 'unsafe-inline'; " +
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
             "img-src 'self' data: blob: https:; " +
-            "font-src 'self' data:; " +
+            "font-src 'self' data: https://fonts.gstatic.com; " +
             "connect-src 'self' https: wss:; " +
             "frame-ancestors 'none'; " +
             "base-uri 'self'; " +
@@ -509,14 +794,11 @@ app.Use(async (context, next) =>
     }
     await next();
 });
-app.UseCors("academy");
-app.UseResponseCaching();
-app.UseRateLimiter();
-app.UseAuthentication();
-app.UseAuthorization();
-app.UseAntiforgery();
 app.MapControllers();
 app.MapHub<AlphaMedicalAcademy.Server.Hubs.MessagingHub>("/hubs/messaging");
+app.MapHub<AlphaMedicalAcademy.Server.Hubs.NotificationHub>("/hubs/notifications");
+app.MapHub<AlphaMedicalAcademy.Server.Hubs.ReminderHub>("/hubs/reminders");
+app.MapHub<AlphaMedicalAcademy.Server.Hubs.DashboardHub>("/hubs/dashboard");
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     Predicate = _ => false,

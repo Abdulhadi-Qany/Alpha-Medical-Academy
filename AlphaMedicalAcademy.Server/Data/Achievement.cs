@@ -64,6 +64,18 @@ public sealed class StudentAchievement
 
     public DateTimeOffset EarnedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
+    public Guid? CourseId { get; set; }
+
+    public string? AwardReason { get; set; }
+
+    public Guid? AwardedByUserId { get; set; }
+
+    public bool IsRevoked { get; set; }
+
+    public DateTimeOffset? RevokedAtUtc { get; set; }
+
+    public string? RevocationReason { get; set; }
+
     public ApplicationUser Student { get; set; } = null!;
 
     public Achievement Achievement { get; set; } = null!;

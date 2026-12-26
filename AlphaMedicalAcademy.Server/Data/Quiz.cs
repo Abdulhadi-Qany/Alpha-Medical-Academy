@@ -7,10 +7,13 @@ public enum QuestionType
     TrueFalse,
     FillInTheBlank,
     ShortAnswer,
+    Essay,
+    Numerical,
     Matching,
     Ordering,
     ImageBased,
-    CaseBased
+    CaseBased,
+    MultiPart
 }
 
 public enum QuestionDifficulty
@@ -25,6 +28,16 @@ public enum GradingMode
     Automatic,
     Manual,
     Hybrid
+}
+
+public enum AssessmentPublicationStatus
+{
+    Draft,
+    PendingReview,
+    Published,
+    Unpublished,
+    Archived,
+    Rejected
 }
 
 public sealed class Quiz
@@ -79,6 +92,8 @@ public sealed class Quiz
 
     public Guid CreatedByUserId { get; set; }
 
+    public AssessmentPublicationStatus Status { get; set; } = AssessmentPublicationStatus.Draft;
+
     public Course Course { get; set; } = null!;
 
     public CourseSection? Section { get; set; }
@@ -90,6 +105,37 @@ public sealed class Quiz
     public ICollection<QuizQuestion> QuizQuestions { get; set; } = new List<QuizQuestion>();
 
     public ICollection<QuizAttempt> Attempts { get; set; } = new List<QuizAttempt>();
+}
+
+public enum AssessmentPoolKind
+{
+    Quiz,
+    Exam
+}
+
+public sealed class AssessmentQuestionPool
+{
+    public Guid Id { get; set; }
+    public AssessmentPoolKind Kind { get; set; }
+    public Guid AssessmentId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public int SelectCount { get; set; }
+    public int Position { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public ICollection<AssessmentQuestionPoolItem> Items { get; set; } = new List<AssessmentQuestionPoolItem>();
+}
+
+public sealed class AssessmentQuestionPoolItem
+{
+    public Guid Id { get; set; }
+    public Guid PoolId { get; set; }
+    public Guid QuestionBankQuestionId { get; set; }
+    public decimal? MarksOverride { get; set; }
+    public int Position { get; set; }
+    public AssessmentQuestionPool Pool { get; set; } = null!;
+    public QuestionBankQuestion QuestionBankQuestion { get; set; } = null!;
 }
 
 public enum ResultVisibility

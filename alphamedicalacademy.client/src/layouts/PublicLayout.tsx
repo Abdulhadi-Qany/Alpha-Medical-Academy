@@ -299,6 +299,7 @@ export function PublicLayout() {
                     <Link to="/student/assignments">Assignments</Link>
                     <Link to="/student/account">Account settings</Link>
                     {canManageCourses && <Link to="/instructor/courses">Course studio</Link>}
+                    {canManageCourses && <Link to="/instructor/settings">Instructor settings</Link>}
                     {canReview && <Link to="/academic/review">Review courses</Link>}
                     {isAdmin && <Link to="/admin/users">Manage users</Link>}
                     {isAdmin && <Link to="/admin/roles">Roles &amp; permissions</Link>}

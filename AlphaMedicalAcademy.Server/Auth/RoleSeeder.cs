@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Data;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Hosting;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Auth;
@@ -8,70 +9,24 @@ namespace AlphaMedicalAcademy.Server.Auth;
 public static class RoleSeeder
 {
     private const string SeedVersionClaimType = "alpha:rbac-seed-version";
-    private const string SeedVersion = "4";
+    private const string SeedVersion = "6";
 
     public static readonly IReadOnlyDictionary<string, string[]> DefaultPermissions =
         new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["SuperAdministrator"] = PermissionCatalog.All.ToArray(),
-            ["Administrator"] = [.. PermissionCatalog.All],
-            ["AcademicManager"] = [.. PermissionCatalog.For("courses", "view", "create", "edit", "approve", "reject", "publish", "archive", "manage"),
-                .. PermissionCatalog.For("departments", "view", "manage"), .. PermissionCatalog.For("categories", "view", "manage"),
-                .. PermissionCatalog.For("lessons", "view", "manage"), .. PermissionCatalog.For("enrollments", "view", "manage"),
-                .. PermissionCatalog.For("assessments", "view", "manage"), .. PermissionCatalog.For("examinations", "view", "manage"),
-                .. PermissionCatalog.For("assignments", "view", "manage"), .. PermissionCatalog.For("reports", "view", "export"),
-                .. PermissionCatalog.For("instructors", "view", "manage"), .. PermissionCatalog.For("instructor-applications", "view", "manage", "approve", "reject"),
-                .. PermissionCatalog.For("earnings", "view", "manage"),
-                .. PermissionCatalog.For("forums", "view", "manage"), .. PermissionCatalog.For("moderation", "view", "manage"),
-                .. PermissionCatalog.For("messaging", "view", "manage"),
-                PermissionCatalog.CoursesRead, PermissionCatalog.CoursesManage, PermissionCatalog.CoursesReview,
-                PermissionCatalog.EnrollmentsManage, PermissionCatalog.AssessmentsManage, PermissionCatalog.ReportsRead],
             ["Instructor"] = [.. PermissionCatalog.For("courses", "view", "edit"), .. PermissionCatalog.For("lessons", "view", "manage"),
                 .. PermissionCatalog.For("assessments", "view", "manage"), .. PermissionCatalog.For("assignments", "view", "manage"),
-                .. PermissionCatalog.For("enrollments", "view", "manage"), .. PermissionCatalog.For("instructors", "view"),
+                .. PermissionCatalog.For("enrollments", "view", "manage"), .. PermissionCatalog.For("instructors", "view", "manage"),
                 .. PermissionCatalog.For("instructor-applications", "view"), .. PermissionCatalog.For("earnings", "view"),
                 .. PermissionCatalog.For("reports", "view"),
                 .. PermissionCatalog.For("forums", "view", "create", "edit", "delete", "manage"), .. PermissionCatalog.For("moderation", "view"),
                 .. PermissionCatalog.For("messaging", "view", "create"),
                 PermissionCatalog.CoursesRead, PermissionCatalog.CoursesManage, PermissionCatalog.AssessmentsManage],
-            ["TeachingAssistant"] = [.. PermissionCatalog.For("courses", "view"), .. PermissionCatalog.For("lessons", "view"),
-                .. PermissionCatalog.For("assessments", "view", "edit"), .. PermissionCatalog.For("assignments", "view", "edit"),
-                .. PermissionCatalog.For("enrollments", "view"),
-                .. PermissionCatalog.For("forums", "view", "create", "edit", "delete"), .. PermissionCatalog.For("moderation", "view"),
-                .. PermissionCatalog.For("messaging", "view", "create"),
-                PermissionCatalog.CoursesRead],
             ["Student"] = [.. PermissionCatalog.For("courses", "view"), .. PermissionCatalog.For("lessons", "view"),
                 .. PermissionCatalog.For("assignments", "view", "create"), .. PermissionCatalog.For("certificates", "view"),
                 .. PermissionCatalog.For("forums", "view", "create", "edit", "delete"),
-                .. PermissionCatalog.For("messaging", "view", "create"), PermissionCatalog.CoursesRead],
-            ["CourseReviewer"] = [.. PermissionCatalog.For("courses", "view", "approve", "reject"),
-                .. PermissionCatalog.For("lessons", "view"), .. PermissionCatalog.For("reports", "view"),
-                .. PermissionCatalog.For("forums", "view"), .. PermissionCatalog.For("moderation", "view"),
-                .. PermissionCatalog.For("messaging", "view"),
-                PermissionCatalog.CoursesRead, PermissionCatalog.CoursesReview],
-            ["FinanceOfficer"] = [.. PermissionCatalog.For("payments", "view", "edit", "manage", "export"),
-                .. PermissionCatalog.For("subscriptions", "view", "manage"), .. PermissionCatalog.For("enrollments", "view"),
-                .. PermissionCatalog.For("coupons", "view", "manage"), .. PermissionCatalog.For("campaigns", "view", "manage"),
-                .. PermissionCatalog.For("scholarships", "view", "manage"), .. PermissionCatalog.For("institutions", "view"),
-                .. PermissionCatalog.For("finance", "view", "manage", "export"),
-                .. PermissionCatalog.For("earnings", "view", "manage"),
-                .. PermissionCatalog.For("reports", "view", "export")],
-            ["ContentManager"] = [.. PermissionCatalog.For("website-content", "view", "create", "edit", "delete", "publish", "archive", "manage"),
-                .. PermissionCatalog.For("content-pages", "view", "create", "edit", "delete", "publish", "archive", "manage"),
-                .. PermissionCatalog.For("courses", "view", "create", "edit", "publish", "archive"),
-                .. PermissionCatalog.For("categories", "view", "manage"), .. PermissionCatalog.For("lessons", "view", "manage"),
-                .. PermissionCatalog.For("forums", "view", "manage"), .. PermissionCatalog.For("moderation", "view", "manage"),
-                .. PermissionCatalog.For("messaging", "view"),
-                PermissionCatalog.CoursesRead],
-            ["ExaminationOfficer"] = [.. PermissionCatalog.For("examinations", "view", "create", "edit", "delete", "approve", "publish", "manage"),
-                .. PermissionCatalog.For("assessments", "view", "manage"), .. PermissionCatalog.For("reports", "view", "export"), PermissionCatalog.AssessmentsManage],
-            ["CertificateManager"] = [.. PermissionCatalog.For("certificates", "view", "create", "edit", "delete", "approve", "export", "manage"),
-                .. PermissionCatalog.For("students", "view"), .. PermissionCatalog.For("reports", "view")],
-            ["CustomerSupportAgent"] = [.. PermissionCatalog.For("users", "view"), .. PermissionCatalog.For("students", "view"),
-                .. PermissionCatalog.For("instructors", "view"), .. PermissionCatalog.For("enrollments", "view"),
-                .. PermissionCatalog.For("payments", "view"), .. PermissionCatalog.For("notifications", "view", "manage"),
-                .. PermissionCatalog.For("forums", "view"), .. PermissionCatalog.For("moderation", "view", "manage"),
-                .. PermissionCatalog.For("messaging", "view", "manage"), PermissionCatalog.UsersRead]
+                .. PermissionCatalog.For("messaging", "view", "create"), PermissionCatalog.CoursesRead]
         };
 
     public static IReadOnlySet<string> BuiltInRoleNames { get; } = DefaultPermissions.Keys.ToHashSet(StringComparer.Ordinal);
@@ -83,7 +38,7 @@ public static class RoleSeeder
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
-        var applyMigrationsAtStartup = configuration.GetValue("Foundation:ApplyMigrationsAtStartup", true);
+        var applyMigrationsAtStartup = configuration.GetValue("Foundation:ApplyMigrationsAtStartup", false);
         if (applyMigrationsAtStartup)
         {
             await context.Database.MigrateAsync();
@@ -173,13 +128,20 @@ public static class RoleSeeder
 
         if (configuration.GetValue("Bootstrap:SeedAccounts", false))
         {
-            await SeedAccountAsync(userManager, "admin@test.com", "Password123!", "SuperAdministrator", "Platform", "Administrator", logger);
-            await SeedAccountAsync(userManager, "student@test.com", "Password123!", "Student", "Demo", "Student", logger);
+            var hostEnv = services.GetService<Microsoft.AspNetCore.Hosting.IWebHostEnvironment>();
+            if (hostEnv is not null && hostEnv.IsProduction())
+            {
+                throw new InvalidOperationException("Bootstrap:SeedAccounts must not be enabled in production environment; refusing to seed demo accounts.");
+            }
+            await SeedAccountAsync(userManager, context, "admin@test.com", "Password123!", "SuperAdministrator", "Platform", "Administrator", logger);
+            await SeedAccountAsync(userManager, context, "instructor@test.com", "Password123!", "Instructor", "Demo", "Instructor", logger);
+            await SeedAccountAsync(userManager, context, "student@test.com", "Password123!", "Student", "Demo", "Student", logger);
         }
     }
 
     private static async Task SeedAccountAsync(
         UserManager<ApplicationUser> userManager,
+        ApplicationDbContext dbContext,
         string email,
         string password,
         string role,
@@ -212,6 +174,32 @@ public static class RoleSeeder
             if (!added.Succeeded)
             {
                 logger.LogError("Could not assign {Role} to {Email}: {Errors}", role, email, string.Join("; ", added.Errors.Select(error => error.Description)));
+            }
+        }
+
+        if (role == "Instructor")
+        {
+            var existingProfile = await dbContext.InstructorProfiles.FirstOrDefaultAsync(ip => ip.UserId == user.Id);
+            if (existingProfile is null)
+            {
+                var profile = new InstructorProfile
+                {
+                    UserId = user.Id,
+                    Name = $"{firstName} {lastName}",
+                    Slug = email.Split('@')[0].ToLowerInvariant(),
+                    Headline = $"{role} at Alpha Medical Academy",
+                    Bio = $"Demo {role} account for development and testing.",
+                    Department = "General",
+                    Status = InstructorStatus.Active,
+                    IsPublished = true,
+                    AcceptsStudents = true,
+                    SortOrder = 0,
+                    CreatedAtUtc = DateTimeOffset.UtcNow,
+                    UpdatedAtUtc = DateTimeOffset.UtcNow
+                };
+                dbContext.InstructorProfiles.Add(profile);
+                await dbContext.SaveChangesAsync();
+                logger.LogInformation("Created InstructorProfile for seeded instructor {Email}", email);
             }
         }
     }

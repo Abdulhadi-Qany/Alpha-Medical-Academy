@@ -1,0 +1,21 @@
+database:
+  provider: SQL Server
+  ef_core: "10.0.15"
+  db_context_count: 1
+  migration_count: 90
+  live_database_available: false
+verified_constraints:
+  enrollment_unique: true
+  wishlist_unique: true
+  payment_idempotency_unique: true
+  webhook_unique: true
+  certificate_number_unique: true
+  refresh_token_hash_unique: true
+  check_constraints: true
+dangerous_migrations:
+  - none_verified
+unverified:
+  - SQL Server migration execution
+  - live foreign-key validation
+  - live backup restore
+  - representative existing-data preflight

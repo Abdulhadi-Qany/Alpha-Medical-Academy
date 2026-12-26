@@ -4,11 +4,13 @@ using System.Security.Claims;
 using System.Text;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Hubs;
 using AlphaMedicalAcademy.Server.Services;
 using AlphaMedicalAcademy.Server.Services.Notifications;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
@@ -20,7 +22,8 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 public sealed class GradebookController(
     ApplicationDbContext dbContext,
     IGradeCalculationService gradeService,
-    INotificationService? notifications = null) : ControllerBase
+    INotificationService? notifications = null,
+    IHubContext<DashboardHub>? dashboardHub = null) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetGradebook(Guid courseId, CancellationToken cancellationToken)
@@ -178,6 +181,16 @@ public sealed class GradebookController(
                 link: $"/student/results", type: "Grading", dedupeKey: $"grade:{assessmentId}:{studentId}",
                 channels: [NotificationChannel.InApp], cancellationToken: cancellationToken);
         }
+
+        // Trigger real-time dashboard update
+        if (dashboardHub is not null)
+        {
+            await dashboardHub.Clients.Group(DashboardHub.UserGroup(studentId)).SendAsync(
+                "dashboardUpdated",
+                new { type = "assessmentScored", courseId, studentId, assessmentId, assessmentTitle = assessment.Title, obtainedMarks = score.ObtainedMarks, isExempt = score.IsExempt, updatedAtUtc = DateTimeOffset.UtcNow },
+                cancellationToken);
+        }
+
         return Ok(score);
     }
 
@@ -223,6 +236,16 @@ public sealed class GradebookController(
                 link: "/student/results", type: "Result", dedupeKey: $"result:{computed.Id}",
                 channels: [NotificationChannel.InApp], cancellationToken: cancellationToken);
         }
+
+        // Trigger real-time dashboard update
+        if (dashboardHub is not null)
+        {
+            await dashboardHub.Clients.Group(DashboardHub.UserGroup(studentId)).SendAsync(
+                "dashboardUpdated",
+                new { type = "gradeUpdated", courseId, studentId, newPercentage, letterGrade = computed.LetterGrade, passed = computed.Passed, isManuallyAdjusted = computed.IsManuallyAdjusted, updatedAtUtc = DateTimeOffset.UtcNow },
+                cancellationToken);
+        }
+
         return Ok(new { computed.Id, computed.FinalPercentage, computed.LetterGrade, computed.Passed, computed.IsManuallyAdjusted });
     }
 
@@ -248,6 +271,19 @@ public sealed class GradebookController(
         var snapshot = await gradeService.BuildGradebookAsync(courseId, cancellationToken);
         foreach (var student in snapshot.Students)
             await gradeService.ComputeAndPersistAsync(courseId, student.StudentUserId, cancellationToken);
+
+        // Trigger real-time dashboard update for all students
+        if (dashboardHub is not null)
+        {
+            foreach (var student in snapshot.Students)
+            {
+                await dashboardHub.Clients.Group(DashboardHub.UserGroup(student.StudentUserId)).SendAsync(
+                    "dashboardUpdated",
+                    new { type = "gradeRecalculated", courseId, studentId = student.StudentUserId, recalculatedAtUtc = DateTimeOffset.UtcNow },
+                    cancellationToken);
+            }
+        }
+
         return Ok(new { recalculated = snapshot.Students.Count });
     }
 
@@ -587,6 +623,18 @@ public sealed class GradebookController(
             }
         }
 
+        // Trigger real-time dashboard update
+        if (dashboardHub is not null && released > 0)
+        {
+            foreach (var studentId in studentIds)
+            {
+                await dashboardHub.Clients.Group(DashboardHub.UserGroup(studentId)).SendAsync(
+                    "dashboardUpdated",
+                    new { type = "gradeReleased", courseId, studentId, releasedAtUtc = DateTimeOffset.UtcNow },
+                    cancellationToken);
+            }
+        }
+
         return Ok(new { released, total = studentIds.Count });
     }
 
@@ -618,6 +666,19 @@ public sealed class GradebookController(
             }
         }
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // Trigger real-time dashboard update
+        if (dashboardHub is not null && updated > 0)
+        {
+            foreach (var studentId in studentIds)
+            {
+                await dashboardHub.Clients.Group(DashboardHub.UserGroup(studentId)).SendAsync(
+                    "dashboardUpdated",
+                    new { type = "gradeStatusChanged", courseId, studentId, status = "PendingRelease", changedAtUtc = DateTimeOffset.UtcNow },
+                    cancellationToken);
+            }
+        }
+
         return Ok(new { updated, total = studentIds.Count });
     }
 
@@ -651,6 +712,19 @@ public sealed class GradebookController(
             }
         }
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // Trigger real-time dashboard update
+        if (dashboardHub is not null && updated > 0)
+        {
+            foreach (var studentId in studentIds)
+            {
+                await dashboardHub.Clients.Group(DashboardHub.UserGroup(studentId)).SendAsync(
+                    "dashboardUpdated",
+                    new { type = "gradeStatusChanged", courseId, studentId, status = "Draft", changedAtUtc = DateTimeOffset.UtcNow },
+                    cancellationToken);
+            }
+        }
+
         return Ok(new { updated, total = studentIds.Count });
     }
 

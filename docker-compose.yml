@@ -26,7 +26,12 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: "Production"
       ASPNETCORE_URLS: "http://+:8080"
-      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=AlphaMedicalAcademy;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=False;TrustServerCertificate=True"
+      ConnectionStrings__Academy: "Server=db,1433;Database=AlphaMedicalAcademy;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=True;TrustServerCertificate=True"
+      Authentication__Jwt__SigningKey: "${JWT_SIGNING_KEY:?set JWT_SIGNING_KEY}"
+      Authentication__Jwt__Issuer: "${JWT_ISSUER:-AlphaMedicalAcademy}"
+      Authentication__Jwt__Audience: "${JWT_AUDIENCE:-AlphaMedicalAcademy.Client}"
+      Foundation__ApplyMigrationsAtStartup: "false"
+      Foundation__DataProtectionKeysPath: "/app/data-protection-keys"
       EmailDelivery__SmtpHost: "${SMTP_HOST:-}"
       EmailDelivery__SmtpUser: "${SMTP_USER:-}"
       EmailDelivery__SmtpPassword: "${SMTP_PASSWORD:-}"
@@ -38,8 +43,10 @@ services:
       - "8080:8080"
     volumes:
       - media:/app/wwwroot/media
+      - data-protection:/app/data-protection-keys
     restart: unless-stopped
 
 volumes:
   mssql-data:
   media:
+  data-protection:

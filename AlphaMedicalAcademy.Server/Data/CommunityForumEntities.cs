@@ -75,6 +75,10 @@ public sealed class ForumDiscussion
 
     public Guid? AnsweredReplyId { get; set; }
 
+    public Guid? AnsweredByUserId { get; set; }
+
+    public DateTimeOffset? AnsweredAtUtc { get; set; }
+
     public ContentStatus Status { get; set; } = ContentStatus.Visible;
 
     public int ViewCount { get; set; }
@@ -254,4 +258,49 @@ public sealed class ForumPostingSuspension
     public ApplicationUser User { get; set; } = null!;
 
     public ApplicationUser IssuedBy { get; set; } = null!;
+}
+
+public sealed class CourseCommunitySettings
+{
+    public Guid Id { get; set; }
+    public Guid CourseId { get; set; }
+    public bool DiscussionsEnabled { get; set; } = true;
+    public bool QuestionsEnabled { get; set; } = true;
+    public bool StudentTopicsEnabled { get; set; } = true;
+    public bool StudentRepliesEnabled { get; set; } = true;
+    public bool AttachmentsEnabled { get; set; } = true;
+    public bool ReactionsEnabled { get; set; } = true;
+    public bool ApprovalRequired { get; set; }
+    public string DiscussionGuidelines { get; set; } = string.Empty;
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public Course Course { get; set; } = null!;
+}
+
+public sealed class CommunityCategory
+{
+    public Guid Id { get; set; }
+    public Guid? CourseId { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string Icon { get; set; } = "MessagesSquare";
+    public int DisplayOrder { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public Course? Course { get; set; }
+}
+
+public sealed class DiscussionContentHistory
+{
+    public Guid Id { get; set; }
+    public Guid? DiscussionId { get; set; }
+    public Guid? ReplyId { get; set; }
+    public Guid ChangedByUserId { get; set; }
+    public string PreviousContent { get; set; } = string.Empty;
+    public string ChangeReason { get; set; } = string.Empty;
+    public DateTimeOffset ChangedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+    public ForumDiscussion? Discussion { get; set; }
+    public ForumReply? Reply { get; set; }
+    public ApplicationUser ChangedBy { get; set; } = null!;
 }

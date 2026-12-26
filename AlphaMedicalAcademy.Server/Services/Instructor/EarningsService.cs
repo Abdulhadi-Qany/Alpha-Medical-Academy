@@ -40,6 +40,19 @@ public sealed class EarningsService(ApplicationDbContext dbContext)
         };
 
         dbContext.InstructorEarnings.Add(earning);
+        dbContext.InstructorFinancialLedgerEntries.Add(new InstructorFinancialLedgerEntry
+        {
+            Id = Guid.NewGuid(),
+            InstructorProfileId = input.InstructorProfileId,
+            CourseId = input.CourseId,
+            PaymentOrderId = input.PaymentOrderId,
+            EntryType = FinancialLedgerEntryType.Sale,
+            Amount = instructorShare,
+            Currency = earning.Currency,
+            Reference = paymentOrder.OrderNumber,
+            Description = "Instructor share recorded from completed payment",
+            RecordedAtUtc = earning.EarnedAtUtc
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
         return earning;
     }
@@ -91,7 +104,12 @@ public sealed class EarningsService(ApplicationDbContext dbContext)
 
         var totalEarnings = earnings.Sum(e => e.InstructorShare);
         var pendingEarnings = earnings.Where(e => e.PayoutId == null).Sum(e => e.InstructorShare);
-        var paidEarnings = earnings.Where(e => e.PayoutId != null).Sum(e => e.InstructorShare);
+        var paidEarnings = await dbContext.InstructorEarnings
+            .Where(e => e.InstructorProfileId == instructorProfileId
+                && e.PayoutId != null
+                && e.Payout.Status == PayoutStatus.Completed
+                && e.EarnedAtUtc >= fromDate && e.EarnedAtUtc <= toDate)
+            .SumAsync(e => (decimal?)e.InstructorShare, cancellationToken) ?? 0m;
 
         var earningsByCourse = earnings
             .GroupBy(e => e.CourseId)
@@ -154,8 +172,9 @@ public sealed class EarningsService(ApplicationDbContext dbContext)
             Id = Guid.NewGuid(),
             InstructorProfileId = instructorProfileId,
             Amount = totalAmount,
+            NetAmount = totalAmount,
             Currency = earningsToPayout.First().Currency,
-            Status = PayoutStatus.Pending,
+            Status = PayoutStatus.Submitted,
             Notes = input.Notes?.Trim(),
             RequestedAtUtc = DateTimeOffset.UtcNow
         };
@@ -166,6 +185,27 @@ public sealed class EarningsService(ApplicationDbContext dbContext)
         }
 
         dbContext.InstructorPayouts.Add(payout);
+        dbContext.InstructorFinancialLedgerEntries.Add(new InstructorFinancialLedgerEntry
+        {
+            Id = Guid.NewGuid(),
+            InstructorProfileId = instructorProfileId,
+            PayoutId = payout.Id,
+            EntryType = FinancialLedgerEntryType.PayoutReservation,
+            Amount = -totalAmount,
+            Currency = payout.Currency,
+            Reference = payout.Id.ToString(),
+            Description = "Funds reserved for payout request",
+            RecordedAtUtc = payout.RequestedAtUtc
+        });
+        dbContext.InstructorFinancialAuditEvents.Add(new InstructorFinancialAuditEvent
+        {
+            Id = Guid.NewGuid(),
+            InstructorProfileId = instructorProfileId,
+            EventType = "PayoutRequested",
+            ReferenceId = payout.Id,
+            Description = "Payout request submitted and funds reserved.",
+            OccurredAtUtc = payout.RequestedAtUtc
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
         return payout;
     }
@@ -178,20 +218,104 @@ public sealed class EarningsService(ApplicationDbContext dbContext)
             .FirstOrDefaultAsync(p => p.Id == payoutId, cancellationToken)
             ?? throw new InvalidOperationException("Payout not found.");
 
-        if (payout.Status != PayoutStatus.Pending)
+        if (payout.Status is not (PayoutStatus.Pending or PayoutStatus.Submitted))
             throw new InvalidOperationException("Payout has already been processed.");
 
-        payout.Status = input.Approve ? PayoutStatus.Processing : PayoutStatus.Failed;
+        payout.Status = input.Approve ? PayoutStatus.Approved : PayoutStatus.Rejected;
         payout.Notes = input.Notes?.Trim();
         payout.ProcessedAtUtc = DateTimeOffset.UtcNow;
 
         if (input.Approve)
         {
             payout.PaymentReference = input.PaymentReference?.Trim();
-            payout.Status = PayoutStatus.Completed;
-            payout.CompletedAtUtc = DateTimeOffset.UtcNow;
+            payout.ApprovedAtUtc = DateTimeOffset.UtcNow;
+            payout.Status = PayoutStatus.Processing;
+        }
+        else
+        {
+            payout.RejectedAtUtc = DateTimeOffset.UtcNow;
+            foreach (var earning in payout.Earnings) earning.PayoutId = null;
+            dbContext.InstructorFinancialLedgerEntries.Add(new InstructorFinancialLedgerEntry
+            {
+                Id = Guid.NewGuid(),
+                InstructorProfileId = payout.InstructorProfileId,
+                PayoutId = payout.Id,
+                EntryType = FinancialLedgerEntryType.PayoutReleased,
+                Amount = payout.Amount,
+                Currency = payout.Currency,
+                Reference = payout.Id.ToString(),
+                Description = "Reserved payout funds released after rejection",
+                RecordedAtUtc = DateTimeOffset.UtcNow
+            });
         }
 
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return payout;
+    }
+
+    public async Task<InstructorPayout?> CancelPayoutAsync(Guid instructorProfileId, Guid payoutId, CancellationToken cancellationToken)
+    {
+        var payout = await dbContext.InstructorPayouts
+            .Include(p => p.Earnings)
+            .SingleOrDefaultAsync(p => p.Id == payoutId && p.InstructorProfileId == instructorProfileId, cancellationToken);
+        if (payout is null) return null;
+        if (payout.Status is not (PayoutStatus.Draft or PayoutStatus.Submitted or PayoutStatus.Pending or PayoutStatus.PendingReview or PayoutStatus.Approved))
+            throw new InvalidOperationException("This payout can no longer be canceled.");
+
+        payout.Status = PayoutStatus.Cancelled;
+        payout.CanceledAtUtc = DateTimeOffset.UtcNow;
+        foreach (var earning in payout.Earnings) earning.PayoutId = null;
+        dbContext.InstructorFinancialLedgerEntries.Add(new InstructorFinancialLedgerEntry
+        {
+            Id = Guid.NewGuid(),
+            InstructorProfileId = instructorProfileId,
+            PayoutId = payout.Id,
+            EntryType = FinancialLedgerEntryType.PayoutReleased,
+            Amount = payout.Amount,
+            Currency = payout.Currency,
+            Reference = payout.Id.ToString(),
+            Description = "Reserved payout funds released after cancellation",
+            RecordedAtUtc = DateTimeOffset.UtcNow
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return payout;
+    }
+
+    public async Task<InstructorPayout?> CompletePayoutAsync(Guid payoutId, Guid adminUserId, string? providerReference,
+        CancellationToken cancellationToken)
+    {
+        var payout = await dbContext.InstructorPayouts
+            .Include(p => p.Earnings)
+            .SingleOrDefaultAsync(p => p.Id == payoutId, cancellationToken);
+        if (payout is null) return null;
+        if (payout.Status != PayoutStatus.Processing)
+            throw new InvalidOperationException("Only processing payouts can be completed.");
+
+        payout.Status = PayoutStatus.Completed;
+        payout.CompletedAtUtc = DateTimeOffset.UtcNow;
+        payout.ProcessedAtUtc ??= DateTimeOffset.UtcNow;
+        payout.ProviderReference = providerReference?.Trim();
+        dbContext.InstructorFinancialLedgerEntries.Add(new InstructorFinancialLedgerEntry
+        {
+            Id = Guid.NewGuid(),
+            InstructorProfileId = payout.InstructorProfileId,
+            PayoutId = payout.Id,
+            EntryType = FinancialLedgerEntryType.PayoutCompleted,
+            Amount = payout.NetAmount,
+            Currency = payout.Currency,
+            Reference = providerReference ?? payout.Id.ToString(),
+            Description = "Verified payout completed",
+            RecordedAtUtc = DateTimeOffset.UtcNow
+        });
+        dbContext.InstructorFinancialAuditEvents.Add(new InstructorFinancialAuditEvent
+        {
+            Id = Guid.NewGuid(),
+            InstructorProfileId = payout.InstructorProfileId,
+            EventType = "PayoutCompleted",
+            ReferenceId = payout.Id,
+            Description = "Verified payout completion recorded.",
+            OccurredAtUtc = DateTimeOffset.UtcNow
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
         return payout;
     }

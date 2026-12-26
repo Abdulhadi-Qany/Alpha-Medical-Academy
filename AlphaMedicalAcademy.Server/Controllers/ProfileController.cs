@@ -1,3 +1,4 @@
+using AlphaMedicalAcademy.Server.Auth;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text.Json;
@@ -9,12 +10,16 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Controllers;
 
+using Microsoft.AspNetCore.RateLimiting;
+
 [ApiController]
 [Route("api/v1/profile")]
 [Authorize]
+[EnableRateLimiting("auth")]
 public sealed class ProfileController(
     ApplicationDbContext dbContext,
-    UserManager<ApplicationUser> userManager) : ControllerBase
+    UserManager<ApplicationUser> userManager,
+    ICurrentUserService currentUserService) : ControllerBase
 {
     private const string RefreshCookieName = "alpha_refresh";
     private const int MaxImageBytes = 2 * 1024 * 1024;
@@ -22,7 +27,8 @@ public sealed class ProfileController(
     [HttpGet]
     public async Task<IActionResult> GetProfile(CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         Response.Headers.CacheControl = "no-store";
         return Ok(await ToResponseAsync(userManager, user));
@@ -31,7 +37,8 @@ public sealed class ProfileController(
     [HttpPut]
     public async Task<IActionResult> UpdateProfile(ProfileUpdateRequest request, CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         ApplyEditableFields(user, request);
         var result = await userManager.UpdateAsync(user);
@@ -44,7 +51,8 @@ public sealed class ProfileController(
     [HttpPost("image")]
     public async Task<IActionResult> UploadImage(ImageRequest request, CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         if (request is null || string.IsNullOrWhiteSpace(request.ImageDataUrl))
             return BadRequest(new ProblemDetails { Status = 400, Title = "An image is required." });
@@ -63,7 +71,8 @@ public sealed class ProfileController(
     [HttpPost("deactivate")]
     public async Task<IActionResult> Deactivate(CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         if (user.IsDeactivated)
             return Conflict(new ProblemDetails { Status = 409, Title = "This account is already deactivated." });
@@ -84,7 +93,8 @@ public sealed class ProfileController(
     [HttpPost("deletion-request")]
     public async Task<IActionResult> RequestDeletion(CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         if (user.DeletionRequestedAtUtc is not null)
             return Conflict(new ProblemDetails { Status = 409, Title = "A deletion request is already pending for this account." });
@@ -101,7 +111,8 @@ public sealed class ProfileController(
     [HttpPost("cancel-deletion")]
     public async Task<IActionResult> CancelDeletion(CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         if (user.DeletionRequestedAtUtc is null)
             return Conflict(new ProblemDetails { Status = 409, Title = "No deletion request is pending for this account." });
@@ -117,7 +128,8 @@ public sealed class ProfileController(
     [HttpGet("security-history")]
     public async Task<IActionResult> GetSecurityHistory(CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
         var events = await dbContext.SecurityAuditEvents.AsNoTracking()
             .Where(audit => audit.UserId == user.Id)
@@ -133,7 +145,8 @@ public sealed class ProfileController(
     [HttpGet("export")]
     public async Task<IActionResult> ExportData(CancellationToken cancellationToken)
     {
-        var user = await GetCurrentUserAsync();
+        if (!currentUserService.TryGetUserId(out var userId)) return Unauthorized();
+        var user = await userManager.FindByIdAsync(userId.ToString());
         if (user is null) return Unauthorized();
 
         var exportData = new
@@ -197,12 +210,6 @@ public sealed class ProfileController(
         return Ok(exportData);
     }
 
-    private async Task<ApplicationUser?> GetCurrentUserAsync()
-    {
-        var rawId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
-        return Guid.TryParse(rawId, out var userId) ? await userManager.FindByIdAsync(userId.ToString()) : null;
-    }
-
     private async Task RevokeActiveTokensAsync(Guid userId, CancellationToken cancellationToken)
     {
         var now = DateTimeOffset.UtcNow;
@@ -235,11 +242,19 @@ public sealed class ProfileController(
     internal static void ApplyEditableFields(ApplicationUser user, ProfileUpdateRequest request)
     {
         user.FirstName = request.FirstName.Trim();
+        user.PreferredDisplayName = Normalize(request.PreferredDisplayName);
         user.LastName = request.LastName.Trim();
         user.PhoneNumber = Normalize(request.PhoneNumber);
-        user.PhoneNumberNormalized = Normalize(request.PhoneNumber);
+        user.PhoneNumberNormalized = NormalizePhone(request.PhoneNumber, request.PhoneCountryCode);
+        user.AlternatePhone = Normalize(request.AlternatePhone);
         user.Country = Normalize(request.Country);
+        user.State = Normalize(request.State);
+        user.City = Normalize(request.City);
+        user.PostalCode = Normalize(request.PostalCode);
         user.Address = Normalize(request.Address);
+        user.AlternateEmail = Normalize(request.AlternateEmail);
+        user.AlternatePhone = Normalize(request.AlternatePhone);
+        user.PhoneCountryCode = Normalize(request.PhoneCountryCode);
         user.DateOfBirth = request.DateOfBirth;
         user.Biography = Normalize(request.Biography);
         user.PreferredLanguage = Normalize(request.PreferredLanguage) ?? "en";
@@ -272,11 +287,13 @@ public sealed class ProfileController(
     {
         var roles = await userManager.GetRolesAsync(user);
         return new ProfileResponse(
-            user.Id, user.Email ?? string.Empty, user.FirstName, user.LastName,
-            user.ProfileImageUrl, user.PhoneNumber, user.Country, user.Address,
+            user.Id, user.Email ?? string.Empty, user.FirstName, user.PreferredDisplayName, user.LastName,
+            user.ProfileImageUrl, user.PhoneNumber, user.AlternatePhone, user.PhoneCountryCode, user.AlternateEmail, user.Country, user.State, user.City, user.PostalCode, user.Address,
             user.DateOfBirth, user.Biography, user.PreferredLanguage, user.TimeZone,
             user.EducationBackground, user.Institution, user.AcademicLevel,
             user.AreasOfInterest, user.SpecializationInterests, user.LearningGoals,
+            user.StudentIdNumber, user.Program, user.Department, user.Cohort,
+            user.EnrollmentDate, user.AcademicStatus,
             user.ProfessionalBiography, user.Qualifications, user.Degrees,
             user.TeachingExperience, user.MedicalSpecialization, user.ProfessionalCredentials,
             user.IntroductoryVideoUrl, user.SocialLinksJson,
@@ -290,6 +307,20 @@ public sealed class ProfileController(
     }
 
     internal static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    internal static string? NormalizePhone(string? phone, string? countryCode)
+    {
+        var p = Normalize(phone);
+        if (p is null) return null;
+        if (p.StartsWith('+')) return p;
+        var code = Normalize(countryCode);
+        if (code is not null)
+        {
+            var digits = new string(code.Where(char.IsDigit).ToArray());
+            if (digits.Length > 0) return $"+{digits}{p.TrimStart('0')}";
+        }
+        return p;
+    }
 
     internal static string? ValidateImage(string dataUrl, out string? error)
     {
@@ -360,9 +391,16 @@ public sealed class ProfileController(
 
     public sealed record ProfileUpdateRequest(
         [Required, StringLength(100, MinimumLength = 1)] string FirstName,
+        [StringLength(100)] string? PreferredDisplayName,
         [Required, StringLength(100, MinimumLength = 1)] string LastName,
         [Phone, StringLength(40)] string? PhoneNumber,
+        [Phone, StringLength(40)] string? AlternatePhone,
+        [StringLength(8)] string? PhoneCountryCode,
+        [EmailAddress, StringLength(256)] string? AlternateEmail,
         [StringLength(120)] string? Country,
+        [StringLength(120)] string? State,
+        [StringLength(120)] string? City,
+        [StringLength(20)] string? PostalCode,
         [StringLength(500)] string? Address,
         DateTime? DateOfBirth,
         [StringLength(4000)] string? Biography,
@@ -397,11 +435,13 @@ public sealed class ProfileController(
         string? Detail, bool Succeeded, DateTimeOffset CreatedAtUtc);
 
     public sealed record ProfileResponse(
-        Guid Id, string Email, string FirstName, string LastName,
-        string? ProfileImageUrl, string? PhoneNumber, string? Country, string? Address,
+        Guid Id, string Email, string FirstName, string? PreferredDisplayName, string LastName,
+        string? ProfileImageUrl, string? PhoneNumber, string? AlternatePhone, string? PhoneCountryCode, string? AlternateEmail, string? Country, string? State, string? City, string? PostalCode, string? Address,
         DateTime? DateOfBirth, string? Biography, string? PreferredLanguage, string? TimeZone,
         string? EducationBackground, string? Institution, string? AcademicLevel,
         string? AreasOfInterest, string? SpecializationInterests, string? LearningGoals,
+        string? StudentIdNumber, string? Program, string? Department, string? Cohort,
+        DateTime? EnrollmentDate, string? AcademicStatus,
         string? ProfessionalBiography, string? Qualifications, string? Degrees,
         string? TeachingExperience, string? MedicalSpecialization, string? ProfessionalCredentials,
         string? IntroductoryVideoUrl, string? SocialLinksJson,

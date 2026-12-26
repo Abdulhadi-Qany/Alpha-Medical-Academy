@@ -28,7 +28,7 @@ public sealed class LiveClassWebhooksController(
         var verification = await adapter.VerifyWebhookAsync(Request, GetSigningSecret(provider), cancellationToken);
         if (!verification.IsValid)
         {
-            await LogWebhookEventAsync(provider, verification.Payload, null, verification.MeetingId, false, "Invalid signature: " + verification.EventType, cancellationToken);
+            await LogWebhookEventAsync(provider, verification.Payload ?? string.Empty, null, verification.MeetingId, false, "Invalid signature: " + verification.EventType, cancellationToken);
             return Unauthorized(new ProblemDetails { Status = 401, Title = "Invalid webhook signature." });
         }
 

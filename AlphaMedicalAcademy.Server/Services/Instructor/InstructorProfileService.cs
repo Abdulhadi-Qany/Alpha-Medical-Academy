@@ -1,5 +1,8 @@
 using AlphaMedicalAcademy.Server.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using AlphaMedicalAcademy.Server.Services.Storage;
 
 namespace AlphaMedicalAcademy.Server.Services.Instructor;
 
@@ -10,6 +13,13 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
             .Include(p => p.User)
             .Include(p => p.CourseAssignments)
                 .ThenInclude(a => a.Course)
+            .Include(p => p.ResearchInterests)
+            .Include(p => p.Publications)
+            .Include(p => p.Achievements)
+            .Include(p => p.TeachingExperiences)
+            .Include(p => p.Languages)
+            .Include(p => p.ExternalLinks)
+            .Include(p => p.Revisions)
             .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
 
     public async Task<InstructorProfile?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
@@ -24,20 +34,46 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
             .Include(p => p.User)
             .Include(p => p.CourseAssignments)
                 .ThenInclude(a => a.Course)
-            .FirstOrDefaultAsync(p => p.Slug == slug, cancellationToken);
+            .Include(p => p.ResearchInterests)
+            .Include(p => p.Publications)
+            .Include(p => p.Achievements)
+            .Include(p => p.TeachingExperiences)
+            .Include(p => p.Languages)
+            .Include(p => p.ExternalLinks)
+            .FirstOrDefaultAsync(p => p.Slug == slug &&
+                p.Status == InstructorStatus.Active &&
+                p.PublicationState == InstructorProfilePublicationState.Published &&
+                p.IsPublished, cancellationToken);
 
     public async Task<InstructorProfile> UpdateProfileAsync(Guid instructorProfileId, InstructorProfileInput input, CancellationToken cancellationToken)
     {
         var profile = await dbContext.InstructorProfiles
-            .FirstOrDefaultAsync(p => p.Id == instructorProfileId, cancellationToken)
+            .FirstOrDefaultAsync(p => p.UserId == instructorProfileId, cancellationToken)
             ?? throw new InvalidOperationException("Instructor profile not found.");
-
-        if (profile.UserId != input.UserId)
-            throw new InvalidOperationException("You can only update your own profile.");
+        if (profile.Status == InstructorStatus.Suspended)
+            throw new InvalidOperationException("A suspended instructor profile cannot be edited.");
 
         profile.Name = input.Name.Trim();
         profile.Headline = input.Headline?.Trim() ?? string.Empty;
-        profile.Bio = input.Bio?.Trim() ?? string.Empty;
+        profile.Bio = HtmlSanitizerService.SanitizeForPreview(input.Bio?.Trim() ?? string.Empty);
+        profile.BioFa = HtmlSanitizerService.SanitizeForPreview(input.BioFa?.Trim() ?? string.Empty);
+        profile.BioPs = HtmlSanitizerService.SanitizeForPreview(input.BioPs?.Trim() ?? string.Empty);
+        profile.ShortIntroduction = input.ShortIntroduction?.Trim();
+        profile.ShortIntroductionFa = input.ShortIntroductionFa?.Trim();
+        profile.ShortIntroductionPs = input.ShortIntroductionPs?.Trim();
+        profile.ProfessionalTitle = input.ProfessionalTitle?.Trim();
+        profile.CurrentAcademicPosition = input.CurrentAcademicPosition?.Trim();
+        profile.ProfessionalDesignation = input.ProfessionalDesignation?.Trim();
+        profile.PrimarySpecialization = input.PrimarySpecialization?.Trim();
+        profile.SecondarySpecializationsJson = input.SecondarySpecializationsJson;
+        profile.CurrentInstitution = input.CurrentInstitution?.Trim();
+        profile.ProfessionalMission = HtmlSanitizerService.SanitizeForPreview(input.ProfessionalMission?.Trim() ?? string.Empty);
+        profile.CareerOverview = HtmlSanitizerService.SanitizeForPreview(input.CareerOverview?.Trim() ?? string.Empty);
+        profile.ClinicalInterestsJson = input.ClinicalInterestsJson;
+        profile.AcademicInterestsJson = input.AcademicInterestsJson;
+        profile.ResearchInterestsJson = input.ResearchInterestsJson;
+        profile.YearsOfExperience = input.YearsOfExperience;
+        profile.CountryOfPractice = input.CountryOfPractice?.Trim();
         profile.AvatarUrl = input.AvatarUrl?.Trim();
         profile.Department = input.Department?.Trim() ?? string.Empty;
         profile.SpecialtiesJson = input.SpecialtiesJson;
@@ -52,14 +88,140 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
         profile.WebsiteUrl = input.WebsiteUrl?.Trim();
         profile.LanguagesJson = input.LanguagesJson;
         profile.OfficeHoursJson = input.OfficeHoursJson;
-        profile.Status = input.Status;
-        profile.IsPublished = input.IsPublished;
         profile.AcceptsStudents = input.AcceptsStudents;
-        profile.RevenueShareType = input.RevenueShareType;
-        profile.RevenueShareValue = input.RevenueShareValue;
-        profile.RevenueShareCurrency = input.RevenueShareCurrency ?? "USD";
+        profile.ConcurrencyStamp = Guid.NewGuid().ToString("N");
         profile.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
+        var revisionNumber = await dbContext.InstructorProfileRevisions
+            .Where(revision => revision.InstructorProfileId == profile.Id)
+            .Select(revision => (int?)revision.RevisionNumber)
+            .MaxAsync(cancellationToken) ?? 0;
+        dbContext.InstructorProfileRevisions.Add(new InstructorProfileRevision
+        {
+            Id = Guid.NewGuid(),
+            InstructorProfileId = profile.Id,
+            RevisionNumber = revisionNumber + 1,
+            SnapshotJson = JsonSerializer.Serialize(new
+            {
+                profile.Name,
+                profile.Headline,
+                profile.Bio,
+                profile.Department,
+                profile.PrimarySpecialization,
+                profile.ProfessionalMission,
+                profile.CareerOverview,
+                profile.TeachingPhilosophy,
+                profile.UpdatedAtUtc
+            }),
+            ChangeSummary = "Instructor updated professional profile.",
+            CreatedByUserId = profile.UserId,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return profile;
+    }
+
+    public async Task<InstructorProfileCompletion> GetCompletionAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var profile = await dbContext.InstructorProfiles
+            .Include(p => p.ResearchInterests)
+            .Include(p => p.Publications)
+            .Include(p => p.Achievements)
+            .Include(p => p.TeachingExperiences)
+            .Include(p => p.Languages)
+            .Include(p => p.ExternalLinks)
+            .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken)
+            ?? throw new InvalidOperationException("Instructor profile not found.");
+
+        var checks = new[]
+        {
+            new CompletionCheck("Profile image", !string.IsNullOrWhiteSpace(profile.AvatarUrl)),
+            new CompletionCheck("Professional identity", !string.IsNullOrWhiteSpace(profile.Name) && !string.IsNullOrWhiteSpace(profile.Headline)),
+            new CompletionCheck("Biography", !string.IsNullOrWhiteSpace(profile.Bio)),
+            new CompletionCheck("Academic qualifications", !string.IsNullOrWhiteSpace(profile.EducationJson)),
+            new CompletionCheck("Professional experience", !string.IsNullOrWhiteSpace(profile.ExperienceJson)),
+            new CompletionCheck("Specializations", !string.IsNullOrWhiteSpace(profile.SpecialtiesJson) || !string.IsNullOrWhiteSpace(profile.PrimarySpecialization)),
+            new CompletionCheck("Teaching experience", profile.TeachingExperiences.Count > 0),
+            new CompletionCheck("Research interests", profile.ResearchInterests.Count > 0),
+            new CompletionCheck("Publications", profile.Publications.Count > 0),
+            new CompletionCheck("Languages", profile.Languages.Count > 0),
+            new CompletionCheck("Professional links", profile.ExternalLinks.Count > 0)
+        };
+        var percentage = checks.Length == 0 ? 0 : (int)Math.Round(checks.Count(check => check.Complete) * 100d / checks.Length);
+        var missing = checks.Where(check => !check.Complete).Select(check => check.Name).ToArray();
+        return new InstructorProfileCompletion(
+            percentage,
+            profile.PublicationState.ToString(),
+            profile.IsVerified,
+            profile.VerificationNotes,
+            missing,
+            checks);
+    }
+
+    public async Task<InstructorProfile> SubmitForPublicationAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var profile = await dbContext.InstructorProfiles.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken)
+            ?? throw new InvalidOperationException("Instructor profile not found.");
+        if (profile.Status == InstructorStatus.Suspended)
+            throw new InvalidOperationException("A suspended instructor profile cannot be published.");
+        if (string.IsNullOrWhiteSpace(profile.Name) || string.IsNullOrWhiteSpace(profile.Bio) ||
+            string.IsNullOrWhiteSpace(profile.Department) || string.IsNullOrWhiteSpace(profile.Headline))
+            throw new InvalidOperationException("Name, headline, department and biography are required before publication review.");
+
+        profile.PublicationState = InstructorProfilePublicationState.PendingReview;
+        profile.IsPublished = false;
+        profile.SubmittedForReviewAtUtc = DateTimeOffset.UtcNow;
+        profile.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        profile.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return profile;
+    }
+
+    public async Task<InstructorProfile> ApprovePublicationAsync(Guid profileId, Guid reviewerId, CancellationToken cancellationToken)
+    {
+        var profile = await dbContext.InstructorProfiles.FirstOrDefaultAsync(p => p.Id == profileId, cancellationToken)
+            ?? throw new InvalidOperationException("Instructor profile not found.");
+        if (profile.Status == InstructorStatus.Suspended)
+            throw new InvalidOperationException("A suspended instructor profile cannot be approved.");
+
+        profile.PublicationState = InstructorProfilePublicationState.Published;
+        profile.IsPublished = true;
+        profile.IsVerified = true;
+        profile.VerifiedByUserId = reviewerId;
+        profile.VerifiedAtUtc = DateTimeOffset.UtcNow;
+        profile.VerificationNotes = null;
+        profile.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        profile.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return profile;
+    }
+
+    public async Task<InstructorProfile> RequestPublicationCorrectionAsync(Guid profileId, Guid reviewerId, string message, CancellationToken cancellationToken)
+    {
+        var profile = await dbContext.InstructorProfiles.FirstOrDefaultAsync(p => p.Id == profileId, cancellationToken)
+            ?? throw new InvalidOperationException("Instructor profile not found.");
+        if (string.IsNullOrWhiteSpace(message))
+            throw new InvalidOperationException("A correction request is required.");
+        profile.PublicationState = InstructorProfilePublicationState.PendingReview;
+        profile.IsPublished = false;
+        profile.VerificationNotes = message.Trim();
+        profile.VerifiedByUserId = reviewerId;
+        profile.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return profile;
+    }
+
+    public async Task<InstructorProfile> HidePublicationAsync(Guid profileId, Guid reviewerId, string reason, CancellationToken cancellationToken)
+    {
+        var profile = await dbContext.InstructorProfiles.FirstOrDefaultAsync(p => p.Id == profileId, cancellationToken)
+            ?? throw new InvalidOperationException("Instructor profile not found.");
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new InvalidOperationException("A hide reason is required.");
+        profile.PublicationState = InstructorProfilePublicationState.Hidden;
+        profile.IsPublished = false;
+        profile.VerificationNotes = reason.Trim();
+        profile.VerifiedByUserId = reviewerId;
+        profile.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return profile;
     }
@@ -93,7 +255,8 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
             LanguagesJson = input.LanguagesJson,
             OfficeHoursJson = input.OfficeHoursJson,
             Status = input.Status,
-            IsPublished = input.IsPublished,
+            IsPublished = false,
+            PublicationState = InstructorProfilePublicationState.Draft,
             AcceptsStudents = input.AcceptsStudents,
             RevenueShareType = input.RevenueShareType,
             RevenueShareValue = input.RevenueShareValue,
@@ -206,10 +369,12 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
     private async Task<string> GenerateUniqueSlug(string name, CancellationToken cancellationToken)
     {
         var baseSlug = name.ToLowerInvariant()
-            .Replace(" ", "-")
-            .Replace(".", "")
-            .Replace("'", "")
-            .Replace(",", "");
+            .Normalize(System.Text.NormalizationForm.FormD);
+        baseSlug = Regex.Replace(baseSlug, @"[^a-z0-9\s-]", "");
+        baseSlug = Regex.Replace(baseSlug, @"[\s-]+", "-").Trim('-');
+        if (string.IsNullOrWhiteSpace(baseSlug)) baseSlug = "instructor";
+        if (baseSlug is "admin" or "login" or "register" or "courses" or "instructors" or "student")
+            baseSlug = $"instructor-{baseSlug}";
         var slug = baseSlug;
         var counter = 1;
         while (await dbContext.InstructorProfiles.AnyAsync(p => p.Slug == slug, cancellationToken))
@@ -226,8 +391,26 @@ public sealed record InstructorProfileInput(
     string Name,
     string? Headline,
     string? Bio,
+    string? ShortIntroduction,
+    string? ShortIntroductionFa,
+    string? ShortIntroductionPs,
+    string? BioFa,
+    string? BioPs,
     string? AvatarUrl,
     string? Department,
+    string? ProfessionalTitle,
+    string? CurrentAcademicPosition,
+    string? ProfessionalDesignation,
+    string? PrimarySpecialization,
+    string? SecondarySpecializationsJson,
+    string? CurrentInstitution,
+    string? ProfessionalMission,
+    string? CareerOverview,
+    string? ClinicalInterestsJson,
+    string? AcademicInterestsJson,
+    string? ResearchInterestsJson,
+    int? YearsOfExperience,
+    string? CountryOfPractice,
     string? SpecialtiesJson,
     string? EducationJson,
     string? ExperienceJson,
@@ -276,3 +459,13 @@ public sealed record InstructorCourseAssignmentDto(
     bool CanViewAnalytics,
     DateTimeOffset AssignedAtUtc,
     Guid? AssignedByUserId);
+
+public sealed record CompletionCheck(string Name, bool Complete);
+
+public sealed record InstructorProfileCompletion(
+    int Percentage,
+    string PublicationState,
+    bool IsVerified,
+    string? VerificationNotes,
+    IReadOnlyCollection<string> Missing,
+    IReadOnlyCollection<CompletionCheck> Checks);

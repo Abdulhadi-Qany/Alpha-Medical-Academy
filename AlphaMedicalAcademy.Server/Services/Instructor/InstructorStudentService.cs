@@ -1,9 +1,10 @@
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace AlphaMedicalAcademy.Server.Services.Instructor;
 
-public sealed class InstructorStudentService(ApplicationDbContext dbContext)
+public sealed class InstructorStudentService(ApplicationDbContext dbContext, IEnrollmentService enrollmentService)
 {
     public async Task<List<InstructorStudentDto>> GetEnrolledStudentsAsync(
         Guid instructorProfileId,
@@ -56,6 +57,348 @@ public sealed class InstructorStudentService(ApplicationDbContext dbContext)
                 LastActivityAt = lastActivity
             };
         }).ToList();
+    }
+
+    public async Task<InstructorStudentDashboardDto> GetDashboardAsync(
+        Guid instructorProfileId,
+        Guid? courseId,
+        CancellationToken cancellationToken)
+    {
+        var courseIds = await GetAuthorizedCourseIdsAsync(instructorProfileId, cancellationToken);
+        if (courseId.HasValue)
+        {
+            await VerifyInstructorCanManageStudents(instructorProfileId, courseId.Value, cancellationToken);
+            courseIds = courseIds.Where(id => id == courseId.Value).ToList();
+        }
+
+        var enrollments = await dbContext.Enrollments.AsNoTracking()
+            .Where(e => courseIds.Contains(e.CourseId))
+            .ToListAsync(cancellationToken);
+        var studentIds = enrollments.Select(e => e.StudentUserId).Distinct().ToList();
+        var progressMap = await GetProgressMapAsync(studentIds, courseId, cancellationToken);
+        var gradeMap = await GetGradeMapAsync(studentIds, courseId, cancellationToken);
+        var lastActivityMap = await GetLastActivityMapAsync(studentIds, courseId, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+
+        var active = enrollments.Count(e => e.Status == EnrollmentStatus.Active);
+        var completed = enrollments.Count(e => e.Status == EnrollmentStatus.Completed);
+        var inactive = enrollments.Count(e => e.Status is EnrollmentStatus.Suspended or EnrollmentStatus.Expired or EnrollmentStatus.Cancelled);
+        var atRisk = enrollments.Count(e =>
+        {
+            progressMap.TryGetValue(e.StudentUserId, out var progress);
+            lastActivityMap.TryGetValue(e.StudentUserId, out var lastActivity);
+            return e.Status == EnrollmentStatus.Active
+                && ((progress != null && progress.WatchedPercent < 20)
+                    || (lastActivity.HasValue && (now - lastActivity.Value).TotalDays >= 14));
+        });
+        var averageProgress = enrollments.Count == 0
+            ? 0
+            : enrollments.Average(e => progressMap.TryGetValue(e.StudentUserId, out var p) ? p.WatchedPercent : 0);
+        var averageGrade = enrollments.Count == 0
+            ? 0
+            : enrollments.Average(e => gradeMap.TryGetValue(e.StudentUserId, out var g) ? g.AverageGrade ?? 0 : 0);
+        var pendingAttention = await dbContext.StudentFollowUpTasks.AsNoTracking()
+            .CountAsync(t => courseIds.Contains(t.CourseId)
+                && t.Status != StudentFollowUpStatus.Completed
+                && t.Status != StudentFollowUpStatus.Cancelled, cancellationToken);
+
+        var trend = await dbContext.Enrollments.AsNoTracking()
+            .Where(e => courseIds.Contains(e.CourseId))
+            .GroupBy(e => new { e.EnrolledAtUtc.Year, e.EnrolledAtUtc.Month })
+            .Select(g => new { g.Key.Year, g.Key.Month, Count = g.Count() })
+            .OrderBy(x => x.Year).ThenBy(x => x.Month)
+            .ToListAsync(cancellationToken);
+
+        return new InstructorStudentDashboardDto(
+            enrollments.Count,
+            active,
+            inactive,
+            atRisk,
+            completed,
+            Math.Round(averageProgress, 1),
+            Math.Round(averageGrade, 1),
+            pendingAttention,
+            trend.Select(x => new InstructorStudentEnrollmentTrend(
+                new DateTimeOffset(x.Year, x.Month, 1, 0, 0, 0, TimeSpan.Zero),
+                x.Count)).ToList());
+    }
+
+    public async Task<List<StudentAcademicNote>> GetNotesAsync(Guid instructorProfileId, Guid courseId, Guid studentId, CancellationToken cancellationToken)
+    {
+        await VerifyStudentScopeAsync(instructorProfileId, courseId, studentId, cancellationToken);
+        var actorUserId = await GetInstructorUserIdAsync(instructorProfileId, cancellationToken);
+        return await dbContext.StudentAcademicNotes.AsNoTracking()
+            .Where(note => note.CourseId == courseId && note.StudentUserId == studentId && !note.IsArchived)
+            .Where(note => note.Visibility == StudentNoteVisibility.CourseTeam || note.InstructorUserId == actorUserId)
+            .OrderByDescending(note => note.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<StudentAcademicNote> CreateNoteAsync(
+        Guid instructorProfileId,
+        Guid actorUserId,
+        Guid courseId,
+        Guid studentId,
+        CreateStudentNoteRequest request,
+        CancellationToken cancellationToken)
+    {
+        await VerifyStudentScopeAsync(instructorProfileId, courseId, studentId, cancellationToken);
+        var note = new StudentAcademicNote
+        {
+            Id = Guid.NewGuid(),
+            StudentUserId = studentId,
+            CourseId = courseId,
+            InstructorUserId = actorUserId,
+            Title = request.Title.Trim(),
+            Subject = request.Subject?.Trim() ?? request.Title.Trim(),
+            Content = request.Content.Trim(),
+            Category = string.IsNullOrWhiteSpace(request.Category) ? "General Academic Note" : request.Category.Trim(),
+            RelatedLessonId = request.RelatedLessonId,
+            RelatedAssessmentId = request.RelatedAssessmentId,
+            FollowUpAtUtc = request.FollowUpAtUtc,
+            Visibility = request.Visibility
+        };
+        dbContext.StudentAcademicNotes.Add(note);
+        dbContext.StudentSupportActivities.Add(new StudentSupportActivity
+        {
+            Id = Guid.NewGuid(),
+            StudentUserId = studentId,
+            CourseId = courseId,
+            InstructorUserId = actorUserId,
+            ActivityType = StudentSupportActivityType.AcademicNote,
+            Summary = "Academic note created",
+            Details = note.Title
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return note;
+    }
+
+    public async Task<bool> ArchiveNoteAsync(Guid instructorProfileId, Guid actorUserId, Guid courseId, Guid studentId, Guid noteId, CancellationToken cancellationToken)
+    {
+        await VerifyStudentScopeAsync(instructorProfileId, courseId, studentId, cancellationToken);
+        var note = await dbContext.StudentAcademicNotes
+            .SingleOrDefaultAsync(n => n.Id == noteId && n.CourseId == courseId && n.StudentUserId == studentId, cancellationToken);
+        if (note is null) return false;
+        if (note.InstructorUserId != actorUserId) throw new InvalidOperationException("Only the author may archive this academic note.");
+        note.IsArchived = true;
+        note.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<List<StudentFollowUpTask>> GetFollowUpsAsync(Guid instructorProfileId, Guid courseId, Guid? studentId, CancellationToken cancellationToken)
+    {
+        await VerifyInstructorCanManageStudents(instructorProfileId, courseId, cancellationToken);
+        var query = dbContext.StudentFollowUpTasks.AsNoTracking()
+            .Where(task => task.CourseId == courseId);
+        if (studentId.HasValue) query = query.Where(task => task.StudentUserId == studentId.Value);
+        return await query.OrderBy(task => task.Status)
+            .ThenBy(task => task.DueAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<StudentFollowUpTask> CreateFollowUpAsync(
+        Guid instructorProfileId,
+        Guid actorUserId,
+        Guid courseId,
+        Guid studentId,
+        CreateStudentFollowUpRequest request,
+        CancellationToken cancellationToken)
+    {
+        await VerifyStudentScopeAsync(instructorProfileId, courseId, studentId, cancellationToken);
+        var task = new StudentFollowUpTask
+        {
+            Id = Guid.NewGuid(),
+            StudentUserId = studentId,
+            CourseId = courseId,
+            InstructorUserId = actorUserId,
+            AssignedToInstructorUserId = request.AssignedToInstructorUserId,
+            Title = request.Title.Trim(),
+            Description = request.Description?.Trim(),
+            Priority = request.Priority,
+            Status = StudentFollowUpStatus.Open,
+            DueAtUtc = request.DueAtUtc
+        };
+        dbContext.StudentFollowUpTasks.Add(task);
+        dbContext.StudentSupportActivities.Add(new StudentSupportActivity
+        {
+            Id = Guid.NewGuid(),
+            StudentUserId = studentId,
+            CourseId = courseId,
+            InstructorUserId = actorUserId,
+            ActivityType = StudentSupportActivityType.FollowUp,
+            Summary = "Follow-up task created",
+            Details = task.Title
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return task;
+    }
+
+    public async Task<StudentFollowUpTask?> CompleteFollowUpAsync(Guid instructorProfileId, Guid courseId, Guid taskId, CancellationToken cancellationToken)
+    {
+        await VerifyInstructorCanManageStudents(instructorProfileId, courseId, cancellationToken);
+        var task = await dbContext.StudentFollowUpTasks
+            .SingleOrDefaultAsync(t => t.Id == taskId && t.CourseId == courseId, cancellationToken);
+        if (task is null) return null;
+        task.Status = StudentFollowUpStatus.Completed;
+        task.CompletedAtUtc = DateTimeOffset.UtcNow;
+        task.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return task;
+    }
+
+    public async Task<List<StudentRiskIndicator>> RecalculateRiskIndicatorsAsync(Guid instructorProfileId, Guid courseId, CancellationToken cancellationToken)
+    {
+        await VerifyInstructorCanManageStudents(instructorProfileId, courseId, cancellationToken);
+        var enrollments = await dbContext.Enrollments.AsNoTracking()
+            .Where(e => e.CourseId == courseId && e.Status == EnrollmentStatus.Active)
+            .ToListAsync(cancellationToken);
+        var studentIds = enrollments.Select(e => e.StudentUserId).ToList();
+        var progressMap = await GetProgressMapAsync(studentIds, courseId, cancellationToken);
+        var gradeMap = await GetGradeMapAsync(studentIds, courseId, cancellationToken);
+        var lastActivityMap = await GetLastActivityMapAsync(studentIds, courseId, cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+
+        var indicators = new List<StudentRiskIndicator>();
+        foreach (var enrollment in enrollments)
+        {
+            progressMap.TryGetValue(enrollment.StudentUserId, out var progress);
+            gradeMap.TryGetValue(enrollment.StudentUserId, out var grade);
+            lastActivityMap.TryGetValue(enrollment.StudentUserId, out var lastActivity);
+
+            var progressPercent = progress?.WatchedPercent ?? 0;
+            var inactiveDays = lastActivity.HasValue ? Math.Max(0, (int)(now - lastActivity.Value).TotalDays) : 0;
+            var reasons = new List<string>();
+            if (inactiveDays >= 14) reasons.Add($"No meaningful learning activity recorded for {inactiveDays} days.");
+            if (progressPercent < 20) reasons.Add($"Course progress is {progressPercent:0.0}%.");
+            if (grade?.AverageGrade is >= 0 and < 60) reasons.Add($"Average assessment grade is {grade.AverageGrade:0.0}%.");
+            if (reasons.Count == 0) continue;
+
+            var level = reasons.Count >= 3 || inactiveDays >= 30
+                ? StudentRiskLevel.High
+                : reasons.Count >= 2
+                    ? StudentRiskLevel.Medium
+                    : StudentRiskLevel.Low;
+
+            var existing = await dbContext.StudentRiskIndicators
+                .Where(i => i.CourseId == courseId && i.StudentUserId == enrollment.StudentUserId)
+                .OrderByDescending(i => i.CalculatedAtUtc)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (existing is not null && existing.ResolutionStatus == StudentRiskResolutionStatus.Resolved) continue;
+
+            var indicator = new StudentRiskIndicator
+            {
+                Id = Guid.NewGuid(),
+                StudentUserId = enrollment.StudentUserId,
+                CourseId = courseId,
+                RiskLevel = level,
+                ProgressPercent = progressPercent,
+                AverageGrade = grade?.AverageGrade,
+                InactiveDays = inactiveDays,
+                ReasonsJson = System.Text.Json.JsonSerializer.Serialize(reasons),
+                CalculatedAtUtc = now,
+                ResolutionStatus = existing?.ResolutionStatus == StudentRiskResolutionStatus.Reviewed
+                    ? StudentRiskResolutionStatus.Open
+                    : StudentRiskResolutionStatus.Open
+            };
+            dbContext.StudentRiskIndicators.Add(indicator);
+            indicators.Add(indicator);
+        }
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return indicators;
+    }
+
+    public async Task<List<StudentRiskIndicator>> GetRiskIndicatorsAsync(Guid instructorProfileId, Guid courseId, Guid? studentId, CancellationToken cancellationToken)
+    {
+        await VerifyInstructorCanManageStudents(instructorProfileId, courseId, cancellationToken);
+        var query = dbContext.StudentRiskIndicators.AsNoTracking()
+            .Where(i => i.CourseId == courseId);
+        if (studentId.HasValue) query = query.Where(i => i.StudentUserId == studentId.Value);
+        return await query.OrderByDescending(i => i.CalculatedAtUtc).ToListAsync(cancellationToken);
+    }
+
+    public async Task<StudentRiskIndicator?> ReviewRiskAsync(Guid instructorProfileId, Guid actorUserId, Guid courseId, Guid indicatorId, bool resolve, string? note, CancellationToken cancellationToken)
+    {
+        await VerifyInstructorCanManageStudents(instructorProfileId, courseId, cancellationToken);
+        var indicator = await dbContext.StudentRiskIndicators
+            .SingleOrDefaultAsync(i => i.Id == indicatorId && i.CourseId == courseId, cancellationToken);
+        if (indicator is null) return null;
+        indicator.ReviewedAtUtc = DateTimeOffset.UtcNow;
+        indicator.ReviewedByUserId = actorUserId;
+        indicator.ResolutionStatus = resolve ? StudentRiskResolutionStatus.Resolved : StudentRiskResolutionStatus.Reviewed;
+        indicator.ResolvedAtUtc = resolve ? DateTimeOffset.UtcNow : null;
+        indicator.ResolutionNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return indicator;
+    }
+
+    public async Task<List<StudentSupportActivity>> GetSupportTimelineAsync(Guid instructorProfileId, Guid courseId, Guid studentId, CancellationToken cancellationToken)
+    {
+        await VerifyStudentScopeAsync(instructorProfileId, courseId, studentId, cancellationToken);
+        return await dbContext.StudentSupportActivities.AsNoTracking()
+            .Where(a => a.CourseId == courseId && a.StudentUserId == studentId)
+            .OrderByDescending(a => a.CreatedAtUtc)
+            .Take(200)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Enrollment?> TransitionEnrollmentAsync(
+        Guid instructorProfileId,
+        Guid actorUserId,
+        Guid courseId,
+        Guid studentId,
+        Guid enrollmentId,
+        EnrollmentStatus target,
+        string? reason,
+        CancellationToken cancellationToken)
+    {
+        await VerifyStudentScopeAsync(instructorProfileId, courseId, studentId, cancellationToken);
+        var enrollment = await dbContext.Enrollments
+            .SingleOrDefaultAsync(e => e.Id == enrollmentId && e.CourseId == courseId && e.StudentUserId == studentId, cancellationToken);
+        if (enrollment is null) return null;
+        var previousStatus = enrollment.Status;
+        await enrollmentService.TransitionAsync(enrollment, target, actorUserId, reason?.Trim(), cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        dbContext.StudentEnrollmentActionLogs.Add(new StudentEnrollmentActionLog
+        {
+            Id = Guid.NewGuid(),
+            EnrollmentId = enrollment.Id,
+            ActorUserId = actorUserId,
+            Action = $"Instructor transition to {target}",
+            PreviousStatus = previousStatus.ToString(),
+            NewStatus = target.ToString(),
+            Note = reason?.Trim()
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return enrollment;
+    }
+
+    private async Task<List<Guid>> GetAuthorizedCourseIdsAsync(Guid instructorProfileId, CancellationToken cancellationToken)
+    {
+        return await dbContext.InstructorCourseAssignments.AsNoTracking()
+            .Where(a => a.InstructorProfileId == instructorProfileId && a.CanManageStudents)
+            .Select(a => a.CourseId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task VerifyStudentScopeAsync(Guid instructorProfileId, Guid courseId, Guid studentId, CancellationToken cancellationToken)
+    {
+        await VerifyInstructorCanManageStudents(instructorProfileId, courseId, cancellationToken);
+        var enrolled = await dbContext.Enrollments.AsNoTracking()
+            .AnyAsync(e => e.CourseId == courseId && e.StudentUserId == studentId, cancellationToken);
+        if (!enrolled) throw new InvalidOperationException("The student is not enrolled in this authorized course.");
+    }
+
+    private async Task<Guid> GetInstructorUserIdAsync(Guid instructorProfileId, CancellationToken cancellationToken)
+    {
+        var userId = await dbContext.InstructorProfiles.AsNoTracking()
+            .Where(p => p.Id == instructorProfileId)
+            .Select(p => p.UserId)
+            .SingleOrDefaultAsync(cancellationToken);
+        return userId is null || userId.Value == Guid.Empty
+            ? throw new InvalidOperationException("Instructor profile is not linked to a user.")
+            : userId.Value;
     }
 
     public async Task<int> CountEnrolledStudentsAsync(Guid instructorProfileId, Guid courseId, InstructorStudentFilter filter, CancellationToken cancellationToken)
@@ -334,6 +677,36 @@ public sealed class InstructorStudentService(ApplicationDbContext dbContext)
             .MaxAsync(lp => lp.LastAccessedAtUtc, cancellationToken);
     }
 }
+
+public sealed record CreateStudentNoteRequest(
+    string Title,
+    string Content,
+    string? Subject = null,
+    string? Category = null,
+    StudentNoteVisibility Visibility = StudentNoteVisibility.PrivateInstructor,
+    Guid? RelatedLessonId = null,
+    Guid? RelatedAssessmentId = null,
+    DateTimeOffset? FollowUpAtUtc = null);
+
+public sealed record CreateStudentFollowUpRequest(
+    string Title,
+    string? Description,
+    StudentFollowUpPriority Priority,
+    DateTimeOffset? DueAtUtc,
+    Guid? AssignedToInstructorUserId = null);
+
+public sealed record InstructorStudentEnrollmentTrend(DateTimeOffset Month, int EnrollmentCount);
+
+public sealed record InstructorStudentDashboardDto(
+    int TotalEnrolledStudents,
+    int ActiveStudents,
+    int InactiveStudents,
+    int StudentsAtRisk,
+    int CompletedStudents,
+    decimal AverageCourseProgress,
+    decimal AverageAssessmentScore,
+    int PendingInstructorAttention,
+    IReadOnlyCollection<InstructorStudentEnrollmentTrend> EnrollmentTrend);
 
 public sealed record InstructorStudentFilter
 {
