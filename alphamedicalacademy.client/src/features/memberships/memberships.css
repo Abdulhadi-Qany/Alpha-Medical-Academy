@@ -84,9 +84,7 @@
 }
 
 .membership-features li::before {
-  content: "✓";
-  margin-right: 0.5rem;
-  color: #2e7d32;
+  content: none;
 }
 
 .membership-actions,

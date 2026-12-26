@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams, useParams, useNavigate } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { getSubcategories, getSubcategoryDetail, type PublicSubcategoryDetail } from './publicCatalogApi';
 import { errorMessage } from '../public/utils';
 import { useSeo } from '../public/useSeo';
@@ -73,7 +74,7 @@ export function SubcategoriesPage() {
                   <p className="pub-page-muted">Category: {subcategory.categoryName}</p>
                 </div>
                 <span className="pub-category-count">{subcategory.publishedCourseCount} courses</span>
-                <span className="department-arrow" aria-hidden="true">↗</span>
+                <span className="department-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
               </Link>
             ))}
           </div>

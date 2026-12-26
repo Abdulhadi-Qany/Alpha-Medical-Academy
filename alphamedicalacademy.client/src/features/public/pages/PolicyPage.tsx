@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { getContentPage } from '../api';
 import { StateSection } from '../components';
 import { errorMessage } from '../utils';
@@ -69,7 +70,7 @@ export function PolicyPage({ slug }: { slug: string }) {
             <p className="pub-policy-updated">Last updated {new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long' })}.</p>
             <div className="pub-cta-row">
               <Link className="text-link" to="/contact">
-                Questions? Contact us <span aria-hidden="true">→</span>
+                Questions? Contact us <span aria-hidden="true"><ArrowRight size={16} /></span>
               </Link>
             </div>
           </>

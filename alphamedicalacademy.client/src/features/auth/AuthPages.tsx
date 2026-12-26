@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ApiError, apiRequest, type User } from '../../services/api';
 import { useAuth } from './authContext';
 import { PasswordField } from './PasswordField';
@@ -110,14 +111,14 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
     <section className="auth-page">
       <div className="auth-decoration"><div className="auth-decoration-orbit" /><div className="auth-decoration-mark">+</div><div className="auth-decoration-copy"><span>ALPHA MEDICAL ACADEMY</span><strong>Learn medicine.<br />Move care forward.</strong></div></div>
       <div className="auth-panel">
-        <Link className="back-link" to="/">← Back to home</Link>
+        <Link className="back-link" to="/"><ArrowLeft size={16} aria-hidden="true" /> Back to home</Link>
         <div className="auth-heading"><div className="eyebrow">{isRegister ? 'Your next chapter' : 'Welcome back'}</div><h1>{isRegister ? 'Join the community.' : 'Good to see you.'}</h1><p>{isRegister ? 'Create your learner account and begin your journey.' : 'Sign in to continue your learning journey.'}</p></div>
 
-        {registrationComplete ? <div className="account-action-result" role="status"><h2>Check your inbox</h2><p>Your account is created. Confirm your email using the link we sent before signing in.</p><Link className="text-link" to="/resend-confirmation">Resend confirmation email →</Link></div> : requiresTwoFactor ? <form className="auth-form" onSubmit={handleMfaSubmit}>
+        {registrationComplete ? <div className="account-action-result" role="status"><h2>Check your inbox</h2><p>Your account is created. Confirm your email using the link we sent before signing in.</p><Link className="text-link" to="/resend-confirmation">Resend confirmation email <ArrowRight size={14} aria-hidden="true" /></Link></div> : requiresTwoFactor ? <form className="auth-form" onSubmit={handleMfaSubmit}>
           <p>Enter the six-digit code from your authenticator app, or use one of your recovery codes.</p>
           <label className="form-field"><span>Verification code</span><input autoComplete="one-time-code" inputMode="numeric" maxLength={64} name="verificationCode" required autoFocus /></label>
           {error && <div className="form-error" role="alert">{error}</div>}
-          <button className="button button-primary button-large auth-submit" disabled={isSubmitting} type="submit">{isSubmitting ? 'Verifying…' : 'Verify and sign in'} <span aria-hidden="true">→</span></button>
+          <button className="button button-primary button-large auth-submit" disabled={isSubmitting} type="submit">{isSubmitting ? 'Verifying…' : 'Verify and sign in'} <span aria-hidden="true"><ArrowRight size={16} /></span></button>
           <button className="text-link" onClick={() => { setRequiresTwoFactor(false); setError(null); }} type="button">Back to sign in</button>
         </form> : <form className="auth-form" onSubmit={handleSubmit}>
           {isRegister && (
@@ -170,10 +171,10 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             </>
           )}
           {error && <div className="form-error" role="alert">{error}{showResendLink && <> <Link to="/resend-confirmation">Resend confirmation email</Link></>}</div>}
-          {isRegister && registerStep !== 'account' && <button className="button button-outline auth-back" onClick={goBack} type="button">← Back</button>}
+          {isRegister && registerStep !== 'account' && <button className="button button-outline auth-back" onClick={goBack} type="button"><ArrowLeft size={15} aria-hidden="true" /> Back</button>}
           <button className="button button-primary button-large auth-submit" disabled={isSubmitting} type="submit">
             {isSubmitting ? 'Please wait…' : isRegister && registerStep === 'account' ? 'Continue' : isRegister && registerStep === 'details' ? 'Review' : isRegister ? 'Create learner account' : 'Sign in'}
-            <span aria-hidden="true">→</span>
+            <span aria-hidden="true"><ArrowRight size={16} /></span>
           </button>
         </form>}
         {!isRegister && !requiresTwoFactor && <div className="auth-recovery-links"><Link to="/forgot-password">Forgot your password?</Link><Link to="/resend-confirmation">Resend email confirmation</Link></div>}

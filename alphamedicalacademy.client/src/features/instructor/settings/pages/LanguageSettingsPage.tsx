@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Save, Loader2, AlertCircle, CheckCircle, Globe, Clock, ArrowRightLeft, ArrowLeftRight } from 'lucide-react';
+import { Save, Loader2, AlertCircle, CheckCircle, Globe, Clock, ArrowRight, Check } from 'lucide-react';
 import { getLocalizationPreferences, updateLocalizationPreferences, type InstructorLocalizationPreference } from '../services/settingsApi';
 import { SUPPORTED_LOCALES, LOCALE_INFO, setLanguage } from '../../../../i18n';
 import { getTimeZones } from '../../../../utils/timezones';
@@ -26,10 +26,10 @@ const dateFormatOptions = [
   { value: 'd MMM yyyy', label: 'D MMM YYYY (31 Dec 2024)' },
 ];
 
-const languageFlags: Record<string, string> = {
-  en: '🇺🇸',
-  fa: '🇦🇫',
-  ps: '🇦🇫',
+const languageCodes: Record<string, string> = {
+  en: 'EN',
+  fa: 'FA',
+  ps: 'PS',
 };
 
 const languageEnglishNames: Record<string, string> = {
@@ -151,13 +151,13 @@ export function LanguageSettingsPage() {
                   className={`language-option ${isCurrent ? 'selected' : ''}`}
                   onClick={() => handleLanguageChange(lang)}
                 >
-                  <div className="language-option-flag" aria-hidden="true">{languageFlags[lang]}</div>
+                  <div className="language-option-flag" aria-hidden="true"><Globe size={20} /><span>{languageCodes[lang]}</span></div>
                   <div className="language-option-content">
                     <span className="language-option-name">{info.nativeName}</span>
                     <span className="language-option-english">{languageEnglishNames[lang]}</span>
                     <span className="language-option-direction">{info.dir === 'rtl' ? 'RTL' : 'LTR'}</span>
                   </div>
-                  {isCurrent && <span className="language-option-check" aria-hidden="true">✓</span>}
+                  {isCurrent && <span className="language-option-check" aria-hidden="true"><Check size={18} /></span>}
                 </button>
               );
             })}
@@ -276,18 +276,18 @@ export function LanguageSettingsPage() {
                   <p>This is a preview of how the interface will appear in {currentLocale.nativeName} ({prefs.preferredLanguage === 'fa' || prefs.preferredLanguage === 'ps' ? 'RTL' : 'LTR'} direction).</p>
                   <div className="preview-card">
                     <span>Course Card</span>
-                    <span>→</span>
+                    <ArrowRight size={16} aria-hidden="true" />
                   </div>
                 </div>
               </div>
             </div>
             <div className="direction-info">
               <div className="info-item">
-                <ArrowRightLeft size={16} />
+                <ArrowRight size={16} />
                 <span>LTR (Left-to-Right): English</span>
               </div>
               <div className="info-item">
-                <ArrowLeftRight size={16} />
+                <ArrowRight size={16} />
                 <span>RTL (Right-to-Left): Dari, Pashto, Arabic</span>
               </div>
             </div>

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ApiError } from '../../services/api';
 import { createCourse, type CreateCourseRequest } from './courseManagementApi';
 
@@ -179,7 +180,7 @@ export function CourseCreationWizard() {
             <label className="form-field"><span>Promotional video URL</span><input maxLength={2048} onChange={(event) => setField('promotionalVideoUrl', event.target.value || undefined)} value={form.promotionalVideoUrl ?? ''} /></label>
             <div className="wizard-actions">
               <button className="button button-outline" type="button" disabled={stepIndex === 0} onClick={prevStep}>Back</button>
-              <button className="button button-primary" type="submit">Next →</button>
+              <button className="button button-primary" type="submit">Next <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
           </>
         )}
@@ -211,8 +212,8 @@ export function CourseCreationWizard() {
             </label>
             <label className="form-field"><span>Language</span><input maxLength={10} onChange={(event) => setField('language', event.target.value)} value={form.language} /></label>
             <div className="wizard-actions">
-              <button className="button button-outline" type="button" onClick={prevStep}>← Back</button>
-              <button className="button button-primary" type="submit">Next →</button>
+              <button className="button button-outline" type="button" onClick={prevStep}><ArrowLeft size={15} aria-hidden="true" /> Back</button>
+              <button className="button button-primary" type="submit">Next <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
           </>
         )}
@@ -221,8 +222,8 @@ export function CourseCreationWizard() {
           <>
             <p className="wizard-note">You are set as the primary instructor and course owner.</p>
             <div className="wizard-actions">
-              <button className="button button-outline" type="button" onClick={prevStep}>← Back</button>
-              <button className="button button-primary" type="submit">Next →</button>
+              <button className="button button-outline" type="button" onClick={prevStep}><ArrowLeft size={15} aria-hidden="true" /> Back</button>
+              <button className="button button-primary" type="submit">Next <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
           </>
         )}
@@ -247,8 +248,8 @@ export function CourseCreationWizard() {
             <label className="form-field"><span>Required knowledge</span><textarea rows={3} placeholder="e.g. Basic anatomy knowledge" /></label>
             <label className="form-field"><span>Recommended materials</span><textarea rows={3} placeholder="e.g. Textbooks, journals" /></label>
             <div className="wizard-actions">
-              <button className="button button-outline" type="button" onClick={prevStep}>← Back</button>
-              <button className="button button-primary" type="submit">Next →</button>
+              <button className="button button-outline" type="button" onClick={prevStep}><ArrowLeft size={15} aria-hidden="true" /> Back</button>
+              <button className="button button-primary" type="submit">Next <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
           </>
         )}
@@ -257,8 +258,8 @@ export function CourseCreationWizard() {
           <>
             <p className="wizard-note">Curriculum items can be managed after the course is created.</p>
             <div className="wizard-actions">
-              <button className="button button-outline" type="button" onClick={prevStep}>← Back</button>
-              <button className="button button-primary" type="submit">Next →</button>
+              <button className="button button-outline" type="button" onClick={prevStep}><ArrowLeft size={15} aria-hidden="true" /> Back</button>
+              <button className="button button-primary" type="submit">Next <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
           </>
         )}
@@ -271,8 +272,8 @@ export function CourseCreationWizard() {
               <label className="form-field"><span>Certificate available</span><input type="checkbox" checked={form.certificateAvailable} onChange={(event) => setField('certificateAvailable', event.target.checked)} /></label>
             </div>
             <div className="wizard-actions">
-              <button className="button button-outline" type="button" onClick={prevStep}>← Back</button>
-              <button className="button button-primary" type="submit">Next →</button>
+              <button className="button button-outline" type="button" onClick={prevStep}><ArrowLeft size={15} aria-hidden="true" /> Back</button>
+              <button className="button button-primary" type="submit">Next <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
           </>
         )}
@@ -286,8 +287,8 @@ export function CourseCreationWizard() {
             <label className="form-field"><span>Minimum attendance (%)</span><input type="number" min="0" max="100" onChange={(event) => setField('completionSettings', { ...form.completionSettings, minimumAttendancePercent: parseInt(event.target.value) || 80 })} value={form.completionSettings.minimumAttendancePercent} /></label>
             <label className="form-field"><span>Certificate eligible</span><input type="checkbox" checked={form.completionSettings.certificateEligible} onChange={(event) => setField('completionSettings', { ...form.completionSettings, certificateEligible: event.target.checked })} /></label>
             <div className="wizard-actions">
-              <button className="button button-outline" type="button" onClick={prevStep}>← Back</button>
-              <button className="button button-primary" type="submit">Next →</button>
+              <button className="button button-outline" type="button" onClick={prevStep}><ArrowLeft size={15} aria-hidden="true" /> Back</button>
+              <button className="button button-primary" type="submit">Next <ArrowRight size={15} aria-hidden="true" /></button>
             </div>
           </>
         )}
@@ -307,7 +308,7 @@ export function CourseCreationWizard() {
               <p><strong>Learning outcomes:</strong> {form.learningObjectives.length}</p>
             </div>
             <div className="wizard-actions">
-              <button className="button button-outline" type="button" onClick={prevStep}>← Back</button>
+              <button className="button button-outline" type="button" onClick={prevStep}><ArrowLeft size={15} aria-hidden="true" /> Back</button>
               <button className="button button-primary" type="submit" disabled={saving}>
                 {saving ? 'Creating…' : 'Create draft'}
               </button>

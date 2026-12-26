@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import '../promotions/promotions.css';
 import {
   createOrder,
@@ -162,7 +163,7 @@ export function CheckoutPage() {
               {pay.instructions && <p className="payment-instructions">{pay.instructions}</p>}
               {pay.status === 'Pending' && <p className="certificate-note">Your payment is awaiting verification. Course access is granted once it is confirmed.</p>}
               {pay.status === 'Succeeded' && <p className="certificate-valid">Payment verified — your course access is now active.</p>}
-              <Link className="text-link" to="/payments">View my payments →</Link>
+              <Link className="text-link" to="/payments">View my payments <ArrowRight size={14} aria-hidden="true" /></Link>
             </div>
           )}
         </div>

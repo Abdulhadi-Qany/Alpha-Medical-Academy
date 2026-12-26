@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { getTestimonials } from '../api';
 import { Stars, StateSection } from '../components';
 import { errorMessage } from '../utils';
@@ -76,7 +77,7 @@ export function TestimonialsPage() {
         )}
         <div className="pub-cta-row">
           <Link className="button button-primary button-large" to="/register">
-            Start your story <span aria-hidden="true">→</span>
+            Start your story <span aria-hidden="true"><ArrowRight size={16} /></span>
           </Link>
         </div>
       </div>

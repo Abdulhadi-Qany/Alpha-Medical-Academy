@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Check, Trophy } from 'lucide-react';
 import { useAuth } from '../../features/auth/authContext';
 import { useSeo } from '../../features/public/useSeo';
 import { getAllAchievements, getMyAchievements, evaluateAchievements, type AchievementResponse, type EarnedAchievementResponse } from './progressApi';
@@ -71,7 +72,7 @@ export function AchievementsPage() {
           return (
             <article key={achievement.id} className={`achievement-card ${earned ? 'earned' : 'locked'}`}>
               <div className="achievement-icon">
-                {achievement.iconUrl ? <img src={achievement.iconUrl} alt="" /> : '🏆'}
+                {achievement.iconUrl ? <img src={achievement.iconUrl} alt="" /> : <Trophy size={36} aria-hidden="true" />}
               </div>
               <div className="achievement-content">
                 <h3>{achievement.title}</h3>
@@ -83,7 +84,7 @@ export function AchievementsPage() {
               </div>
               {earned && (
                 <div className="earned-badge">
-                  <span>✓ Earned</span>
+                  <span><Check size={14} aria-hidden="true" /> Earned</span>
                   <time dateTime={earned.earnedAtUtc}>{new Date(earned.earnedAtUtc).toLocaleDateString()}</time>
                 </div>
               )}

@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 
 interface PageLayoutProps {
   title: string;
@@ -79,7 +80,7 @@ interface DetailHeaderProps {
 export function DetailHeader({ title, subtitle, meta = [], actions, avatar, status, backHref }: DetailHeaderProps) {
   return (
     <header className="detail-header">
-      {backHref && <Link to={backHref} className="detail-back-link" aria-label="Back">← Back</Link>}
+      {backHref && <Link to={backHref} className="detail-back-link" aria-label="Back"><ArrowLeft size={16} aria-hidden="true" /> Back</Link>}
       <div className="detail-header-main">
         {avatar && <img src={avatar} alt="" className="detail-avatar" />}
         <div className="detail-header-text">

@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, Check, Sparkles, Star } from 'lucide-react';
 import { subscribeToNewsletter } from './api';
 import { errorMessage, formatPlanPrice } from './utils';
 import type { BlogPostSummary, MembershipPlan } from './types';
@@ -38,7 +39,7 @@ export function StateSection({
   }
   return (
     <div className="pub-state pub-state-empty">
-      <span className="pub-state-icon" aria-hidden="true">✦</span>
+      <span className="pub-state-icon" aria-hidden="true"><Sparkles size={28} /></span>
       {children ?? <p>Nothing to show here yet. Please check back soon.</p>}
     </div>
   );
@@ -69,7 +70,7 @@ export function Stars({ rating }: { rating: number }) {
     <span className="pub-stars" aria-label={`${rating} out of 5 stars`}>
       {Array.from({ length: 5 }, (_, index) => (
         <span aria-hidden="true" className={index < rating ? 'is-filled' : ''} key={index}>
-          ★
+          <Star size={16} fill={index < rating ? 'currentColor' : 'none'} />
         </span>
       ))}
     </span>
@@ -136,7 +137,7 @@ export function ArticleCard({ post }: { post: BlogPostSummary }) {
           <img src={post.coverImageUrl} alt="" loading="lazy" />
         ) : (
           <span className="pub-article-placeholder" aria-hidden="true">
-            ✦
+            <Sparkles size={28} />
           </span>
         )}
         <span className="pub-article-category">{post.category}</span>
@@ -151,7 +152,7 @@ export function ArticleCard({ post }: { post: BlogPostSummary }) {
         </h3>
         <p>{post.excerpt}</p>
         <Link className="text-link" to={`/blog/${encodeURIComponent(post.slug)}`}>
-          Read article <span aria-hidden="true">→</span>
+          Read article <span aria-hidden="true"><ArrowRight size={15} /></span>
         </Link>
       </div>
     </article>
@@ -174,7 +175,7 @@ export function PlanCard({ plan, to = '/register' }: { plan: MembershipPlan; to?
       <ul className="pub-plan-features">
         {plan.features.map((feature) => (
           <li key={feature}>
-            <span aria-hidden="true">✓</span>
+            <span aria-hidden="true"><Check size={16} /></span>
             {feature}
           </li>
         ))}

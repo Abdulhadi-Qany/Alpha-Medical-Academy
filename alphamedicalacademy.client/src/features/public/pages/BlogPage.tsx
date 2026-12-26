@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { getBlogPost, getBlogPosts } from '../api';
 import { ArticleCard, StateSection } from '../components';
 import { errorMessage } from '../utils';
@@ -84,13 +85,13 @@ export function BlogPage({ newsOnly = false }: { newsOnly?: boolean }) {
             {totalPages > 1 && (
               <nav className="catalog-pagination" aria-label="Article pages">
                 <button className="button button-outline" disabled={page <= 1} onClick={() => setPage((value) => value - 1)} type="button">
-                  ← Previous
+                  <ArrowLeft size={15} aria-hidden="true" /> Previous
                 </button>
                 <span>
                   Page {page} of {totalPages}
                 </span>
                 <button className="button button-outline" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} type="button">
-                  Next →
+                  Next <ArrowRight size={15} aria-hidden="true" />
                 </button>
               </nav>
             )}
@@ -169,7 +170,7 @@ export function BlogDetailsPage() {
   const date = new Date(post.publishedAtUtc);
   return (
     <article className="pub-page pub-article-detail">
-      <Link className="back-link" to="/blog">← All articles</Link>
+      <Link className="back-link" to="/blog"><ArrowLeft size={16} aria-hidden="true" /> All articles</Link>
       <header className="pub-article-header">
         <div className="eyebrow">{post.category}</div>
         <h1>{post.title}</h1>
@@ -184,7 +185,7 @@ export function BlogDetailsPage() {
       <div className="pub-prose" dangerouslySetInnerHTML={{ __html: renderParagraphs(post.body) }} />
       <div className="pub-cta-row">
         <Link className="button button-primary button-large" to="/courses">
-          Explore courses <span aria-hidden="true">→</span>
+          Explore courses <span aria-hidden="true"><ArrowRight size={16} /></span>
         </Link>
       </div>
     </article>

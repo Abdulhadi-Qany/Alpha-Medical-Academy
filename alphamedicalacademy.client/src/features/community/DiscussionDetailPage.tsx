@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowDown, ArrowLeft, ArrowUp } from 'lucide-react';
 import { ApiError } from '../../services/api';
 import { useAuth } from '../auth/authContext';
 import {
@@ -91,7 +92,7 @@ export function DiscussionDetailPage() {
   if (error && !detail) {
     return (
       <section className="dashboard-page community-page">
-        <Link className="back-link" to="/community">← Community</Link>
+        <Link className="back-link" to="/community"><ArrowLeft size={16} aria-hidden="true" /> Community</Link>
         <div className="catalog-error catalog-error-panel" role="alert">{error}</div>
       </section>
     );
@@ -103,7 +104,7 @@ export function DiscussionDetailPage() {
 
   return (
     <section className="dashboard-page community-detail">
-      <Link className="back-link" to="/community">← Community</Link>
+      <Link className="back-link" to="/community"><ArrowLeft size={16} aria-hidden="true" /> Community</Link>
       {error && <p className="catalog-error" role="alert">{error}</p>}
 
       <div className="community-detail-head">
@@ -280,9 +281,9 @@ function VoteControl({ score, viewerVote, onVote, disabled, small }: {
 }) {
   return (
     <span className="community-vote" style={small ? { transform: 'scale(0.9)' } : undefined}>
-      <button aria-label="Upvote" className={viewerVote === 1 ? 'is-active' : ''} disabled={disabled} onClick={() => onVote(1)} type="button">▲</button>
+      <button aria-label="Upvote" className={viewerVote === 1 ? 'is-active' : ''} disabled={disabled} onClick={() => onVote(1)} type="button"><ArrowUp size={16} aria-hidden="true" /></button>
       <span>{score}</span>
-      <button aria-label="Downvote" className={viewerVote === -1 ? 'is-active' : ''} disabled={disabled} onClick={() => onVote(-1)} type="button">▼</button>
+      <button aria-label="Downvote" className={viewerVote === -1 ? 'is-active' : ''} disabled={disabled} onClick={() => onVote(-1)} type="button"><ArrowDown size={16} aria-hidden="true" /></button>
     </span>
   );
 }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
 import './promotions.css';
 import {
   adminApplications,
@@ -334,7 +335,7 @@ export function AdminPromotionsPage() {
                   <tr key={campaign.id}>
                     <td><strong>{campaign.name}</strong></td>
                     <td>{campaign.discountType === 'Percentage' ? `${campaign.discountValue}%` : `${campaign.discountValue} ${campaign.currency}`}</td>
-                    <td>{new Date(campaign.startsAtUtc).toLocaleDateString()} → {new Date(campaign.endsAtUtc).toLocaleDateString()}</td>
+                    <td>{new Date(campaign.startsAtUtc).toLocaleDateString()} <ArrowRight size={13} aria-hidden="true" /> {new Date(campaign.endsAtUtc).toLocaleDateString()}</td>
                     <td><span className={`promo-badge badge-${campaign.status.toLowerCase()}`}>{campaign.status}</span></td>
                     <td>
                       <select

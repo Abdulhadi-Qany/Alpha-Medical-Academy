@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ClipboardList } from 'lucide-react';
 import { useAuth } from '../../features/auth/authContext';
 import { useSeo } from '../../features/public/useSeo';
 import { getEnrollmentHistory, type EnrollmentHistoryEntryResponse } from './enrollmentApi';
@@ -42,7 +43,7 @@ export function EnrollmentHistoryPage() {
 
       {history.length === 0 ? (
         <div className="history-empty">
-          <span className="empty-icon" aria-hidden="true">📋</span>
+          <span className="empty-icon" aria-hidden="true"><ClipboardList size={28} /></span>
           <h2>No history yet</h2>
           <p>Your enrollment status changes will appear here.</p>
         </div>

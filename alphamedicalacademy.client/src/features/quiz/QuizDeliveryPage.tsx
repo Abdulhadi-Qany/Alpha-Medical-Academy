@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Flag, GripVertical, Timer, X } from 'lucide-react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useSeo } from '../../features/public/useSeo';
 import {
@@ -164,7 +165,7 @@ export function QuizDeliveryPage() {
     <section className="quiz-delivery-page">
       <header className="quiz-header">
         <div className="quiz-header-left">
-          <button className="button button-ghost" onClick={() => navigate('/student/quizzes')}>← Back</button>
+          <button className="button button-ghost" onClick={() => navigate('/student/quizzes')}><ArrowLeft size={15} aria-hidden="true" /> Back</button>
           <h1>{attempt.quizTitle}</h1>
         </div>
         <div className="quiz-header-right">
@@ -176,7 +177,7 @@ export function QuizDeliveryPage() {
           </div>
           {attempt.timeLimitMinutes > 0 && timeRemaining !== null && (
             <div className={`quiz-timer ${timeRemaining <= 60 ? 'warning' : ''} ${timeRemaining <= 10 ? 'critical' : ''}`}>
-              ⏱ {formatTime(timeRemaining)}
+              <Timer size={15} aria-hidden="true" /> {formatTime(timeRemaining)}
             </div>
           )}
         </div>
@@ -198,7 +199,7 @@ export function QuizDeliveryPage() {
                   aria-label={`Question ${q.position}${answers[q.quizQuestionId] ? ' answered' : ''}${markedForReview.has(q.quizQuestionId) ? ' marked for review' : ''}`}
                 >
                   {q.position}
-                  {markedForReview.has(q.quizQuestionId) && <span className="review-badge" aria-label="Marked for review">⚑</span>}
+                  {markedForReview.has(q.quizQuestionId) && <span className="review-badge" aria-label="Marked for review"><Flag size={11} fill="currentColor" /></span>}
                 </button>
               ))}
             </div>
@@ -228,12 +229,12 @@ export function QuizDeliveryPage() {
               <footer className="question-footer">
                 <div className="question-actions">
                   <button className="button button-outline" onClick={() => toggleReview(currentQuestion.quizQuestionId)}>
-                    {markedForReview.has(currentQuestion.quizQuestionId) ? '✓ Reviewed' : '⚑ Mark for Review'}
+                    {markedForReview.has(currentQuestion.quizQuestionId) ? <><Check size={15} aria-hidden="true" /> Reviewed</> : <><Flag size={15} aria-hidden="true" /> Mark for Review</>}
                   </button>
                 </div>
                 <div className="question-nav-buttons">
-                  <button className="button button-outline" onClick={() => goToQuestion(currentQuestionIndex - 1)} disabled={currentQuestionIndex === 0}>← Previous</button>
-                  <button className="button button-primary" onClick={() => goToQuestion(currentQuestionIndex + 1)} disabled={currentQuestionIndex === totalQuestions - 1}>Next →</button>
+                  <button className="button button-outline" onClick={() => goToQuestion(currentQuestionIndex - 1)} disabled={currentQuestionIndex === 0}><ArrowLeft size={15} aria-hidden="true" /> Previous</button>
+                  <button className="button button-primary" onClick={() => goToQuestion(currentQuestionIndex + 1)} disabled={currentQuestionIndex === totalQuestions - 1}>Next <ArrowRight size={15} aria-hidden="true" /></button>
                 </div>
               </footer>
             </div>
@@ -349,10 +350,10 @@ function QuestionRenderer({ question, answer, onChange }: any) {
           <p className="ordering-instruction">Drag to reorder (use up/down buttons)</p>
           {options?.map((opt: any) => (
             <div key={opt.id} className="ordering-item">
-              <span className="order-handle">⋮⋮</span>
+              <span className="order-handle" aria-hidden="true"><GripVertical size={16} /></span>
               <span className="order-text">{opt.text}</span>
-              <button className="btn-icon" onClick={() => {}} aria-label="Move up">↑</button>
-              <button className="btn-icon" onClick={() => {}} aria-label="Move down">↓</button>
+              <button className="btn-icon" onClick={() => {}} aria-label="Move up"><ArrowUp size={15} aria-hidden="true" /></button>
+              <button className="btn-icon" onClick={() => {}} aria-label="Move down"><ArrowDown size={15} aria-hidden="true" /></button>
             </div>
           ))}
         </div>
@@ -382,7 +383,7 @@ function QuizResultView({ result, onBack }: any) {
     <section className="quiz-result-page">
       <div className="result-card">
         <div className={`result-header ${passed ? 'passed' : 'failed'}`}>
-          <span className="result-icon">{passed ? '✓' : '✗'}</span>
+          <span className="result-icon">{passed ? <Check size={34} aria-label="Passed" /> : <X size={34} aria-label="Not passed" />}</span>
           <h1>{passed ? 'Quiz Passed!' : 'Quiz Not Passed'}</h1>
           <p className="result-score">{result.scorePercent}% ({result.totalMarksObtained}/{result.totalMarksAvailable} marks)</p>
         </div>

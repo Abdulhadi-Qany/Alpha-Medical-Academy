@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowRight, Check, Heart, Sparkles } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 import { useAuth } from '../auth/authContext';
 import { formatDuration, formatPrice, formatDateTime } from './formatters';
@@ -207,7 +208,7 @@ export function CourseDetailsPage() {
             </div>
           )}
           <section className="course-detail-section"><div className="eyebrow">About this course</div><h2>Build your knowledge.</h2><p>{course.fullDescription}</p></section>
-          {course.learningObjectives.length > 0 && <section className="course-detail-section"><div className="eyebrow">Learning outcomes</div><h2>What you'll learn</h2><ul className="learning-objectives">{course.learningObjectives.map((objective) => <li key={objective}><span aria-hidden="true">✓</span>{objective}</li>)}</ul></section>}
+          {course.learningObjectives.length > 0 && <section className="course-detail-section"><div className="eyebrow">Learning outcomes</div><h2>What you'll learn</h2><ul className="learning-objectives">{course.learningObjectives.map((objective) => <li key={objective}><span aria-hidden="true"><Check size={16} /></span>{objective}</li>)}</ul></section>}
           {course.prerequisites.length > 0 && (
             <section className="course-detail-section">
               <div className="eyebrow">Prerequisites</div>
@@ -293,7 +294,7 @@ export function CourseDetailsPage() {
           )}
         </div>
         <aside className="course-enroll-panel">
-          <div className="course-enroll-art" aria-hidden="true">✦</div>
+          <div className="course-enroll-art" aria-hidden="true"><Sparkles size={28} /></div>
           <span className="course-enroll-label">COURSE ACCESS</span>
           <div className="course-enroll-price">{course.discountPrice !== null && <del>{formatPrice(course.price)}</del>}{price === 0 ? 'Free' : formatPrice(price)}</div>
           <p>{course.discountPrice !== null ? 'A discounted price is currently available.' : 'The course price is set by the academy.'}</p>
@@ -362,11 +363,11 @@ export function CourseDetailsPage() {
 
           {/* Enrollment Actions */}
           {price > 0 ? <small>Paid enrollment is unavailable until payment processing is implemented.</small> : user ? (
-            currentEnrollmentAction?.status === 'enrolled' ? <Link className="button button-primary button-large" to="/student">Go to My learning <span aria-hidden="true">→</span></Link> : 
+            currentEnrollmentAction?.status === 'enrolled' ? <Link className="button button-primary button-large" to="/student">Go to My learning <span aria-hidden="true"><ArrowRight size={16} /></span></Link> : 
             currentEnrollmentAction?.status === 'waitlisted' ? (
               <>
                 <p className="enrollment-success">{currentEnrollmentAction.message}</p>
-                <Link className="button button-primary button-large" to="/student">Go to My learning <span aria-hidden="true">→</span></Link>
+                <Link className="button button-primary button-large" to="/student">Go to My learning <span aria-hidden="true"><ArrowRight size={16} /></span></Link>
               </>
             ) : (
               <>
@@ -378,10 +379,10 @@ export function CourseDetailsPage() {
                 {currentEnrollmentAction?.status === 'error' && <p className="catalog-error" role="alert">{currentEnrollmentAction.message}</p>}
               </>
             )
-          ) : <Link className="button button-primary button-large" to="/register">Create an account <span aria-hidden="true">→</span></Link>}
+          ) : <Link className="button button-primary button-large" to="/register">Create an account <span aria-hidden="true"><ArrowRight size={16} /></span></Link>}
           {price === 0 && !user && <small>Sign in or create an account to enroll.</small>}
           {price === 0 && user && !isFull && <small>Free enrollment is available.</small>}
-          {user ? <button className="button button-outline button-large wishlist-toggle" disabled={currentWishlist?.loading ?? true} onClick={() => void toggleWishlist()} type="button">{!currentWishlist || currentWishlist.loading ? 'Checking wishlist…' : currentWishlist.saved ? 'Remove from wishlist' : '♡ Save to wishlist'}</button> : <Link className="wishlist-login-link" to="/login">Log in to save this course</Link>}
+          {user ? <button className="button button-outline button-large wishlist-toggle" disabled={currentWishlist?.loading ?? true} onClick={() => void toggleWishlist()} type="button">{!currentWishlist || currentWishlist.loading ? 'Checking wishlist…' : currentWishlist.saved ? 'Remove from wishlist' : <><Heart size={16} aria-hidden="true" /> Save to wishlist</>}</button> : <Link className="wishlist-login-link" to="/login">Log in to save this course</Link>}
           {currentWishlist?.error && <p className="catalog-error" role="alert">{currentWishlist.error}</p>}
           <div className="enroll-includes"><span>{formatDuration(course.durationMinutes)} of course material</span><span>{course.certificateAvailable ? 'Completion certificate available' : 'Certificate not included'}</span></div>
         </aside>

@@ -155,7 +155,7 @@ function HomepageFooterEditor({ tab, onError }: { tab: 'homepage' | 'footer'; on
           method: 'PUT',
           body: JSON.stringify({
             stats: parseLines(stats).map((p, i) => ({ label: p[0], value: p[1] ?? '', sortOrder: i })),
-            benefits: parseLines(benefits).map((p, i) => ({ title: p[0], description: p[1] ?? '', icon: '✦', sortOrder: i })),
+            benefits: parseLines(benefits).map((p, i) => ({ title: p[0], description: p[1] ?? '', icon: 'sparkles', sortOrder: i })),
             steps: parseLines(steps).map((p, i) => ({ title: p[0], description: p[1] ?? '', sortOrder: i }))
           })
         });

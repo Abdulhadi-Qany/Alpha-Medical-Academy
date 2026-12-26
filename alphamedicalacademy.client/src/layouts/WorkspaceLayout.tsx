@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Award, BarChart3, BookOpen, Building2, ChevronDown, ClipboardList, CreditCard, DoorOpen, FileText, FolderOpen, Gift, GraduationCap, HeartPulse, HelpCircle, LayoutDashboard, Mail, Menu, MessageSquare, Newspaper, PanelLeftClose, PanelLeftOpen, Receipt, RotateCcw, Settings, Shield, Star, Tag, Target, TrendingUp, User, UserCheck, Users, Wallet, Wrench } from 'lucide-react';
 import { useAuth } from '../features/auth/authContext';
 import { NotificationLink } from '../features/notifications/NotificationLink';
 import { ThemeToggle } from '../theme/ThemeToggle';
@@ -10,7 +11,7 @@ import { SUPPORTED_LOCALES, LOCALE_INFO, setLanguage, getCurrentLanguage } from 
 export interface WorkspaceNavItem {
   to: string;
   label: string;
-  icon?: string;
+  icon?: ReactNode;
   end?: boolean;
 }
 
@@ -23,64 +24,64 @@ const ADMIN_SECTIONS: WorkspaceNavSection[] = [
   {
     title: 'Overview',
     items: [
-      { to: '/admin/dashboard', label: 'Dashboard', icon: '📊', end: true },
+      { to: '/admin/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} />, end: true },
     ],
   },
   {
     title: 'People',
     items: [
-      { to: '/admin/users', label: 'Users', icon: '👥' },
-      { to: '/admin/roles', label: 'Roles', icon: '🔑' },
-      { to: '/admin/instructors', label: 'Instructors', icon: '🧑‍🏫' },
-      { to: '/admin/enrollments', label: 'Enrollments', icon: '🎓' },
+      { to: '/admin/users', label: 'Users', icon: <Users size={18} /> },
+      { to: '/admin/roles', label: 'Roles', icon: <Shield size={18} /> },
+      { to: '/admin/instructors', label: 'Instructors', icon: <GraduationCap size={18} /> },
+      { to: '/admin/enrollments', label: 'Enrollments', icon: <GraduationCap size={18} /> },
     ],
   },
   {
     title: 'Academics',
     items: [
-      { to: '/admin/departments/manage', label: 'Departments', icon: '🏥' },
-      { to: '/admin/categories/manage', label: 'Categories', icon: '🗂️' },
-      { to: '/admin/subcategories/manage', label: 'Subcategories', icon: '📁' },
-      { to: '/admin/course-types/manage', label: 'Course Types', icon: '🧩' },
-      { to: '/admin/academic-programs/manage', label: 'Programs', icon: '🎯' },
-      { to: '/admin/tags/manage', label: 'Tags', icon: '🏷️' },
-      { to: '/admin/content', label: 'Content', icon: '📄' },
-      { to: '/admin/content-pages', label: 'Content Pages', icon: '📰' },
+      { to: '/admin/departments/manage', label: 'Departments', icon: <Building2 size={18} /> },
+      { to: '/admin/categories/manage', label: 'Categories', icon: <FolderOpen size={18} /> },
+      { to: '/admin/subcategories/manage', label: 'Subcategories', icon: <FolderOpen size={18} /> },
+      { to: '/admin/course-types/manage', label: 'Course Types', icon: <Target size={18} /> },
+      { to: '/admin/academic-programs/manage', label: 'Programs', icon: <Target size={18} /> },
+      { to: '/admin/tags/manage', label: 'Tags', icon: <Tag size={18} /> },
+      { to: '/admin/content', label: 'Content', icon: <FileText size={18} /> },
+      { to: '/admin/content-pages', label: 'Content Pages', icon: <Newspaper size={18} /> },
     ],
   },
   {
     title: 'Assessments',
     items: [
-      { to: '/admin/quizzes', label: 'Quizzes', icon: '📝' },
-      { to: '/admin/question-bank', label: 'Question Bank', icon: '❓' },
-      { to: '/admin/exams', label: 'Exams', icon: '📋' },
-      { to: '/admin/certificates', label: 'Certificates', icon: '🏆' },
-      { to: '/admin/certificate-templates', label: 'Templates', icon: '🖼️' },
+      { to: '/admin/quizzes', label: 'Quizzes', icon: <ClipboardList size={18} /> },
+      { to: '/admin/question-bank', label: 'Question Bank', icon: <HelpCircle size={18} /> },
+      { to: '/admin/exams', label: 'Exams', icon: <ClipboardList size={18} /> },
+      { to: '/admin/certificates', label: 'Certificates', icon: <Award size={18} /> },
+      { to: '/admin/certificate-templates', label: 'Templates', icon: <FileText size={18} /> },
     ],
   },
   {
     title: 'Finance',
     items: [
-      { to: '/admin/financial/dashboard', label: 'Financial Overview', icon: '💹' },
-      { to: '/admin/financial/invoices', label: 'Invoices', icon: '🧾' },
-      { to: '/admin/financial/refunds', label: 'Refunds', icon: '↩️' },
-      { to: '/admin/financial/reports', label: 'Reports', icon: '📈' },
-      { to: '/admin/payments', label: 'Payments', icon: '💳' },
-      { to: '/admin/memberships', label: 'Memberships', icon: '⭐' },
-      { to: '/admin/promotions', label: 'Promotions', icon: '🎁' },
+      { to: '/admin/financial/dashboard', label: 'Financial Overview', icon: <TrendingUp size={18} /> },
+      { to: '/admin/financial/invoices', label: 'Invoices', icon: <Receipt size={18} /> },
+      { to: '/admin/financial/refunds', label: 'Refunds', icon: <RotateCcw size={18} /> },
+      { to: '/admin/financial/reports', label: 'Reports', icon: <BarChart3 size={18} /> },
+      { to: '/admin/payments', label: 'Payments', icon: <CreditCard size={18} /> },
+      { to: '/admin/memberships', label: 'Memberships', icon: <Star size={18} /> },
+      { to: '/admin/promotions', label: 'Promotions', icon: <Gift size={18} /> },
     ],
   },
   {
     title: 'Community',
     items: [
-      { to: '/admin/community/moderation', label: 'Moderation', icon: '🛡️' },
-      { to: '/admin/messaging', label: 'Messaging', icon: '✉️' },
+      { to: '/admin/community/moderation', label: 'Moderation', icon: <Shield size={18} /> },
+      { to: '/admin/messaging', label: 'Messaging', icon: <Mail size={18} /> },
     ],
   },
   {
     title: 'System',
     items: [
-      { to: '/admin/system', label: 'System', icon: '⚙️' },
+      { to: '/admin/system', label: 'System', icon: <Settings size={18} /> },
     ],
   },
 ];
@@ -89,33 +90,33 @@ const INSTRUCTOR_SECTIONS: WorkspaceNavSection[] = [
   {
     title: 'Overview',
     items: [
-      { to: '/instructor/dashboard', label: 'Dashboard', icon: '📊', end: true },
+      { to: '/instructor/dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} />, end: true },
     ],
   },
   {
     title: 'Teaching',
     items: [
-      { to: '/instructor/courses', label: 'Courses', icon: '📚' },
-      { to: '/instructor/students', label: 'Students', icon: '👥' },
-      { to: '/instructor/tools', label: 'Teaching Tools', icon: '🧰' },
-      { to: '/instructor/quizzes', label: 'Quizzes', icon: '📝' },
-      { to: '/instructor/question-bank', label: 'Question Bank', icon: '❓' },
-      { to: '/instructor/exams', label: 'Exams', icon: '📋' },
-      { to: '/instructor/discussions', label: 'Discussions', icon: '💬' },
-      { to: '/instructor/co-instructors', label: 'Co-Instructors', icon: '🤝' },
+      { to: '/instructor/courses', label: 'Courses', icon: <BookOpen size={18} /> },
+      { to: '/instructor/students', label: 'Students', icon: <Users size={18} /> },
+      { to: '/instructor/tools', label: 'Teaching Tools', icon: <Wrench size={18} /> },
+      { to: '/instructor/quizzes', label: 'Quizzes', icon: <ClipboardList size={18} /> },
+      { to: '/instructor/question-bank', label: 'Question Bank', icon: <HelpCircle size={18} /> },
+      { to: '/instructor/exams', label: 'Exams', icon: <ClipboardList size={18} /> },
+      { to: '/instructor/discussions', label: 'Discussions', icon: <MessageSquare size={18} /> },
+      { to: '/instructor/co-instructors', label: 'Co-Instructors', icon: <UserCheck size={18} /> },
     ],
   },
   {
     title: 'Career',
     items: [
-      { to: '/instructor/profile', label: 'Profile', icon: '👤' },
-      { to: '/instructor/earnings', label: 'Earnings', icon: '💰' },
+      { to: '/instructor/profile', label: 'Profile', icon: <User size={18} /> },
+      { to: '/instructor/earnings', label: 'Earnings', icon: <Wallet size={18} /> },
     ],
   },
   {
     title: 'Account',
     items: [
-      { to: '/instructor/settings', label: 'Settings', icon: '⚙️' },
+      { to: '/instructor/settings', label: 'Settings', icon: <Settings size={18} /> },
     ],
   },
 ];
@@ -182,7 +183,7 @@ function WorkspaceShell({ portal, brandTo, portalLabel, sections }: {
       >
         <div className="portal-sidebar-header">
           <Link className="portal-brand" to={brandTo} aria-label={`Alpha Medical Academy - ${portalLabel}`}>
-            <span className="portal-brand-icon" aria-hidden="true">⚕️</span>
+            <span className="portal-brand-icon" aria-hidden="true"><HeartPulse size={22} /></span>
             <span className="portal-brand-text">Alpha Medical Academy</span>
           </Link>
           <button
@@ -192,7 +193,7 @@ function WorkspaceShell({ portal, brandTo, portalLabel, sections }: {
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             type="button"
           >
-            <span aria-hidden="true">{sidebarCollapsed ? '→' : '←'}</span>
+            <span aria-hidden="true">{sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</span>
           </button>
         </div>
         <nav className="portal-nav" role="navigation" aria-label="Main navigation">
@@ -240,7 +241,7 @@ function WorkspaceShell({ portal, brandTo, portalLabel, sections }: {
               aria-expanded={mobileSidebarOpen}
               type="button"
             >
-              <span aria-hidden="true">☰</span>
+              <span aria-hidden="true"><Menu size={20} /></span>
             </button>
             <nav className="breadcrumbs" aria-label="Breadcrumb" aria-live="polite">
               <ol>
@@ -271,7 +272,7 @@ function WorkspaceShell({ portal, brandTo, portalLabel, sections }: {
                 type="button"
               >
                 <span className="lang-flag" aria-hidden="true">{LOCALE_INFO[getCurrentLanguage()].nativeName}</span>
-                <span className="lang-chevron" aria-hidden="true">▾</span>
+                <span className="lang-chevron" aria-hidden="true"><ChevronDown size={16} /></span>
               </button>
               {langMenuOpen && (
                 <div className="lang-dropdown" role="menu">
@@ -305,7 +306,7 @@ function WorkspaceShell({ portal, brandTo, portalLabel, sections }: {
                   onError={(e) => { e.currentTarget.src = ''; e.currentTarget.style.display = 'none'; }}
                 />
                 <span className="profile-name">{user?.firstName} {user?.lastName}</span>
-                <span className="profile-chevron" aria-hidden="true">▾</span>
+                <span className="profile-chevron" aria-hidden="true"><ChevronDown size={16} /></span>
               </button>
               {profileMenuOpen && (
                 <div className="profile-dropdown" role="menu">
@@ -319,12 +320,12 @@ function WorkspaceShell({ portal, brandTo, portalLabel, sections }: {
                   <div className="profile-dropdown-divider" />
                   {portal === 'instructor' && (
                     <Link to="/instructor/profile" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                      <span className="profile-dropdown-icon" aria-hidden="true">👤</span> Profile
+                      <span className="profile-dropdown-icon" aria-hidden="true"><User size={16} /></span> Profile
                     </Link>
                   )}
                   {portal === 'admin' && (
                     <Link to="/admin/users" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                      <span className="profile-dropdown-icon" aria-hidden="true">👥</span> Users
+                      <span className="profile-dropdown-icon" aria-hidden="true"><Users size={16} /></span> Users
                     </Link>
                   )}
                   <div className="profile-dropdown-divider" />
@@ -334,7 +335,7 @@ function WorkspaceShell({ portal, brandTo, portalLabel, sections }: {
                     onClick={async () => { await signOut(); navigate('/login', { replace: true }); }}
                     type="button"
                   >
-                    <span className="profile-dropdown-icon" aria-hidden="true">🚪</span> Sign out
+                    <span className="profile-dropdown-icon" aria-hidden="true"><DoorOpen size={16} /></span> Sign out
                   </button>
                 </div>
               )}

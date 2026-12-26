@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { getMembershipPlans } from '../api';
 import { PlanCard, StateSection } from '../components';
 import { errorMessage } from '../utils';
@@ -80,7 +81,7 @@ export function PricingPage() {
           </div>
         )}
         <p className="pub-pricing-note">
-          Need a custom arrangement for your organisation? <Link className="text-link" to="/contact">Talk to our team →</Link>
+          Need a custom arrangement for your organisation? <Link className="text-link" to="/contact">Talk to our team <ArrowRight size={14} aria-hidden="true" /></Link>
         </p>
       </div>
     </div>

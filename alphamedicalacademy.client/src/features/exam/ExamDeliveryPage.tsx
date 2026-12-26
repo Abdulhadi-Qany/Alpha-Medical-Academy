@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, Flag, GripVertical, Timer, X } from 'lucide-react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useSeo } from '../public/useSeo';
 import {
@@ -334,7 +335,7 @@ export function ExamDeliveryPage() {
     <section className="quiz-delivery-page">
       <header className="quiz-header">
         <div className="quiz-header-left">
-          <button className="button button-ghost" onClick={() => navigate('/student/exams')}>← Back</button>
+          <button className="button button-ghost" onClick={() => navigate('/student/exams')}><ArrowLeft size={15} aria-hidden="true" /> Back</button>
           <h1>{attempt.examTitle}</h1>
         </div>
         <div className="quiz-header-right">
@@ -346,7 +347,7 @@ export function ExamDeliveryPage() {
           </div>
           {attempt.timeLimitMinutes > 0 && timeRemaining !== null && (
             <div className={`quiz-timer ${timeRemaining <= 60 ? 'warning' : ''} ${timeRemaining <= 10 ? 'critical' : ''}`}>
-              ⏱ {formatTime(timeRemaining)}
+              <Timer size={15} aria-hidden="true" /> {formatTime(timeRemaining)}
             </div>
           )}
         </div>
@@ -354,7 +355,7 @@ export function ExamDeliveryPage() {
 
       {!isOnline && (
         <div className="connection-banner" role="alert">
-          ⚠ Connection lost. Your answers are saved locally and will sync when you reconnect. The exam timer continues.
+          <AlertTriangle size={16} aria-hidden="true" /> Connection lost. Your answers are saved locally and will sync when you reconnect. The exam timer continues.
         </div>
       )}
 
@@ -373,7 +374,7 @@ export function ExamDeliveryPage() {
                   aria-label={`Question ${q.position}`}
                 >
                   {q.position}
-                  {markedForReview.has(q.examQuestionId) && <span className="review-badge" aria-label="Marked for review">⚑</span>}
+                  {markedForReview.has(q.examQuestionId) && <span className="review-badge" aria-label="Marked for review"><Flag size={11} fill="currentColor" /></span>}
                 </button>
               ))}
             </div>
@@ -396,12 +397,12 @@ export function ExamDeliveryPage() {
               <footer className="question-footer">
                 <div className="question-actions">
                   <button className="button button-outline" onClick={() => toggleReview(currentQuestion.examQuestionId)}>
-                    {markedForReview.has(currentQuestion.examQuestionId) ? '✓ Reviewed' : '⚑ Mark for Review'}
+                    {markedForReview.has(currentQuestion.examQuestionId) ? <><Check size={15} aria-hidden="true" /> Reviewed</> : <><Flag size={15} aria-hidden="true" /> Mark for Review</>}
                   </button>
                 </div>
                 <div className="question-nav-buttons">
-                  <button className="button button-outline" onClick={() => goToQuestion(currentQuestionIndex - 1)} disabled={currentQuestionIndex === 0}>← Previous</button>
-                  <button className="button button-primary" onClick={() => goToQuestion(currentQuestionIndex + 1)} disabled={currentQuestionIndex === totalQuestions - 1}>Next →</button>
+                  <button className="button button-outline" onClick={() => goToQuestion(currentQuestionIndex - 1)} disabled={currentQuestionIndex === 0}><ArrowLeft size={15} aria-hidden="true" /> Previous</button>
+                  <button className="button button-primary" onClick={() => goToQuestion(currentQuestionIndex + 1)} disabled={currentQuestionIndex === totalQuestions - 1}>Next <ArrowRight size={15} aria-hidden="true" /></button>
                 </div>
               </footer>
             </div>
@@ -546,7 +547,7 @@ function QuestionRenderer({ question, answer, onChange }: any) {
           <p className="ordering-instruction">Order the items</p>
           {options?.map((opt: any) => (
             <div key={opt.id} className="ordering-item">
-              <span className="order-handle">⋮⋮</span>
+              <span className="order-handle" aria-hidden="true"><GripVertical size={16} /></span>
               <span className="order-text">{opt.text}</span>
             </div>
           ))}
@@ -579,7 +580,7 @@ function ExamResultView({ result, onBack }: { result: ExamResultResponse; onBack
     <section className="quiz-result-page">
       <div className="result-card">
         <div className={`result-header ${passed ? 'passed' : 'failed'}`}>
-          <span className="result-icon">{passed ? '✓' : '✗'}</span>
+          <span className="result-icon">{passed ? <Check size={34} aria-label="Passed" /> : <X size={34} aria-label="Not passed" />}</span>
           <h1>{passed ? 'Exam Passed!' : 'Exam Not Passed'}</h1>
           <p className="result-score">{result.scorePercent}% ({result.totalMarksObtained}/{result.totalMarksAvailable} marks)</p>
         </div>

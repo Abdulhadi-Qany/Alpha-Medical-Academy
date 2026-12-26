@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 
 export function PaymentReturnPage() {
   const [searchParams] = useSearchParams();
@@ -16,7 +17,7 @@ export function PaymentReturnPage() {
           ? 'Your payment is being verified. Course access is granted automatically once the payment is confirmed.'
           : 'The payment was not completed. You can retry from your payments page.'}
       </p>
-      <Link className="text-link" to="/payments">View my payments →</Link>
+      <Link className="text-link" to="/payments">View my payments <ArrowRight size={14} aria-hidden="true" /></Link>
     </main>
   );
 }

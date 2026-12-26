@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CheckCircle2, XCircle } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 
 interface WebhookEvent {
@@ -350,7 +351,7 @@ function SystemHealthPanel({ health, onRunChecks, busy }: any) {
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <h2>System Health: {health.overallHealthy ? '✅ Healthy' : '❌ Issues Detected'}</h2>
+        <h2>System Health: {health.overallHealthy ? <><CheckCircle2 size={20} aria-hidden="true" /> Healthy</> : <><XCircle size={20} aria-hidden="true" /> Issues Detected</>}</h2>
         <button className="button button-primary" disabled={busy} onClick={onRunChecks} type="button">{busy ? 'Running…' : 'Run Health Checks'}</button>
       </div>
       <div className="notification-pref-table">
@@ -361,7 +362,7 @@ function SystemHealthPanel({ health, onRunChecks, busy }: any) {
           <div className="notification-pref-row" key={c.checkName}>
             <span><strong>{c.checkName}</strong></span>
             <span>{c.category}</span>
-            <span>{c.isHealthy ? '✅' : '❌'}</span>
+            <span>{c.isHealthy ? <CheckCircle2 size={18} aria-label="Healthy" /> : <XCircle size={18} aria-label="Unhealthy" />}</span>
             <span>{c.description ?? '—'}</span>
             <span>{formatDate(c.checkedAtUtc)}</span>
             <span>{c.duration}</span>
@@ -371,7 +372,7 @@ function SystemHealthPanel({ health, onRunChecks, busy }: any) {
       <h3>By Category</h3>
       <ul>
         {Object.entries(health.byCategory).map(([cat, healthy]) => (
-          <li key={cat}><strong>{cat}:</strong> {healthy ? '✅ Healthy' : '❌ Issues'}</li>
+          <li key={cat}><strong>{cat}:</strong> {healthy ? <><CheckCircle2 size={16} aria-hidden="true" /> Healthy</> : <><XCircle size={16} aria-hidden="true" /> Issues</>}</li>
         ))}
       </ul>
     </div>

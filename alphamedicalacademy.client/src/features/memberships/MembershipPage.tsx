@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, Check } from 'lucide-react';
 import { payOrder } from '../payments/paymentApi';
 import {
   cancel,
@@ -277,7 +278,7 @@ export function MembershipPage() {
             </div>
             {access.features.length > 0 && (
               <ul className="membership-features">
-                {access.features.map((feature) => <li key={feature}>{feature}</li>)}
+                {access.features.map((feature) => <li key={feature}><span aria-hidden="true"><Check size={14} /></span> {feature}</li>)}
               </ul>
             )}
             <div className="gradebook-actions membership-actions">
@@ -336,7 +337,7 @@ export function MembershipPage() {
                 <p className="membership-price">{money(price, plan.currency)}{annual && plan.yearlyPrice ? '/yr' : '/mo'}</p>
                 <p className="membership-tagline">{plan.tagline}</p>
                 <ul className="membership-features">
-                  {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
+                  {plan.features.map((feature) => <li key={feature}><span aria-hidden="true"><Check size={14} /></span> {feature}</li>)}
                 </ul>
                 <p className="membership-small">Trial: {plan.trialDays > 0 ? `${plan.trialDays} days` : 'None'} · Access: {plan.accessLimit === null ? 'Unlimited' : plan.accessLimit}</p>
                 <button className="button button-primary" type="button" disabled={busy} onClick={() => handleSubscribe(plan)}>
@@ -395,7 +396,7 @@ export function MembershipPage() {
         )}
       </section>
 
-      <Link className="text-link" to="/payments">View payment history →</Link>
+      <Link className="text-link" to="/payments">View payment history <ArrowRight size={14} aria-hidden="true" /></Link>
     </main>
   );
 }

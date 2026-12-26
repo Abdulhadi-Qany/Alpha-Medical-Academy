@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 
 interface MonthlyEnrollment {
@@ -49,7 +50,7 @@ export function CourseAnalyticsPage() {
   }, [courseId]);
 
   if (!result) return <section className="learning-page"><div className="catalog-loading" role="status">Loading course analytics…</div></section>;
-  if (result.error) return <section className="learning-page"><Link className="back-link" to="/instructor/courses">← Back to course studio</Link><div className="catalog-error catalog-error-panel" role="alert"><strong>Course analytics couldn’t be loaded.</strong><span>{result.error}</span></div></section>;
+  if (result.error) return <section className="learning-page"><Link className="back-link" to="/instructor/courses"><ArrowLeft size={16} aria-hidden="true" /> Back to course studio</Link><div className="catalog-error catalog-error-panel" role="alert"><strong>Course analytics couldn’t be loaded.</strong><span>{result.error}</span></div></section>;
 
   const analytics = result.analytics;
   if (!analytics) return null;
@@ -57,7 +58,7 @@ export function CourseAnalyticsPage() {
 
   return (
     <section className="learning-page course-analytics-page">
-      <Link className="back-link" to="/instructor/courses">← Back to course studio</Link>
+      <Link className="back-link" to="/instructor/courses"><ArrowLeft size={16} aria-hidden="true" /> Back to course studio</Link>
       <div className="learning-header">
         <div className="eyebrow">Course analytics · {analytics.courseStatus}</div>
         <h1>{analytics.courseTitle}</h1>

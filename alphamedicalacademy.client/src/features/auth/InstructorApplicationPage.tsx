@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 
 export function InstructorApplicationPage() {
@@ -39,7 +40,7 @@ export function InstructorApplicationPage() {
     <section className="auth-page">
       <div className="auth-decoration"><div className="auth-decoration-orbit" /><div className="auth-decoration-mark">+</div><div className="auth-decoration-copy"><span>INSTRUCTOR APPLICATION</span><strong>Share expertise.<br />Shape healthcare.</strong></div></div>
       <div className="auth-panel">
-        <Link className="back-link" to="/">← Back to home</Link>
+        <Link className="back-link" to="/"><ArrowLeft size={16} aria-hidden="true" /> Back to home</Link>
         <div className="auth-heading"><div className="eyebrow">Academic team</div><h1>Apply to teach.</h1><p>Applications remain pending until reviewed and authorized.</p></div>
         {message ? <div className="account-action-result is-success" role="status"><h2>Application received</h2><p>{message}</p><Link className="button button-primary" to="/login">Return to sign in</Link></div> : <form className="auth-form" onSubmit={handleSubmit}>
           <div className="form-row"><label className="form-field"><span>First name</span><input autoComplete="given-name" maxLength={100} onChange={(event) => setFirstName(event.target.value)} required value={firstName} /></label><label className="form-field"><span>Last name</span><input autoComplete="family-name" maxLength={100} onChange={(event) => setLastName(event.target.value)} required value={lastName} /></label></div>
@@ -50,7 +51,7 @@ export function InstructorApplicationPage() {
           <label className="form-field"><span>Confirm password</span><input autoComplete="new-password" minLength={12} onChange={(event) => setConfirmPassword(event.target.value)} required type="password" value={confirmPassword} /></label>
           <label className="assignment-checkbox"><input checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required type="checkbox" />I accept the terms and privacy notice</label>
           {error && <div className="form-error" role="alert">{error}</div>}
-          <button className="button button-primary button-large auth-submit" disabled={submitting} type="submit">{submitting ? 'Submitting…' : 'Submit application'} <span aria-hidden="true">→</span></button>
+          <button className="button button-primary button-large auth-submit" disabled={submitting} type="submit">{submitting ? 'Submitting…' : 'Submit application'} <span aria-hidden="true"><ArrowRight size={16} /></span></button>
         </form>}
       </div>
     </section>

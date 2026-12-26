@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Save, Loader2, AlertCircle, CheckCircle, Monitor, Sun, Moon, Contrast, Type, MousePointer, Minimize, Maximize2, Eye, Zap } from 'lucide-react';
+import { Save, Loader2, AlertCircle, CheckCircle, Monitor, Sun, Moon, Contrast, Type, MousePointer, Minimize, Maximize2, Eye, Zap, Check } from 'lucide-react';
 import { getAppearancePreferences, updateAppearancePreferences, type InstructorAppearancePreference } from '../services/settingsApi';
 import { useTheme } from '../../../../theme/themeContext';
 import { PageHeader } from '../../../../components/ui';
@@ -125,7 +125,7 @@ export function AppearanceSettingsPage() {
                   <span className="theme-option-label">{opt.label}</span>
                   <span className="theme-option-description">{opt.description}</span>
                 </div>
-                {prefs.theme === opt.value && <span className="theme-option-check" aria-hidden="true">✓</span>}
+                {prefs.theme === opt.value && <span className="theme-option-check" aria-hidden="true"><Check size={18} /></span>}
               </button>
             ))}
           </div>
@@ -147,7 +147,7 @@ export function AppearanceSettingsPage() {
                   <span className="density-option-label">{opt.label}</span>
                   <span className="density-option-description">{opt.description}</span>
                 </div>
-                {prefs.density === opt.value && <span className="density-option-check" aria-hidden="true">✓</span>}
+                {prefs.density === opt.value && <span className="density-option-check" aria-hidden="true"><Check size={18} /></span>}
               </button>
             ))}
           </div>

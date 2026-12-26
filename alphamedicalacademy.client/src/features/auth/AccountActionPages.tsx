@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 import { PasswordField } from './PasswordField';
 
@@ -32,7 +33,7 @@ export function ConfirmEmailPage() {
 
   return (
     <AccountActionFrame eyebrow="Email confirmation" title="Activate your account.">
-      {!email || !token ? <div className="account-action-result is-error" role="alert"><p>The confirmation link is incomplete. Request a new email and try again.</p><Link className="text-link" to="/resend-confirmation">Request another confirmation email →</Link></div> : !result ? <p role="status">Confirming your email…</p> : <div className={`account-action-result ${result.success ? 'is-success' : 'is-error'}`} role={result.success ? 'status' : 'alert'}><p>{result.message}</p>{result.success && <Link className="button button-primary" to="/login">Continue to sign in</Link>}{!result.success && <Link className="text-link" to="/resend-confirmation">Request another confirmation email →</Link>}</div>}
+      {!email || !token ? <div className="account-action-result is-error" role="alert"><p>The confirmation link is incomplete. Request a new email and try again.</p><Link className="text-link" to="/resend-confirmation">Request another confirmation email <ArrowRight size={14} aria-hidden="true" /></Link></div> : !result ? <p role="status">Confirming your email…</p> : <div className={`account-action-result ${result.success ? 'is-success' : 'is-error'}`} role={result.success ? 'status' : 'alert'}><p>{result.message}</p>{result.success && <Link className="button button-primary" to="/login">Continue to sign in</Link>}{!result.success && <Link className="text-link" to="/resend-confirmation">Request another confirmation email <ArrowRight size={14} aria-hidden="true" /></Link>}</div>}
     </AccountActionFrame>
   );
 }
@@ -163,7 +164,7 @@ function AccountActionFrame({ eyebrow, title, children }: { eyebrow: string; tit
     <section className="auth-page">
       <div className="auth-decoration"><div className="auth-decoration-orbit" /><div className="auth-decoration-mark">+</div><div className="auth-decoration-copy"><span>ALPHA MEDICAL ACADEMY</span><strong>Learn medicine.<br />Move care forward.</strong></div></div>
       <div className="auth-panel">
-        <Link className="back-link" to="/">← Back to home</Link>
+        <Link className="back-link" to="/"><ArrowLeft size={16} aria-hidden="true" /> Back to home</Link>
         <div className="auth-heading"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1></div>
         {children}
       </div>

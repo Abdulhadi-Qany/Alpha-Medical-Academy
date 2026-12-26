@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams, useParams, useNavigate } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { getTags, getTagDetail, getTagTypes, type PublicTagDetail, type TagTypeOption } from './publicCatalogApi';
 import { errorMessage } from '../public/utils';
 import { useSeo } from '../public/useSeo';
@@ -108,7 +109,7 @@ export function TagsPage() {
                   </p>
                 </div>
                 <span className="pub-category-count">{tag.publishedCourseCount} courses</span>
-                <span className="department-arrow" aria-hidden="true">↗</span>
+                <span className="department-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
               </Link>
             ))}
           </div>

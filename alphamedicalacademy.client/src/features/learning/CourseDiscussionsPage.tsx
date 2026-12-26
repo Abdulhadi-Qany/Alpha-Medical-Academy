@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 
 interface DiscussionPost {
@@ -192,7 +193,7 @@ export function CourseDiscussionsPage() {
 
   return (
     <section className="learning-page discussion-page">
-      <Link className="back-link" to={`/student/courses/${courseId}`}>← Back to course</Link>
+      <Link className="back-link" to={`/student/courses/${courseId}`}><ArrowLeft size={16} aria-hidden="true" /> Back to course</Link>
       <header className="learning-header"><div className="eyebrow">Course community</div><h1>Course discussions</h1><p>Ask questions, share explanations, and learn together. Keep posts respectful and relevant to the course.</p></header>
       {error && <div className="catalog-error catalog-error-panel" role="alert">{error}</div>}
       <form className="discussion-compose" onSubmit={submitPost}>

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { BookOpen, BookOpenCheck, CheckCircle2, ClipboardCheck, Flame, Timer, Trophy } from 'lucide-react';
 import { useAuth } from '../../features/auth/authContext';
 import { useSeo } from '../../features/public/useSeo';
 import {
@@ -59,14 +60,14 @@ export function ProgressDashboard() {
       </header>
 
       <section className="stats-grid" aria-label="Key statistics">
-        <StatCard label="Total Courses" value={overview.totalCourses} icon="📚" />
-        <StatCard label="Active Courses" value={overview.activeCourses} icon="📖" variant="active" />
-        <StatCard label="Completed Courses" value={overview.completedCourses} icon="✅" variant="completed" />
-        <StatCard label="Lessons Completed" value={overview.totalLessonsCompleted} icon="📝" />
-        <StatCard label="Study Time" value={formatMinutes(overview.totalWatchTimeMinutes)} icon="⏱" />
-        <StatCard label="Current Streak" value={`${overview.currentStreakDays} days`} icon="🔥" variant="streak" />
-        <StatCard label="Longest Streak" value={`${overview.longestStreakDays} days`} icon="🏆" />
-        <StatCard label="Assessments Passed" value={`${overview.assessmentsPassed} / ${overview.assessmentsTaken}`} icon="✓" />
+        <StatCard label="Total Courses" value={overview.totalCourses} icon={<BookOpen size={22} />} />
+        <StatCard label="Active Courses" value={overview.activeCourses} icon={<BookOpenCheck size={22} />} variant="active" />
+        <StatCard label="Completed Courses" value={overview.completedCourses} icon={<CheckCircle2 size={22} />} variant="completed" />
+        <StatCard label="Lessons Completed" value={overview.totalLessonsCompleted} icon={<ClipboardCheck size={22} />} />
+        <StatCard label="Study Time" value={formatMinutes(overview.totalWatchTimeMinutes)} icon={<Timer size={22} />} />
+        <StatCard label="Current Streak" value={`${overview.currentStreakDays} days`} icon={<Flame size={22} />} variant="streak" />
+        <StatCard label="Longest Streak" value={`${overview.longestStreakDays} days`} icon={<Trophy size={22} />} />
+        <StatCard label="Assessments Passed" value={`${overview.assessmentsPassed} / ${overview.assessmentsTaken}`} icon={<CheckCircle2 size={22} />} />
       </section>
 
       <section className="charts-section" aria-label="Progress charts">
@@ -116,7 +117,7 @@ export function ProgressDashboard() {
   );
 }
 
-function StatCard({ label, value, icon, variant }: { label: string; value: string | number; icon: string; variant?: string }) {
+function StatCard({ label, value, icon, variant }: { label: string; value: string | number; icon: ReactNode; variant?: string }) {
   const variantClass = variant ? `stat-card--${variant}` : '';
   return (
     <article className={`stat-card ${variantClass}`}>

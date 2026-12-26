@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 import { formatDuration } from '../catalog/formatters';
 import { AssignmentManager } from './AssignmentManager';
@@ -110,7 +111,7 @@ export function CourseContentManagerPage() {
 
   return (
     <section className="content-manager-page">
-      <Link className="back-link" to="/student">← My learning</Link>
+      <Link className="back-link" to="/student"><ArrowLeft size={16} aria-hidden="true" /> My learning</Link>
       <div className="eyebrow">Instructor workspace</div>
       <h1>Course content</h1>
       <p className="content-manager-intro">Organize the course into sections and create lessons with written material or links to externally hosted video. Content is editable while the course is a draft or has been returned for revision.</p>

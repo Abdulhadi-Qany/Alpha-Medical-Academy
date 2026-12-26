@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight, ChevronDown, Copyright, Globe, Search } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../features/auth/authContext';
 import { NotificationLink } from '../features/notifications/NotificationLink';
@@ -148,7 +149,7 @@ export function PublicLayout() {
                 onClick={() => setDesktopMenu((current) => (current === 'courses' ? null : 'courses'))}
                 type="button"
               >
-                Courses <span aria-hidden="true">▾</span>
+                Courses <span aria-hidden="true"><ChevronDown size={15} /></span>
               </button>
               {desktopMenu === 'courses' && (
                 <div className="nav-mega">
@@ -159,7 +160,7 @@ export function PublicLayout() {
                         {category.name}
                       </Link>
                     ))}
-                    <Link className="nav-mega-more" to="/categories">All categories →</Link>
+                    <Link className="nav-mega-more" to="/categories">All categories <ArrowRight size={14} aria-hidden="true" /></Link>
                   </div>
                   <div className="nav-mega-col">
                     <span className="nav-mega-title">Departments</span>
@@ -168,7 +169,7 @@ export function PublicLayout() {
                         {department.name}
                       </Link>
                     ))}
-                    <Link className="nav-mega-more" to="/departments">All departments →</Link>
+                    <Link className="nav-mega-more" to="/departments">All departments <ArrowRight size={14} aria-hidden="true" /></Link>
                   </div>
                   <div className="nav-mega-col nav-mega-feature">
                     <span className="nav-mega-title">Start here</span>
@@ -189,7 +190,7 @@ export function PublicLayout() {
                 onClick={() => setDesktopMenu((current) => (current === 'more' ? null : 'more'))}
                 type="button"
               >
-                More <span aria-hidden="true">▾</span>
+                More <span aria-hidden="true"><ChevronDown size={15} /></span>
               </button>
               {desktopMenu === 'more' && (
                 <div className="nav-dropdown-panel">
@@ -209,7 +210,7 @@ export function PublicLayout() {
           <div className="header-search" ref={searchRef}>
             <form className="header-search-form" onSubmit={submitSearch} role="search">
               <label className="sr-only" htmlFor="header-search-input">Search courses</label>
-              <span aria-hidden="true">⌕</span>
+              <span aria-hidden="true"><Search size={16} /></span>
               <input
                 id="header-search-input"
                 placeholder="Search courses"
@@ -241,7 +242,7 @@ export function PublicLayout() {
                   </ul>
                 )}
                 <button className="header-search-all" onClick={() => { setSearchOpen(false); navigate(`/courses?search=${encodeURIComponent(searchTerm.trim())}`); }} type="button">
-                  See all results →
+                  See all results <ArrowRight size={14} aria-hidden="true" />
                 </button>
               </div>
             )}
@@ -256,7 +257,7 @@ export function PublicLayout() {
               onClick={() => setLangOpen((current) => !current)}
               type="button"
             >
-              <span aria-hidden="true">🌐</span>
+              <span aria-hidden="true"><Globe size={18} /></span>
             </button>
             {langOpen && (
               <div className="lang-dropdown" role="menu">
@@ -286,7 +287,7 @@ export function PublicLayout() {
                 >
                   <span className="account-avatar" aria-hidden="true">{(user.firstName[0] ?? 'A').toUpperCase()}</span>
                   <span className="account-name">{user.firstName}</span>
-                  <span aria-hidden="true">▾</span>
+                  <span aria-hidden="true"><ChevronDown size={15} /></span>
                 </button>
                 {accountOpen && (
                   <div className="account-dropdown">
@@ -311,7 +312,7 @@ export function PublicLayout() {
           ) : (
             <>
               <Link className="button button-quiet header-login" to="/login">Log in</Link>
-              <Link className="button button-primary header-join" to="/register">Get started <span aria-hidden="true">↗</span></Link>
+              <Link className="button button-primary header-join" to="/register">Get started <span aria-hidden="true"><ArrowUpRight size={15} /></span></Link>
             </>
           )}
           <button
@@ -409,7 +410,7 @@ export function PublicLayout() {
           </div>
         </div>
         <div className="pub-footer-bottom">
-          <span>© {new Date().getFullYear()} Alpha Medical Academy</span>
+          <span><Copyright size={14} aria-hidden="true" /> {new Date().getFullYear()} Alpha Medical Academy</span>
           <nav aria-label="Legal">
             <Link to="/privacy">Privacy</Link>
             <Link to="/terms">Terms</Link>

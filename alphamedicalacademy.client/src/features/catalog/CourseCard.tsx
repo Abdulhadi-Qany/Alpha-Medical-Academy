@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { Star } from 'lucide-react';
 import { formatDuration, formatPrice } from './formatters';
 import type { CourseSummary } from './types';
 
@@ -24,7 +25,7 @@ export function CourseCard({ course, to }: { course: CourseSummary; to?: string 
         </div>
         {hasRating && (
           <div className="course-card-rating" aria-label={`${averageRating.toFixed(1)} out of 5 stars, ${reviewCount} reviews`}>
-            <span aria-hidden="true">★</span>
+            <span aria-hidden="true"><Star size={15} fill="currentColor" /></span>
             <span>{averageRating.toFixed(1)}</span>
             <span className="rating-count">({reviewCount})</span>
           </div>

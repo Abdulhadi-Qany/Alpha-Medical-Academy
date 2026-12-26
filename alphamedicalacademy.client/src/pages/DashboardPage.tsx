@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, Sparkles, PartyPopper } from 'lucide-react';
 import { ApiError } from '../services/api';
 import { useAuth } from '../features/auth/authContext';
 import { CourseCard } from '../features/catalog/CourseCard';
@@ -97,7 +98,7 @@ export function DashboardPage() {
         <div className="catalog-error catalog-error-panel" role="alert">
           <strong>Your dashboard couldn’t be loaded.</strong>
           <span>{loadError}</span>
-          <button className="text-link" onClick={() => setRetryCount((count) => count + 1)} type="button">Try again →</button>
+          <button className="text-link" onClick={() => setRetryCount((count) => count + 1)} type="button">Try again <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
       </section>
     );
@@ -148,7 +149,7 @@ export function DashboardPage() {
 
       {!hasEnrollments && (
         <div className="empty-panel dashboard-empty">
-          <span className="empty-icon" aria-hidden="true">✦</span>
+          <span className="empty-icon" aria-hidden="true"><Sparkles size={28} /></span>
           <h2>Your learning journey starts here</h2>
           <p>You have no enrollments yet. Browse the catalog and enroll in an available free course to begin.</p>
           <Link className="button button-primary" to="/courses">Browse courses</Link>
@@ -467,7 +468,7 @@ function AnnouncementList({ items }: { items: Announcement[] }) {
       {items.map((item, index) => (
         <li key={`${item.title}-${index}`} className={item.readAtUtc ? '' : 'is-unread'}>
           <div><span>{item.title}</span><small>{formatDateTime(item.createdAtUtc)}</small></div>
-          {item.link && <Link className="text-link" to={item.link}>Open →</Link>}
+          {item.link && <Link className="text-link" to={item.link}>Open <ArrowRight size={14} aria-hidden="true" /></Link>}
         </li>
       ))}
     </ul>
@@ -520,7 +521,7 @@ function ProfileCompletionWidget({ percent }: { percent: number }) {
       </div>
       <p className="profile-completion-message">
         {percent === 100
-          ? 'Your profile is complete! 🎉'
+          ? <><PartyPopper size={16} aria-hidden="true" /> Your profile is complete!</>
           : percent >= 75
           ? 'Great progress — just a few more details to add.'
           : 'Add more information to help instructors and classmates know you better.'}

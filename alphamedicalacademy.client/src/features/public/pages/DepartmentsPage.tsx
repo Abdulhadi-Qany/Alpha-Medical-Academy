@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { apiRequest } from '../../../services/api';
 import type { CourseCategory, Department } from '../../catalog/types';
 import { StateSection } from '../components';
@@ -70,7 +71,7 @@ export function DepartmentsPage() {
                 </div>
                 {department.description && <p>{department.description}</p>}
                 <span className="text-link">
-                  View courses <span aria-hidden="true">→</span>
+                  View courses <span aria-hidden="true"><ArrowRight size={16} /></span>
                 </span>
               </Link>
             ))}
@@ -145,7 +146,7 @@ export function CourseCategoriesPage() {
                   {category.description && <p>{category.description}</p>}
                 </div>
                 <span className="pub-category-count">{category.publishedCourseCount} courses</span>
-                <span className="department-arrow" aria-hidden="true">↗</span>
+                <span className="department-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
               </Link>
             ))}
           </div>

@@ -1,10 +1,14 @@
 import type { NavigateFunction } from 'react-router-dom';
+import { createElement, type ReactNode } from 'react';
+import { Award, BarChart3, BookOpen, Calendar, ClipboardList, GraduationCap, HelpCircle, LayoutDashboard, Mail, MessageSquare, PlayCircle, Settings, Star } from 'lucide-react';
+
+const h = createElement;
 import { useAuth } from '../features/auth/authContext';
 
 export interface NavItem {
   to: string;
   label: string;
-  icon?: React.ReactNode;
+  icon?: ReactNode;
   roles?: string[];
   permissions?: string[];
   children?: NavItem[];
@@ -22,35 +26,35 @@ export const STUDENT_NAV_SECTIONS: NavSection[] = [
   {
     title: 'Learning',
     items: [
-      { to: '/student', label: 'Dashboard', icon: '📊' },
-      { to: '/courses', label: 'Explore Courses', icon: '📚' },
-      { to: '/student/enrollments', label: 'My Learning', icon: '🎓' },
-      { to: '/student/calendar', label: 'Calendar', icon: '📅' },
-      { to: '/student/assignments', label: 'Assignments', icon: '📝' },
-      { to: '/student/exams', label: 'Assessments', icon: '📋' },
-      { to: '/student/progress', label: 'Progress', icon: '📈' },
+      { to: '/student', label: 'Dashboard', icon: h(LayoutDashboard, { size: 18 }) },
+      { to: '/courses', label: 'Explore Courses', icon: h(BookOpen, { size: 18 }) },
+      { to: '/student/enrollments', label: 'My Learning', icon: h(GraduationCap, { size: 18 }) },
+      { to: '/student/calendar', label: 'Calendar', icon: h(Calendar, { size: 18 }) },
+      { to: '/student/assignments', label: 'Assignments', icon: h(ClipboardList, { size: 18 }) },
+      { to: '/student/exams', label: 'Assessments', icon: h(ClipboardList, { size: 18 }) },
+      { to: '/student/progress', label: 'Progress', icon: h(BarChart3, { size: 18 }) },
     ],
   },
   {
     title: 'Achievements',
     items: [
-      { to: '/student/certificates', label: 'Certificates', icon: '🏆' },
-      { to: '/student/achievements', label: 'Achievements', icon: '🌟' },
+      { to: '/student/certificates', label: 'Certificates', icon: h(Award, { size: 18 }) },
+      { to: '/student/achievements', label: 'Achievements', icon: h(Star, { size: 18 }) },
     ],
   },
   {
     title: 'Community',
     items: [
-      { to: '/community', label: 'Discussions', icon: '💬' },
-      { to: '/messages', label: 'Messages', icon: '✉️' },
-      { to: '/live-classes', label: 'Live Classes', icon: '🎥' },
+      { to: '/community', label: 'Discussions', icon: h(MessageSquare, { size: 18 }) },
+      { to: '/messages', label: 'Messages', icon: h(Mail, { size: 18 }) },
+      { to: '/live-classes', label: 'Live Classes', icon: h(PlayCircle, { size: 18 }) },
     ],
   },
   {
     title: 'Support',
     items: [
-      { to: '/help', label: 'Help & Support', icon: '❓' },
-      { to: '/student/account', label: 'Settings', icon: '⚙️' },
+      { to: '/help', label: 'Help & Support', icon: h(HelpCircle, { size: 18 }) },
+      { to: '/student/account', label: 'Settings', icon: h(Settings, { size: 18 }) },
     ],
   },
 ];

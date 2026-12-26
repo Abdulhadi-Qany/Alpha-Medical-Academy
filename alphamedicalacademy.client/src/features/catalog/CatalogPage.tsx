@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Search, Sparkles } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 import { CourseCard } from './CourseCard';
 import type { CourseCategory, CourseSummary, Department, PagedResult } from './types';
@@ -79,10 +80,10 @@ export function CatalogPage() {
         <div className="eyebrow">A considered education in healthcare</div>
         <h1>Find your next <em>course.</em></h1>
         <p>Explore learning opportunities shared by the Alpha Medical Academy community.</p>
-        <Link className="text-link catalog-discover-link" to="/courses/discover">Explore discovery collections →</Link>
+        <Link className="text-link catalog-discover-link" to="/courses/discover">Explore discovery collections <ArrowRight size={14} aria-hidden="true" /></Link>
         <form className="catalog-search" key={searchParams.get('search') ?? ''} onSubmit={handleSearch}>
           <label className="sr-only" htmlFor="course-search">Search courses</label>
-          <span aria-hidden="true">⌕</span>
+          <span aria-hidden="true"><Search size={16} /></span>
           <input defaultValue={searchParams.get('search') ?? ''} id="course-search" name="search" placeholder="Search topics, courses, and skills" />
           <button className="button button-primary" type="submit">Search</button>
         </form>
@@ -104,13 +105,13 @@ export function CatalogPage() {
         </aside>
         <div className="catalog-results">
           <div className="catalog-results-heading"><div><div className="eyebrow">The course collection</div><h2>Learn at your pace.</h2></div>{courses && <span>{courses.totalCount} {courses.totalCount === 1 ? 'course' : 'courses'}</span>}</div>
-          {courseError && <div className="catalog-error catalog-error-panel" role="alert"><strong>Courses couldn’t be loaded.</strong><span>{courseError}</span><button className="text-link" onClick={() => setRetryCount((count) => count + 1)} type="button">Try again →</button></div>}
+          {courseError && <div className="catalog-error catalog-error-panel" role="alert"><strong>Courses couldn’t be loaded.</strong><span>{courseError}</span><button className="text-link" onClick={() => setRetryCount((count) => count + 1)} type="button">Try again <ArrowRight size={14} aria-hidden="true" /></button></div>}
           {isLoadingCourses ? <div className="catalog-loading" role="status">Loading courses…</div> : !courseError && courses?.items.length === 0 ? (
-            <div className="catalog-empty"><span className="empty-icon" aria-hidden="true">✦</span><h3>No courses published yet.</h3><p>Published courses will be listed here once they pass academic review.</p><Link className="text-link" to="/">Back to the academy homepage →</Link></div>
+            <div className="catalog-empty"><span className="empty-icon" aria-hidden="true"><Sparkles size={28} /></span><h3>No courses published yet.</h3><p>Published courses will be listed here once they pass academic review.</p><Link className="text-link" to="/">Back to the academy homepage <ArrowRight size={14} aria-hidden="true" /></Link></div>
           ) : !courseError && courses && (
             <>
               <div className="course-grid">{courses.items.map((course) => <CourseCard course={course} key={course.id} />)}</div>
-              {courses.totalCount > pageSize && <nav className="catalog-pagination" aria-label="Course pages"><button className="button button-outline" disabled={page <= 1} onClick={() => updateFilter('page', String(page - 1))} type="button">← Previous</button><span>Page {page} of {Math.ceil(courses.totalCount / pageSize)}</span><button className="button button-outline" disabled={page * pageSize >= courses.totalCount} onClick={() => updateFilter('page', String(page + 1))} type="button">Next →</button></nav>}
+              {courses.totalCount > pageSize && <nav className="catalog-pagination" aria-label="Course pages"><button className="button button-outline" disabled={page <= 1} onClick={() => updateFilter('page', String(page - 1))} type="button"><ArrowLeft size={15} aria-hidden="true" /> Previous</button><span>Page {page} of {Math.ceil(courses.totalCount / pageSize)}</span><button className="button button-outline" disabled={page * pageSize >= courses.totalCount} onClick={() => updateFilter('page', String(page + 1))} type="button">Next <ArrowRight size={15} aria-hidden="true" /></button></nav>}
             </>
           )}
         </div>

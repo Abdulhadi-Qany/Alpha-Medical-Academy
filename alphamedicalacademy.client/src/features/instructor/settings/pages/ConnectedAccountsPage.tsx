@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Loader2, AlertCircle, CheckCircle, Link, Unlink, Shield, AlertTriangle, Mail } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle, Link, Unlink, Shield, AlertTriangle, Mail, Check, X } from 'lucide-react';
 import { getConnectedAccounts, disconnectAccount, type ConnectedAccount } from '../services/settingsApi';
 import { PageHeader } from '../../../../components/ui';
 import './ConnectedAccountsPage.css';
@@ -144,7 +144,7 @@ export function ConnectedAccountsPage() {
               <Shield size={14} /> {connectedCount} OAuth provider{connectedCount !== 1 ? 's' : ''} connected
             </span>
             <span className="summary-item">
-              <Mail size={14} /> Email & Password {hasPassword ? '✓' : '✗'}
+              <Mail size={14} /> Email & Password {hasPassword ? <Check size={14} aria-label="Set" /> : <X size={14} aria-label="Not set" />}
             </span>
           </div>
         </div>

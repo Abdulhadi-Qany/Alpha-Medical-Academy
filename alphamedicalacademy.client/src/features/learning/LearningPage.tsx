@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Circle, CheckCircle2 } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 import { formatDuration } from '../catalog/formatters';
 import type { LearningCourse } from './types';
@@ -81,7 +82,7 @@ export function LearningPage() {
 
   return (
     <section className="learning-page">
-      <Link className="back-link" to="/student">← My learning</Link>
+      <Link className="back-link" to="/student"><ArrowLeft size={16} aria-hidden="true" /> My learning</Link>
       <header className="learning-header">
         <div className="eyebrow">Course workspace</div>
         <h1>{course.title}</h1>
@@ -100,7 +101,7 @@ export function LearningPage() {
               {section.description && <p>{section.description}</p>}
               {section.lessons.map((lesson) => (
                 <button aria-current={activeLesson?.id === lesson.id ? 'true' : undefined} className={`learning-lesson-link${activeLesson?.id === lesson.id ? ' is-active' : ''}`} key={lesson.id} onClick={() => setActiveLessonId(lesson.id)} type="button">
-                  <span className={`lesson-check${lesson.isCompleted ? ' is-complete' : ''}`} aria-hidden="true">{lesson.isCompleted ? '✓' : '○'}</span>
+                  <span className={`lesson-check${lesson.isCompleted ? ' is-complete' : ''}`} aria-hidden="true">{lesson.isCompleted ? <Check size={15} /> : <Circle size={14} />}</span>
                   <span>{lesson.title}</span><small>{formatDuration(lesson.durationMinutes)}</small>
                 </button>
               ))}
@@ -114,11 +115,11 @@ export function LearningPage() {
               <h2>{activeLesson.title}</h2>
               {activeLesson.description && <p className="learning-lesson-description">{activeLesson.description}</p>}
               <PremiumVideoPlayer lessonId={activeLesson.id} onCompleted={() => setCertificateStatusVersion((version) => version + 1)} />
-              {isSafeMediaUrl(activeLesson.videoUrl) && !activeLesson.videoUrl?.includes('/video') && <a className="learning-video-link" href={activeLesson.videoUrl} target="_blank" rel="noreferrer">Open external lesson video in a new tab ↗</a>}
+              {isSafeMediaUrl(activeLesson.videoUrl) && !activeLesson.videoUrl?.includes('/video') && <a className="learning-video-link" href={activeLesson.videoUrl} target="_blank" rel="noreferrer">Open external lesson video in a new tab <ArrowUpRight size={14} aria-hidden="true" /></a>}
               {activeLesson.content ? <div className="lesson-text-content">{activeLesson.content}</div> : !isSafeMediaUrl(activeLesson.videoUrl) && <div className="catalog-empty"><h3>Lesson material coming soon</h3><p>Your instructor has not added lesson content yet.</p></div>}
-              <div className="lesson-navigation-row"><button className="button button-outline" disabled={!previousLesson} onClick={() => previousLesson && setActiveLessonId(previousLesson.id)} type="button">← Previous lesson</button><button className="button button-primary" disabled={!nextLesson} onClick={() => nextLesson && setActiveLessonId(nextLesson.id)} type="button">Next lesson →</button></div>
+              <div className="lesson-navigation-row"><button className="button button-outline" disabled={!previousLesson} onClick={() => previousLesson && setActiveLessonId(previousLesson.id)} type="button"><ArrowLeft size={15} aria-hidden="true" /> Previous lesson</button><button className="button button-primary" disabled={!nextLesson} onClick={() => nextLesson && setActiveLessonId(nextLesson.id)} type="button">Next lesson <ArrowRight size={15} aria-hidden="true" /></button></div>
               <div className="lesson-completion-row">
-                {activeLesson.isCompleted ? <span className="lesson-completed-label">✓ Lesson completed</span> : <button className="button button-primary" disabled={completingLessonId === activeLesson.id} onClick={() => completeLesson(activeLesson.id)} type="button">{completingLessonId === activeLesson.id ? 'Saving progress…' : 'Mark lesson complete'}</button>}
+                {activeLesson.isCompleted ? <span className="lesson-completed-label"><CheckCircle2 size={16} aria-hidden="true" /> Lesson completed</span> : <button className="button button-primary" disabled={completingLessonId === activeLesson.id} onClick={() => completeLesson(activeLesson.id)} type="button">{completingLessonId === activeLesson.id ? 'Saving progress…' : 'Mark lesson complete'}</button>}
               </div>
               <LessonAssessmentPanel key={activeLesson.id} lessonId={activeLesson.id} onAttemptSubmitted={() => setCertificateStatusVersion((version) => version + 1)} />
             </>

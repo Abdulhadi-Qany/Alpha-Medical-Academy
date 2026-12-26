@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { getInstructor, getInstructors } from '../api';
 import { CourseCard } from '../../catalog/CourseCard';
 import { StateSection } from '../components';
@@ -74,7 +75,7 @@ export function InstructorDirectoryPage() {
                 <span className="pub-instructor-dept">{instructor.department}</span>
                 <p className="pub-instructor-bio">{instructor.bio}</p>
                 <span className="text-link">
-                  View profile <span aria-hidden="true">→</span>
+                  View profile <span aria-hidden="true"><ArrowRight size={16} /></span>
                 </span>
               </Link>
             ))}
@@ -148,7 +149,7 @@ export function InstructorProfilePage() {
 
   return (
     <div className="pub-page">
-      <Link className="back-link" to="/instructors">← All instructors</Link>
+      <Link className="back-link" to="/instructors"><ArrowLeft size={16} aria-hidden="true" /> All instructors</Link>
       <section className="pub-profile-header">
         <span className="pub-instructor-avatar pub-instructor-avatar-lg" aria-hidden="true">
           {profile.avatarUrl ? <img src={profile.avatarUrl} alt="" /> : initials(profile.name)}

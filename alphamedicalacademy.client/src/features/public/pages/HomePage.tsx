@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ArrowDown, ArrowRight, ArrowUpRight, Search, Sparkles } from 'lucide-react';
 import { apiRequest } from '../../../services/api';
 import { CourseCard } from '../../catalog/CourseCard';
 import type { CourseSummary, Department, PagedResult } from '../../catalog/types';
@@ -154,7 +155,7 @@ export function HomePage() {
             <label className="sr-only" htmlFor="hero-course-search">
               Search courses
             </label>
-            <span aria-hidden="true">⌕</span>
+            <span aria-hidden="true"><Search size={18} /></span>
             <input id="hero-course-search" name="search" placeholder="Search courses, topics, and skills" />
             <button className="button button-primary" type="submit">
               Search
@@ -162,14 +163,14 @@ export function HomePage() {
           </form>
           <div className="hero-actions">
             <Link className="button button-primary button-large" to="/courses">
-              Explore courses <span aria-hidden="true">→</span>
+              Explore courses <span aria-hidden="true"><ArrowRight size={16} /></span>
             </Link>
             <Link className="text-link" to="/about">
-              Discover our approach <span aria-hidden="true">↓</span>
+              Discover our approach <span aria-hidden="true"><ArrowDown size={16} /></span>
             </Link>
           </div>
           <div className="hero-note">
-            <span className="note-icon" aria-hidden="true">✦</span>
+            <span className="note-icon" aria-hidden="true"><Sparkles size={16} /></span>
             <span>Created for the people who care for people.</span>
           </div>
         </div>
@@ -198,14 +199,14 @@ export function HomePage() {
             </div>
           </div>
           <div className="art-card card-front">
-            <span className="tiny-seal">✦</span>
+            <span className="tiny-seal"><Sparkles size={14} aria-hidden="true" /></span>
             <span>
               <strong>Future-ready</strong>
               <small>Learning, with purpose</small>
             </span>
           </div>
-          <div className="art-spark spark-one">✳</div>
-          <div className="art-spark spark-two">✦</div>
+          <div className="art-spark spark-one" aria-hidden="true"><Sparkles size={24} /></div>
+          <div className="art-spark spark-two" aria-hidden="true"><Sparkles size={18} /></div>
         </div>
         <div className="hero-bottom-label">
           <span>01</span> EDUCATION FOR EVERY STAGE OF CARE
@@ -229,7 +230,7 @@ export function HomePage() {
           title="Explore your field."
           action={
             <Link className="text-link" to="/departments">
-              All departments <span aria-hidden="true">→</span>
+              All departments <span aria-hidden="true"><ArrowRight size={16} /></span>
             </Link>
           }
         />
@@ -248,7 +249,7 @@ export function HomePage() {
                 <span className="department-index">{String(index + 1).padStart(2, '0')}</span>
                 <span>{department.name}</span>
                 <span className="department-count">{department.publishedCourseCount} courses</span>
-                <span className="department-arrow" aria-hidden="true">↗</span>
+                <span className="department-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
               </Link>
             ))}
           </div>
@@ -266,7 +267,7 @@ export function HomePage() {
           title="Featured courses."
           action={
             <Link className="text-link" to="/courses">
-              View catalog <span aria-hidden="true">→</span>
+              View catalog <span aria-hidden="true"><ArrowRight size={16} /></span>
             </Link>
           }
         />
@@ -294,7 +295,7 @@ export function HomePage() {
             title="Popular courses."
             action={
               <Link className="text-link" to="/courses?sort=popular">
-                Browse all <span aria-hidden="true">→</span>
+                Browse all <span aria-hidden="true"><ArrowRight size={16} /></span>
               </Link>
             }
           />
@@ -317,7 +318,7 @@ export function HomePage() {
             title="New courses."
             action={
               <Link className="text-link" to="/courses">
-                See what's new <span aria-hidden="true">→</span>
+                See what's new <span aria-hidden="true"><ArrowRight size={16} /></span>
               </Link>
             }
           />
@@ -339,7 +340,7 @@ export function HomePage() {
           <div className="pub-benefit-grid">
             {data.benefits.map((benefit) => (
               <article className="pub-benefit-card" key={benefit.title}>
-                <span className="pub-benefit-icon" aria-hidden="true">{benefit.icon}</span>
+                <span className="pub-benefit-icon" aria-hidden="true"><Sparkles size={22} /></span>
                 <h3>{benefit.title}</h3>
                 <p>{benefit.description}</p>
               </article>
@@ -372,7 +373,7 @@ export function HomePage() {
             title="Top instructors."
             action={
               <Link className="text-link" to="/instructors">
-                Meet all educators <span aria-hidden="true">→</span>
+                Meet all educators <span aria-hidden="true"><ArrowRight size={16} /></span>
               </Link>
             }
           />
@@ -424,7 +425,7 @@ export function HomePage() {
             title="A plan for every stage."
             action={
               <Link className="text-link" to="/membership">
-                Compare plans <span aria-hidden="true">→</span>
+                Compare plans <span aria-hidden="true"><ArrowRight size={16} /></span>
               </Link>
             }
           />
@@ -447,7 +448,7 @@ export function HomePage() {
             title="Latest articles."
             action={
               <Link className="text-link" to="/blog">
-                All articles <span aria-hidden="true">→</span>
+                All articles <span aria-hidden="true"><ArrowRight size={16} /></span>
               </Link>
             }
           />
@@ -478,7 +479,7 @@ export function HomePage() {
           <h2>Make room for what’s next.</h2>
         </div>
         <Link className="button button-light button-large" to="/register">
-          Create your account <span aria-hidden="true">↗</span>
+          Create your account <span aria-hidden="true"><ArrowUpRight size={16} /></span>
         </Link>
       </section>
     </>

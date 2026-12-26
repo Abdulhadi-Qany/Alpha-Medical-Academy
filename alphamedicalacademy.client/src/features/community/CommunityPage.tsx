@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowUp } from 'lucide-react';
 import { ApiError } from '../../services/api';
 import { useAuth } from '../auth/authContext';
 import {
@@ -177,7 +178,7 @@ function DiscussionCard({ item }: { item: DiscussionListItem }) {
       <div className="community-card-meta">
         <span>{item.authorName}</span>
         {item.courseTitle && <span>{item.courseTitle}</span>}
-        <span>▲ {item.score}</span>
+        <span><ArrowUp size={13} aria-hidden="true" /> {item.score}</span>
         <span>{item.replyCount} replies</span>
         <span>{formatDate(item.lastActivityAtUtc)}</span>
       </div>

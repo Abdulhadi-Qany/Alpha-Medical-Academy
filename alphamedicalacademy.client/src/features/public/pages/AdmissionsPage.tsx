@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { getContentPage } from '../api';
 import { StateSection } from '../components';
 import { errorMessage } from '../utils';
@@ -61,10 +62,10 @@ export function AdmissionsPage() {
             <div className="pub-prose" dangerouslySetInnerHTML={{ __html: renderBody(page.body) }} />
             <div className="pub-cta-row">
               <Link className="button button-primary" to="/register">
-                Create your account <span aria-hidden="true">→</span>
+                Create your account <span aria-hidden="true"><ArrowRight size={16} /></span>
               </Link>
               <Link className="text-link" to="/courses">
-                Browse courses <span aria-hidden="true">↗</span>
+                Browse courses <span aria-hidden="true"><ArrowUpRight size={16} /></span>
               </Link>
             </div>
           </>

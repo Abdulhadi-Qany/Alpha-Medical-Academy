@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { GraduationCap } from 'lucide-react';
 import './instructor.css';
 import {
   getInstructorDiscussions,
@@ -247,7 +248,7 @@ export function InstructorDiscussionPage() {
                 {selectedPost.replies.map(reply => (
                   <div key={reply.id} className="instructor-card" style={{ borderLeft: reply.isInstructorReply ? '4px solid var(--accent, #2563eb)' : '4px solid var(--border, #e2e8f0)' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                      <strong>{reply.isInstructorReply ? `👨‍🏫 ${reply.studentName} (Instructor)` : reply.studentName}</strong>
+                      <strong>{reply.isInstructorReply ? <><GraduationCap size={15} aria-hidden="true" /> {reply.studentName} (Instructor)</> : reply.studentName}</strong>
                       <small>{formatDateTime(reply.createdAtUtc)}</small>
                     </div>
                     <p>{reply.content}</p>

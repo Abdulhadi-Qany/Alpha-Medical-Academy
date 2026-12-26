@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { useAuth } from '../../features/auth/authContext';
 import { useSeo } from '../../features/public/useSeo';
 import {
@@ -585,8 +586,8 @@ function QuizDetailModal({ open, onClose, loading, data, quizId, onRefresh }: an
                           </td>
                           <td>
                             <div className="action-btns">
-                              <button className="action-btn" disabled={busy || idx === 0} onClick={() => runAction(() => reorderQuizQuestion(quizId, q.id, q.position - 1))}>↑</button>
-                              <button className="action-btn" disabled={busy || idx === questions.length - 1} onClick={() => runAction(() => reorderQuizQuestion(quizId, q.id, q.position + 1))}>↓</button>
+                              <button className="action-btn" disabled={busy || idx === 0} onClick={() => runAction(() => reorderQuizQuestion(quizId, q.id, q.position - 1))} aria-label="Move up"><ArrowUp size={15} aria-hidden="true" /></button>
+                              <button className="action-btn" disabled={busy || idx === questions.length - 1} onClick={() => runAction(() => reorderQuizQuestion(quizId, q.id, q.position + 1))} aria-label="Move down"><ArrowDown size={15} aria-hidden="true" /></button>
                               <button className="action-btn action-btn--danger" disabled={busy} onClick={() => runAction(() => removeQuizQuestion(quizId, q.id))}>Remove</button>
                             </div>
                           </td>

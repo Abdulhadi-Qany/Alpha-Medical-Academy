@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 import type { CourseCategory, Department, PagedResult } from '../catalog/types';
 
@@ -107,8 +108,8 @@ export function InstructorCoursesPage() {
             <article className="instructor-course-row" key={course.id}>
               <div><h3>{course.title}</h3><p>{course.department} · {course.category}</p><span className={`course-status course-status-${course.status.toLowerCase()}`}>{course.status}</span></div>
               <div className="instructor-course-actions">
-                <Link className="text-link" to={`/instructor/courses/${course.id}/analytics`}>View analytics →</Link>
-                {course.status === 'Draft' || course.status === 'Rejected' ? <Link className="text-link" to={`/instructor/courses/${course.id}/content`}>Manage lessons →</Link> : null}
+                <Link className="text-link" to={`/instructor/courses/${course.id}/analytics`}>View analytics <ArrowRight size={14} aria-hidden="true" /></Link>
+                {course.status === 'Draft' || course.status === 'Rejected' ? <Link className="text-link" to={`/instructor/courses/${course.id}/content`}>Manage lessons <ArrowRight size={14} aria-hidden="true" /></Link> : null}
                 {course.status === 'Draft' || course.status === 'Rejected' ? <button className="button button-outline" disabled={submittingCourseId === course.id} onClick={() => submitForReview(course.id)} type="button">{submittingCourseId === course.id ? 'Submitting…' : 'Submit for review'}</button> : null}
               </div>
             </article>

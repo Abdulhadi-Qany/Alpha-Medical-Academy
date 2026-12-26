@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronDown, DoorOpen, HeartPulse, Menu, Monitor, PanelLeftClose, PanelLeftOpen, Search, Settings, Shield } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../features/auth/authContext';
 import { NotificationLink } from '../features/notifications/NotificationLink';
@@ -114,7 +115,7 @@ export function StudentLayout() {
       >
         <div className="portal-sidebar-header">
           <Link className="portal-brand" to="/student" aria-label="Alpha Medical Academy - Student Portal">
-            <span className="portal-brand-icon" aria-hidden="true">⚕️</span>
+            <span className="portal-brand-icon" aria-hidden="true"><HeartPulse size={22} /></span>
             <span className="portal-brand-text">Alpha Medical Academy</span>
           </Link>
           <button
@@ -124,7 +125,7 @@ export function StudentLayout() {
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             type="button"
           >
-            <span aria-hidden="true">{sidebarCollapsed ? '→' : '←'}</span>
+            <span aria-hidden="true">{sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</span>
           </button>
         </div>
         <nav className="portal-nav" role="navigation" aria-label="Main navigation">
@@ -174,7 +175,7 @@ export function StudentLayout() {
               aria-controls="mobile-drawer"
               type="button"
             >
-              <span aria-hidden="true">☰</span>
+              <span aria-hidden="true"><Menu size={20} /></span>
             </button>
             <nav className="breadcrumbs" aria-label="Breadcrumb" aria-live="polite">
               <ol>
@@ -195,6 +196,7 @@ export function StudentLayout() {
           <div className="topbar-center">
             <div className="global-search" ref={searchRef}>
               <label htmlFor="global-search" className="visually-hidden">Search courses, content, and help</label>
+              <span className="global-search-icon" aria-hidden="true"><Search size={16} /></span>
               <input
                 id="global-search"
                 type="search"
@@ -239,7 +241,7 @@ export function StudentLayout() {
                 type="button"
               >
                 <span className="lang-flag" aria-hidden="true">{LOCALE_INFO[getCurrentLanguage()].nativeName}</span>
-                <span className="lang-chevron" aria-hidden="true">▾</span>
+                <span className="lang-chevron" aria-hidden="true"><ChevronDown size={16} /></span>
               </button>
               {langMenuOpen && (
                 <div className="lang-dropdown" role="menu">
@@ -273,7 +275,7 @@ export function StudentLayout() {
                   onError={(e) => { e.currentTarget.src = ''; e.currentTarget.style.display = 'none'; }}
                 />
                 <span className="profile-name">{user.firstName} {user.lastName}</span>
-                <span className="profile-chevron" aria-hidden="true">▾</span>
+                <span className="profile-chevron" aria-hidden="true"><ChevronDown size={16} /></span>
               </button>
               {profileMenuOpen && (
                 <div className="profile-dropdown" role="menu">
@@ -286,13 +288,13 @@ export function StudentLayout() {
                   </div>
                   <div className="profile-dropdown-divider" />
                   <Link to="/student/account" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                    <span className="profile-dropdown-icon" aria-hidden="true">⚙️</span> Settings
+                    <span className="profile-dropdown-icon" aria-hidden="true"><Settings size={16} /></span> Settings
                   </Link>
                   <Link to="/student/security" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                    <span className="profile-dropdown-icon" aria-hidden="true">🔐</span> Security
+                    <span className="profile-dropdown-icon" aria-hidden="true"><Shield size={16} /></span> Security
                   </Link>
                   <Link to="/student/sessions" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                    <span className="profile-dropdown-icon" aria-hidden="true">🖥️</span> Sessions
+                    <span className="profile-dropdown-icon" aria-hidden="true"><Monitor size={16} /></span> Sessions
                   </Link>
                   <div className="profile-dropdown-divider" />
                   <button
@@ -301,7 +303,7 @@ export function StudentLayout() {
                     onClick={async () => { await signOut(); navigate('/login', { replace: true }); }}
                     type="button"
                   >
-                    <span className="profile-dropdown-icon" aria-hidden="true">🚪</span> Sign out
+                    <span className="profile-dropdown-icon" aria-hidden="true"><DoorOpen size={16} /></span> Sign out
                   </button>
                 </div>
               )}

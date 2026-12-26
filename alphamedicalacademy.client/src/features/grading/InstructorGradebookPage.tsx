@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router-dom';
+import { AlertTriangle, ArrowRight } from 'lucide-react';
 import { useSeo } from '../public/useSeo';
 import {
   getGradebook,
@@ -124,7 +125,7 @@ function StudentGradeActions({ busy, onAdjust, onHistory }: {
       <div className="history-title">Adjustment history <button className="action-btn" onClick={() => setMode('none')}>Close</button></div>
       {history === null ? <div>Loading…</div> : history.length === 0 ? <div>No adjustments recorded</div> : (
         <ul>{history.map((h) => (
-          <li key={h.id}>{h.oldPercentage.toFixed(2)}% → {h.newPercentage.toFixed(2)}% — {h.reason || 'no reason'} ({new Date(h.createdAtUtc).toLocaleString()})</li>
+          <li key={h.id}>{h.oldPercentage.toFixed(2)}% <ArrowRight size={13} aria-hidden="true" /> {h.newPercentage.toFixed(2)}% — {h.reason || 'no reason'} ({new Date(h.createdAtUtc).toLocaleString()})</li>
         ))}</ul>
       )}
     </div>
@@ -716,7 +717,7 @@ export function InstructorGradebookPage() {
         <div><span>Pending Grading</span><strong>{data.pendingCount}</strong></div>
         {data.weightNormalization && data.weightNormalization.applied && (
           <div className="normalization-notice">
-            <span>⚠</span> Weights normalized: active categories sum to {data.weightNormalization.activeWeightSum}% ({data.weightNormalization.inactiveCount} inactive). Normalized weights applied.
+            <span><AlertTriangle size={16} aria-hidden="true" /></span> Weights normalized: active categories sum to {data.weightNormalization.activeWeightSum}% ({data.weightNormalization.inactiveCount} inactive). Normalized weights applied.
           </div>
         )}
       </div>

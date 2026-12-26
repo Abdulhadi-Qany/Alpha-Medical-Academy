@@ -1,4 +1,5 @@
 import { Component, type ReactNode, type ErrorInfo } from 'react';
+import { Lock, Search, Wrench } from 'lucide-react';
 import { ErrorState } from './PageComponents';
 
 interface ErrorBoundaryProps {
@@ -64,7 +65,7 @@ export function NotFoundPage() {
       title="Page not found"
       message="The page you're looking for doesn't exist or has been moved."
       action={{ label: 'Go to Dashboard', href: '/student', variant: 'primary' }}
-      icon="🔍"
+      icon={<Search size={40} aria-hidden="true" />}
     />
   );
 }
@@ -75,7 +76,7 @@ export function AccessDeniedPage() {
       title="Access denied"
       message="You don't have permission to access this page."
       action={{ label: 'Go to Dashboard', href: '/student', variant: 'primary' }}
-      icon="🔒"
+      icon={<Lock size={40} aria-hidden="true" />}
     />
   );
 }
@@ -85,7 +86,7 @@ export function MaintenancePage() {
     <ErrorState
       title="Under maintenance"
       message="This feature is temporarily unavailable. Please check back later."
-      icon="🔧"
+      icon={<Wrench size={40} aria-hidden="true" />}
     />
   );
 }

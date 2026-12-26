@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { ClipboardList } from 'lucide-react';
 import { useSeo } from '../../features/public/useSeo';
 import { getMyQuizAttempts, type QuizAttemptHistoryResponse } from './quizApi';
 import './QuizDashboardPage.css';
@@ -161,7 +162,7 @@ export function QuizDashboardPage() {
         </>
       ) : (
         <div className="dashboard-empty">
-          <span className="empty-icon" aria-hidden="true">📝</span>
+          <span className="empty-icon" aria-hidden="true"><ClipboardList size={28} /></span>
           <h2>No quiz attempts yet</h2>
           <p>Start taking quizzes to see your progress here.</p>
           <Link className="button button-primary" to="/courses/discover">Discover Courses</Link>

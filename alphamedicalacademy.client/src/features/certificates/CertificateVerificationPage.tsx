@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 
 interface Verification {
@@ -66,7 +67,7 @@ export function CertificateVerificationPage() {
           <p className="certificate-valid">Status: Valid</p>
         )}
       </div>
-      <Link className="text-link" to="/courses">Explore the course catalog →</Link>
+      <Link className="text-link" to="/courses">Explore the course catalog <ArrowRight size={14} aria-hidden="true" /></Link>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { ApiError } from '../../services/api';
 import {
   approveCourse,
@@ -132,7 +133,7 @@ export function CourseManagementList() {
         <div className="catalog-error catalog-error-panel" role="alert">
           <strong>Courses could not be loaded.</strong>
           <span>{error}</span>
-          <button className="text-link" onClick={() => setRetryCount((c) => c + 1)} type="button">Try again →</button>
+          <button className="text-link" onClick={() => setRetryCount((c) => c + 1)} type="button">Try again <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
       )}
 
@@ -160,7 +161,7 @@ export function CourseManagementList() {
             Apply
           </button>
           <Link className="button button-outline" to="/course-management/create">
-            Create course →
+            Create course <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
       </div>

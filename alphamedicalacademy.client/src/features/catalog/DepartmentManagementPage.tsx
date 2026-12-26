@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import {
   getDepartments,
   createDepartment,
@@ -237,9 +238,9 @@ export function DepartmentManagementPage() {
             )}
             {editingId !== dept.id && (dept.contactEmail || dept.contactPhone || dept.officeLocation) && (
               <div className="dept-contact">
-                {dept.contactEmail && <span>✉ {dept.contactEmail}</span>}
-                {dept.contactPhone && <span>📞 {dept.contactPhone}</span>}
-                {dept.officeLocation && <span>📍 {dept.officeLocation}</span>}
+                {dept.contactEmail && <span><Mail size={14} aria-hidden="true" /> {dept.contactEmail}</span>}
+                {dept.contactPhone && <span><Phone size={14} aria-hidden="true" /> {dept.contactPhone}</span>}
+                {dept.officeLocation && <span><MapPin size={14} aria-hidden="true" /> {dept.officeLocation}</span>}
               </div>
             )}
             <div className="dept-meta">

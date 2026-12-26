@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { getCourseTypes, getCourseTypeDetail, type PublicCourseTypeDetail } from './publicCatalogApi';
 import { errorMessage } from '../public/utils';
 import { useSeo } from '../public/useSeo';
@@ -72,7 +73,7 @@ export function CourseTypesPage() {
                 <span className={`pub-category-count ${courseType.isActive ? 'is-active' : 'is-inactive'}`}>
                   {courseType.isActive ? 'Active' : 'Inactive'}
                 </span>
-                <span className="department-arrow" aria-hidden="true">↗</span>
+                <span className="department-arrow" aria-hidden="true"><ArrowUpRight size={18} /></span>
               </Link>
             ))}
           </div>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight, ClipboardCheck } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 
 interface AssignmentSummary {
@@ -65,7 +66,7 @@ export function AssignmentDashboardPage() {
       </div>
 
       {assignments === null && !error && <div className="catalog-loading" role="status">Loading assignments…</div>}
-      {error && <div className="catalog-error catalog-error-panel" role="alert"><strong>Your assignments couldn’t be loaded.</strong><span>{error}</span><button className="text-link" type="button" onClick={() => { setError(null); setAssignments(null); setRetryCount((count) => count + 1); }}>Try again →</button></div>}
+      {error && <div className="catalog-error catalog-error-panel" role="alert"><strong>Your assignments couldn’t be loaded.</strong><span>{error}</span><button className="text-link" type="button" onClick={() => { setError(null); setAssignments(null); setRetryCount((count) => count + 1); }}>Try again <ArrowRight size={14} aria-hidden="true" /></button></div>}
 
       {assignments !== null && !error && (
         <>
@@ -83,7 +84,7 @@ export function AssignmentDashboardPage() {
           </div>
 
           {visibleAssignments.length === 0 ? (
-            <div className="empty-panel"><span className="empty-icon" aria-hidden="true">✓</span><h2>No assignments in this view</h2><p>Assignments from your published course enrollments will appear here.</p></div>
+            <div className="empty-panel"><span className="empty-icon" aria-hidden="true"><ClipboardCheck size={28} /></span><h2>No assignments in this view</h2><p>Assignments from your published course enrollments will appear here.</p></div>
           ) : (
             <div className="assignment-dashboard-list">
               {visibleAssignments.map((assignment) => (

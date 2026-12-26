@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { ClipboardList } from 'lucide-react';
 import { useSeo } from '../public/useSeo';
 import { getMyExamAttempts, type ExamAttemptHistoryResponse } from './examApi';
 import './exam.css';
@@ -136,7 +137,7 @@ export function ExamDashboardPage() {
         </>
       ) : (
         <div className="dashboard-empty">
-          <span className="empty-icon" aria-hidden="true">📝</span>
+          <span className="empty-icon" aria-hidden="true"><ClipboardList size={28} /></span>
           <h2>No exam attempts yet</h2>
           <p>Start taking exams to see your progress here.</p>
           <Link className="button button-primary" to="/courses/discover">Discover Courses</Link>

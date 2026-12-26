@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 
 interface Profile {
@@ -61,7 +62,7 @@ export function AdminProfileReviewPage() {
 
   return (
     <section className="dashboard-page admin-profile-page">
-      <Link className="back-link" to="/admin/users">← Users</Link>
+      <Link className="back-link" to="/admin/users"><ArrowLeft size={16} aria-hidden="true" /> Users</Link>
       <div className="eyebrow">Administration</div>
       <h1>Profile review</h1>
       {error && <p className="catalog-error" role="alert">{error}</p>}

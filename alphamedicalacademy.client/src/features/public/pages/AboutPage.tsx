@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { getContentPage } from '../api';
 import { StateSection } from '../components';
 import { errorMessage } from '../utils';
@@ -61,7 +62,7 @@ export function AboutPage() {
         )}
         <div className="pub-cta-row">
           <Link className="button button-primary button-large" to="/courses">
-            Explore courses <span aria-hidden="true">→</span>
+            Explore courses <span aria-hidden="true"><ArrowRight size={16} /></span>
           </Link>
           <Link className="button button-outline button-large" to="/instructors">
             Meet our educators

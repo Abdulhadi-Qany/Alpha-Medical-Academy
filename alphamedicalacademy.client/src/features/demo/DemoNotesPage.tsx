@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { api } from '../../services/api';
 import {
@@ -106,7 +107,7 @@ export function DemoNotesPage() {
     { key: 'title', header: t('common.title'), accessor: (note: DemoNote) => <strong>{note.title}</strong> },
     { key: 'content', header: t('common.content'), accessor: (note: DemoNote) => <span className="max-w-xs truncate block">{note.content}</span> },
     { key: 'tags', header: t('common.tags'), accessor: (note: DemoNote) => note.tags || '—' },
-    { key: 'isPinned', header: t('common.pinned'), accessor: (note: DemoNote) => note.isPinned ? '✓' : '—' },
+    { key: 'isPinned', header: t('common.pinned'), accessor: (note: DemoNote) => note.isPinned ? <Check size={16} aria-label="Pinned" /> : '—' },
     { key: 'updatedAt', header: t('common.lastUpdated'), accessor: (note: DemoNote) => new Date(note.updatedAtUtc).toLocaleDateString() },
   ];
 
