@@ -1,0 +1,216 @@
+.student-certificates-page {
+    width: min(100%, 1180px);
+    margin: 0 auto;
+    display: grid;
+    gap: 20px;
+}
+
+.student-certificates-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.student-certificates-header h1 {
+    margin: 8px 0 6px;
+    color: var(--blue-deep);
+    font-family: var(--serif);
+    font-size: clamp(24px, 2.6vw, 30px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.student-certificates-header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.certificate-count-chip {
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--teal);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.certificate-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.certificate-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 1px 2px rgba(24, 51, 49, 0.04);
+}
+
+.certificate-skeleton {
+    min-height: 240px;
+    background: linear-gradient(90deg, var(--paper) 0%, var(--canvas) 50%, var(--paper) 100%);
+    background-size: 200% 100%;
+    animation: certificate-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes certificate-shimmer {
+    to { background-position: -200% 0; }
+}
+
+.certificate-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.certificate-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: var(--canvas);
+    color: var(--gold);
+}
+
+.certificate-status {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.certificate-status.is-issued {
+    color: var(--teal);
+    border-color: var(--teal);
+    background: var(--canvas);
+}
+
+.certificate-status.is-revoked {
+    color: var(--color-status-error);
+    border-color: var(--color-status-error);
+    background: var(--color-status-error-bg);
+}
+
+.certificate-card h2 {
+    margin: 0;
+    color: var(--blue-deep);
+    font-family: var(--serif);
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.certificate-recipient {
+    margin: 0;
+    color: var(--teal);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.certificate-meta {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+}
+
+.certificate-meta div {
+    min-width: 0;
+}
+
+.certificate-meta dt {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+}
+
+.certificate-meta dd {
+    margin: 2px 0 0;
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.certificate-revoked-reason {
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--color-status-error-bg);
+    color: var(--color-status-error);
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.certificate-action {
+    margin-top: auto;
+    justify-content: center;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+}
+
+.certificate-empty {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 40px 24px;
+    text-align: center;
+    border: 1px dashed var(--line);
+    border-radius: 16px;
+    background: var(--paper);
+}
+
+.certificate-empty h2 {
+    margin: 0;
+    color: var(--blue-deep);
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.certificate-empty p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+    max-width: 460px;
+}
+
+@media (max-width: 640px) {
+    .certificate-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .certificate-meta {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .certificate-skeleton {
+        animation: none;
+    }
+}

@@ -16,6 +16,8 @@ import { CourseDiscussionsPage } from './features/learning/CourseDiscussionsPage
 import { AcademicReviewPage } from './features/learning/AcademicReviewPage';
 import { AssignmentDashboardPage } from './features/learning/AssignmentDashboardPage';
 import { CertificateVerificationPage } from './features/certificates/CertificateVerificationPage';
+import { StudentCertificatesPage } from './features/certificates/StudentCertificatesPage';
+import { StudentAnnouncementsPage } from './features/dashboard/StudentAnnouncementsPage';
 import { CertificateTemplatesPage } from './features/certificates/CertificateTemplatesPage';
 import { CertificateAdministrationPage } from './features/certificates/CertificateAdministrationPage';
 import { CheckoutPage } from './features/payments/CheckoutPage';
@@ -132,6 +134,7 @@ import './App.css';
 import './features/public/public.css';
 import './features/profile/profile.css';
 import './features/dashboard/dashboard.css';
+import './features/certificates/StudentCertificatesPage.css';
 import './features/course-management/curriculum.css';
 import './features/course-management/lesson-content.css';
 import './features/course-management/resource-manager.css';
@@ -207,7 +210,7 @@ function App() {
           <Route
             element={
               <ErrorBoundary>
-                <ProtectedRoute>
+                <ProtectedRoute roles={["Student"]}>
                   <Outlet />
                 </ProtectedRoute>
               </ErrorBoundary>
@@ -216,6 +219,8 @@ function App() {
             <Route path="student" element={<DashboardPage />} />
             <Route path="student/calendar" element={<StudentCalendarPage />} />
             <Route path="student/notifications" element={<NotificationsPage />} />
+            <Route path="student/announcements" element={<StudentAnnouncementsPage />} />
+            <Route path="student/certificates" element={<StudentCertificatesPage />} />
             <Route path="student/ai" element={<AiAssistantPage />} />
             <Route path="demo/notes" element={<DemoNotesPage />} />
             <Route path="student/wishlist" element={<WishlistPage />} />
@@ -277,6 +282,7 @@ function App() {
           <Route element={<AdminTagsPage />} path="admin/tags/manage" />
           <Route element={<ProtectedRoute permissions={["moderation.manage"]}><ModerationPage /></ProtectedRoute>} path="admin/community/moderation" />
           <Route element={<ProtectedRoute permissions={["messaging.manage"]}><MessagingAdministrationPage /></ProtectedRoute>} path="admin/messaging" />
+          <Route element={<NotificationsPage />} path="admin/notifications" />
         </Route>
         <Route element={<ErrorBoundary><ProtectedRoute><CheckoutPage /></ProtectedRoute></ErrorBoundary>} path="checkout" />
         <Route element={<ErrorBoundary><ProtectedRoute><MyPaymentsPage /></ProtectedRoute></ErrorBoundary>} path="payments" />
@@ -295,6 +301,7 @@ function App() {
           <Route element={<InstructorExamManagementPage />} path="instructor/exams" />
           <Route element={<InstructorDiscussionPage />} path="instructor/discussions" />
           <Route element={<CoInstructorManagementPage />} path="instructor/co-instructors" />
+          <Route element={<NotificationsPage />} path="instructor/notifications" />
         </Route>
         <Route element={<ErrorBoundary><ProtectedRoute roles={["Instructor"]}><SettingsLayout /></ProtectedRoute></ErrorBoundary>}>
           <Route element={<SettingsOverviewPage />} path="instructor/settings" />

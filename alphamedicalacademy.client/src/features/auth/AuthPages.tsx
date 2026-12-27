@@ -4,7 +4,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { ApiError, apiRequest, type User } from '../../services/api';
 import { useAuth } from './authContext';
 import { PasswordField } from './PasswordField';
-import { getHomePathForRoles, getHomePathForUser } from './roleHome';
+import { getReturnPathForRoles } from './roleHome';
 
 type AuthMode = 'login' | 'register';
 
@@ -33,7 +33,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const [registerStep, setRegisterStep] = useState<RegisterStep>('account');
 
   if (user && !isSubmitting) {
-    const destination = (location.state as { from?: string } | null)?.from ?? getHomePathForUser(user);
+    const destination = getReturnPathForRoles(user.roles, (location.state as { from?: unknown } | null)?.from);
     return <Navigate to={destination} replace />;
   }
   const isRegister = mode === 'register';
@@ -69,8 +69,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         return;
       }
       const me = await apiRequest<User>('/auth/me');
-      const defaultDestination = getHomePathForRoles(me.roles);
-      const destination = (location.state as { from?: string } | null)?.from ?? defaultDestination;
+      const destination = getReturnPathForRoles(me.roles, (location.state as { from?: unknown } | null)?.from);
       navigate(destination, { replace: true });
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : 'We could not complete your request. Please try again.');
@@ -94,8 +93,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
       if (typeof code !== 'string') throw new Error('Enter your verification code.');
       await completeMfaLogin(email, password, code, rememberMe);
       const me = await apiRequest<User>('/auth/me');
-      const defaultDestination = getHomePathForRoles(me.roles);
-      const destination = (location.state as { from?: string } | null)?.from ?? defaultDestination;
+      const destination = getReturnPathForRoles(me.roles, (location.state as { from?: unknown } | null)?.from);
       navigate(destination, { replace: true });
     } catch (requestError) {
       setError(requestError instanceof ApiError ? requestError.message : 'We could not verify your code. Please try again.');

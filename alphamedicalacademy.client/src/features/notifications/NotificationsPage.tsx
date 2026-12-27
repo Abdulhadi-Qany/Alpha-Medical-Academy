@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, ArrowRight, BellOff } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
+import { useAuth } from '../auth/authContext';
+import { getHomePathForRoles } from '../auth/roleHome';
 
 interface Notification {
   id: string;
@@ -55,6 +57,9 @@ const CHANNEL_LABELS: Record<string, string> = {
 };
 
 export function NotificationsPage() {
+  const { user } = useAuth();
+  const backPath = user ? getHomePathForRoles(user.roles) : '/student';
+  const backLabel = user && !user.roles.includes('Student') ? 'Back to dashboard' : 'My learning';
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState('');
   const [refresh, setRefresh] = useState(0);
@@ -216,7 +221,7 @@ export function NotificationsPage() {
 
   return (
     <section className="dashboard-page notifications-page">
-      <Link className="back-link" to="/student"><ArrowLeft size={16} aria-hidden="true" /> My learning</Link>
+      <Link className="back-link" to={backPath}><ArrowLeft size={16} aria-hidden="true" /> {backLabel}</Link>
       <div className="notifications-heading"><div><div className="eyebrow">Your account</div><h1>Notifications</h1></div><div className="notifications-actions">{(currentLoad?.result?.unreadCount ?? 0) > 0 && <button className="button button-outline" disabled={saving} onClick={() => void markAllRead()} type="button">Mark all as read</button>}<button className="button button-outline" onClick={() => setShowPreferences((value) => !value)} type="button">Preferences</button></div></div>
       {actionError && <p className="catalog-error" role="alert">{actionError}</p>}
       {showPreferences && <div className="notification-preferences">

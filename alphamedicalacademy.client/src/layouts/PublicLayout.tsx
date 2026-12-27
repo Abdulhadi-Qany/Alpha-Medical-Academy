@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { ArrowRight, ArrowUpRight, ChevronDown, Copyright, Globe, Search } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../features/auth/authContext';
+import { getHomePathForUser } from '../features/auth/roleHome';
 import { NotificationLink } from '../features/notifications/NotificationLink';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import { ToastViewport } from '../components/ToastViewport';
@@ -129,6 +130,8 @@ export function PublicLayout() {
   const isAdmin = user?.roles.includes('SuperAdministrator') ?? false;
   const canManageCourses = user?.permissions.includes('courses.manage') ?? false;
   const canReview = canManageCourses && (user?.permissions.includes('courses.review') ?? false);
+  const homePath = user ? getHomePathForUser(user) : '/student';
+  const homeLabel = user && (isAdmin || user.roles.includes('Instructor')) ? 'Workspace' : 'My learning';
 
   return (
     <div className="site-shell">
@@ -297,7 +300,7 @@ export function PublicLayout() {
                       <strong>{user.firstName} {user.lastName}</strong>
                       <span>{user.email}</span>
                     </div>
-                    <Link to="/student">My learning</Link>
+                    <Link to={homePath}>{homeLabel}</Link>
                     <Link to="/student/wishlist">Wishlist</Link>
                     <Link to="/student/assignments">Assignments</Link>
                     <Link to="/student/account">Account settings</Link>
@@ -351,7 +354,7 @@ export function PublicLayout() {
           <div className="mobile-nav-footer">
             {user ? (
               <>
-                <Link className="button button-outline" to="/student" onClick={() => setMobileOpen(false)}>My learning</Link>
+                <Link className="button button-outline" to={homePath} onClick={() => setMobileOpen(false)}>{homeLabel}</Link>
                 <button className="button button-quiet" onClick={handleSignOut} type="button">Sign out</button>
               </>
             ) : (

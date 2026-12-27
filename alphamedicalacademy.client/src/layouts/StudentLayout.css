@@ -1269,3 +1269,435 @@
   white-space: nowrap;
   border: 0;
 }
+
+/* Student portal shell refresh: grouped navigation, student profile footer and topbar shortcuts */
+.portal-sidebar {
+  border-right: 0;
+  border-inline-end: 1px solid var(--color-border);
+}
+
+.portal-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.portal-brand-name {
+  max-width: 150px;
+  font-family: var(--font-family-serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.12;
+}
+
+.portal-brand-text small {
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.portal-sidebar.collapsed .portal-brand-text {
+  opacity: 0;
+  width: 0;
+}
+
+.portal-sidebar.collapsed .portal-brand-text small {
+  display: none;
+}
+
+.portal-sidebar.mobile-open .portal-brand-text {
+  display: flex;
+}
+
+.nav-section-title {
+  color: var(--color-text-secondary);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.nav-link {
+  position: relative;
+  min-height: 38px;
+  border-radius: var(--radius-md);
+}
+
+.nav-link.active {
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-link);
+  font-weight: 600;
+}
+
+.nav-link.active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-text-link);
+}
+
+[dir='rtl'] .nav-link.active::before {
+  border-radius: 3px 0 0 3px;
+}
+
+.nav-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+}
+
+.portal-sidebar.collapsed .nav-link {
+  min-height: 40px;
+}
+
+.sidebar-student-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-bg-primary);
+}
+
+.sidebar-student-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.sidebar-student-link:focus-visible,
+.sidebar-signout:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.sidebar-avatar {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.sidebar-avatar-empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-brand-primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sidebar-student-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.sidebar-student-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sidebar-student-info small {
+  color: var(--color-text-secondary);
+  font-size: 10px;
+}
+
+.sidebar-signout {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.sidebar-signout:hover {
+  color: var(--color-status-error);
+  background: var(--color-status-error-bg);
+}
+
+.portal-sidebar.collapsed .sidebar-student-card {
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 4px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.portal-sidebar.collapsed .sidebar-student-info {
+  display: none;
+}
+
+.portal-sidebar.collapsed .sidebar-avatar {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+}
+
+@media (max-width: 1024px) {
+  .portal-sidebar.mobile-open .sidebar-student-card {
+    flex-direction: row;
+    padding: 8px;
+    border-color: var(--color-border);
+    background: var(--color-bg-primary);
+  }
+
+  .portal-sidebar.mobile-open .sidebar-student-info {
+    display: flex;
+  }
+}
+
+/* Topbar shortcuts, search states and right-to-left support */
+.topbar-icon-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.topbar-icon-button:hover {
+  border-color: var(--color-brand-primary);
+  background: var(--color-bg-hover);
+  color: var(--color-text-link);
+}
+
+.topbar-icon-button:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.topbar-icon-button.notification-header-link {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+}
+
+.topbar-icon-button.notification-header-link:hover {
+  border-color: var(--color-brand-primary);
+  background: var(--color-bg-hover);
+  color: var(--color-text-link);
+}
+
+.notification-header-link .notification-badge {
+  position: absolute;
+  top: -5px;
+  inset-inline-end: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border: 2px solid var(--color-bg-secondary);
+  font-size: 9px;
+}
+
+.topbar-theme .theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.topbar-theme .theme-toggle > span {
+  display: none;
+}
+
+.topbar-theme .theme-toggle select {
+  height: 36px;
+  max-width: 112px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-bg-primary);
+  color: var(--color-text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.topbar-theme .theme-toggle select:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: 2px;
+}
+
+.global-search input {
+  padding: var(--space-2) var(--space-3);
+  padding-inline-start: var(--space-10);
+}
+
+.global-search-icon {
+  left: auto;
+  inset-inline-start: var(--space-3);
+}
+
+.search-result-state {
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.search-results a:focus-visible {
+  outline: 2px solid var(--color-border-focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-md);
+}
+
+.profile-trigger {
+  max-width: 230px;
+}
+
+.profile-name {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-avatar-empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-brand-primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.profile-dropdown-avatar.profile-avatar-empty {
+  flex: 0 0 48px;
+  font-size: 16px;
+}
+
+.lang-flag {
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lang-dropdown,
+.profile-dropdown,
+.notification-dropdown {
+  right: auto;
+  inset-inline-end: 0;
+}
+
+.notification-dropdown {
+  width: min(360px, calc(100vw - 24px));
+}
+
+@media (max-width: 1280px) {
+  .portal-topbar {
+    gap: var(--space-2);
+    padding: 0 var(--space-3);
+  }
+
+  .topbar-right {
+    gap: var(--space-1);
+  }
+
+  .profile-name {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .breadcrumbs {
+    display: none;
+  }
+
+  .portal-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+  }
+
+  .profile-chevron,
+  .lang-chevron {
+    display: none;
+  }
+
+  .lang-trigger {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .lang-flag {
+    max-width: 52px;
+  }
+
+  .topbar-theme .theme-toggle select {
+    max-width: 88px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 760px) {
+  .portal-topbar {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: 'left right' 'center center';
+    height: auto;
+    min-height: 64px;
+    padding: var(--space-2) var(--space-3);
+    row-gap: var(--space-2);
+  }
+
+  .topbar-left {
+    grid-area: left;
+  }
+
+  .topbar-center {
+    grid-area: center;
+  }
+
+  .topbar-right {
+    grid-area: right;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .global-search {
+    max-width: none;
+  }
+
+  .portal-content {
+    padding: var(--space-4) var(--space-3);
+  }
+}

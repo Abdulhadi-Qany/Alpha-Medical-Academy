@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Bell } from 'lucide-react';
 import { ApiError, apiRequest } from '../../services/api';
 import { useAuth } from '../auth/authContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 import { notificationChangeEvent } from './NotificationsPage';
 
 interface RecentNotification {
@@ -16,6 +18,7 @@ interface RecentNotification {
 
 export function NotificationLink() {
   const { user } = useAuth();
+  const { t, language } = useTranslation();
   const [unreadCount, setUnreadCount] = useState<{ userId: string; count: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<RecentNotification[] | null>(null);
@@ -69,32 +72,39 @@ export function NotificationLink() {
 
   if (!user) return null;
   const count = unreadCount?.userId === user.id ? unreadCount.count : 0;
+  const notificationsPath = user.roles.includes('SuperAdministrator')
+    ? '/admin/notifications'
+    : user.roles.includes('Instructor')
+      ? '/instructor/notifications'
+      : '/student/notifications';
 
   return (
     <div className="notification-menu" ref={containerRef}>
       <button
         aria-expanded={open}
         aria-haspopup="true"
-        className="button button-quiet header-dashboard notification-header-link"
+        aria-label={count > 0 ? `${t('notifications.notifications')} (${t('notifications.unreadCount')}: ${count})` : t('notifications.notifications')}
+        title={t('notifications.notifications')}
+        className="button button-quiet header-dashboard notification-header-link topbar-icon-button"
         onClick={() => setOpen((value) => !value)}
         type="button"
       >
-        Notifications
-        {count > 0 && <span className="notification-badge" aria-label={`${count} unread`}>{count > 99 ? '99+' : count}</span>}
-        {count < 0 && <span className="notification-badge notification-badge-error" aria-label="Unread count unavailable" title="Unread count unavailable">!</span>}
+        <Bell size={18} aria-hidden="true" />
+        {count > 0 && <span className="notification-badge" aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+        {count < 0 && <span className="notification-badge notification-badge-error" aria-label={t('notifications.unreadCount')} title={t('notifications.unreadCount')}>!</span>}
       </button>
       {open && (
         <div className="notification-dropdown">
           <div className="notification-dropdown-head">
-            <strong>Notifications</strong>
-            <Link onClick={() => setOpen(false)} to="/student/notifications">View all</Link>
+            <strong>{t('notifications.notifications')}</strong>
+            <Link onClick={() => setOpen(false)} to={notificationsPath}>{t('notifications.viewAll')}</Link>
           </div>
           {items === null ? (
-            <p className="notification-dropdown-empty" role="status">Loading…</p>
+            <p className="notification-dropdown-empty" role="status">{t('common.loading')}</p>
           ) : error ? (
             <p className="notification-dropdown-empty" role="alert">{error}</p>
           ) : items.length === 0 ? (
-            <p className="notification-dropdown-empty">You’re all caught up.</p>
+            <p className="notification-dropdown-empty">{t('notifications.noNotifications')}</p>
           ) : (
             <ul className="notification-dropdown-list">
               {items.map((notification) => (
@@ -102,11 +112,11 @@ export function NotificationLink() {
                   <Link
                     className={notification.readAtUtc ? '' : 'is-unread'}
                     onClick={() => setOpen(false)}
-                    to={notification.link ?? '/student/notifications'}
+                    to={notification.link ?? notificationsPath}
                   >
                     <span className="notification-dropdown-title">{notification.title}</span>
                     <span className="notification-dropdown-message">{notification.message}</span>
-                    <time dateTime={notification.createdAtUtc}>{formatDate(notification.createdAtUtc)}</time>
+                    <time dateTime={notification.createdAtUtc}>{formatDate(notification.createdAtUtc, language)}</time>
                   </Link>
                 </li>
               ))}
@@ -118,8 +128,8 @@ export function NotificationLink() {
   );
 }
 
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+function formatDate(value: string, locale: string | undefined): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 
 function messageFor(error: unknown): string {

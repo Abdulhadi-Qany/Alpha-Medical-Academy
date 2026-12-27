@@ -223,25 +223,37 @@ public sealed class SearchController(ApplicationDbContext dbContext, ICurrentUse
     {
         var parameter = System.Linq.Expressions.Expression.Parameter(typeof(T), "e");
         System.Linq.Expressions.Expression? combined = null;
+        var toLowerMethod = typeof(string).GetMethod(nameof(string.ToLower), Type.EmptyTypes)!;
+        var containsMethod = typeof(string).GetMethod(nameof(string.Contains), new[] { typeof(string) })!;
+        var emptyString = System.Linq.Expressions.Expression.Constant(string.Empty);
 
         foreach (var term in terms)
         {
-            var termLower = term.ToLowerInvariant();
-            var termConstant = System.Linq.Expressions.Expression.Constant(termLower);
-            System.Linq.Expressions.Expression termPredicate = System.Linq.Expressions.Expression.Constant(false);
+            var termConstant = System.Linq.Expressions.Expression.Constant(term.ToLowerInvariant());
+            System.Linq.Expressions.Expression? termPredicate = null;
 
             foreach (var selector in stringSelectors)
             {
-                var propertyAccess = System.Linq.Expressions.Expression.Invoke(selector, parameter);
-                var toLower = System.Linq.Expressions.Expression.Call(propertyAccess, "ToLowerInvariant", Type.EmptyTypes);
-                var contains = System.Linq.Expressions.Expression.Call(toLower, "Contains", Type.EmptyTypes, termConstant);
-                termPredicate = System.Linq.Expressions.Expression.OrElse(termPredicate, contains);
+                // Inline the selector body instead of using Expression.Invoke so EF Core can translate the predicate to SQL.
+                var propertyAccess = new ParameterReplacer(selector.Parameters[0], parameter).Visit(selector.Body)!;
+                var nonNullValue = System.Linq.Expressions.Expression.Coalesce(propertyAccess, emptyString);
+                var toLower = System.Linq.Expressions.Expression.Call(nonNullValue, toLowerMethod);
+                var contains = System.Linq.Expressions.Expression.Call(toLower, containsMethod, termConstant);
+                termPredicate = termPredicate == null ? contains : System.Linq.Expressions.Expression.OrElse(termPredicate, contains);
             }
 
-            combined = combined == null ? termPredicate : System.Linq.Expressions.Expression.AndAlso(combined, termPredicate);
+            if (termPredicate != null)
+                combined = combined == null ? termPredicate : System.Linq.Expressions.Expression.AndAlso(combined, termPredicate);
         }
 
-        return System.Linq.Expressions.Expression.Lambda<Func<T, bool>>(combined!, parameter);
+        return System.Linq.Expressions.Expression.Lambda<Func<T, bool>>(combined ?? System.Linq.Expressions.Expression.Constant(true), parameter);
+    }
+
+    private sealed class ParameterReplacer(System.Linq.Expressions.ParameterExpression oldParameter, System.Linq.Expressions.Expression newParameter)
+        : System.Linq.Expressions.ExpressionVisitor
+    {
+        protected override System.Linq.Expressions.Expression VisitParameter(System.Linq.Expressions.ParameterExpression node)
+            => node == oldParameter ? newParameter : base.VisitParameter(node);
     }
 }
 

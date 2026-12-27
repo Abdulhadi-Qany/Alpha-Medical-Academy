@@ -107,6 +107,7 @@ export interface ApiResponse<T> {
 }
 
 export function setAccessToken(token: string | null): void {
+  csrfToken = null;
   accessToken = token;
 }
 
@@ -157,7 +158,7 @@ async function request<T>(path: string, init: RequestInit, allowRefresh: boolean
   return data as T;
 }
 
-async function requestRaw(path: string, init: RequestInit, allowRefresh: boolean): Promise<Response> {
+async function requestRaw(path: string, init: RequestInit, allowRefresh: boolean, retriedCsrf = false): Promise<Response> {
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -170,7 +171,7 @@ async function requestRaw(path: string, init: RequestInit, allowRefresh: boolean
   const method = (init.method ?? 'GET').toUpperCase();
   const isUnsafe = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
   if (path.startsWith('/auth/') && isUnsafe && !headers.has('X-CSRF-TOKEN')) {
-    headers.set('X-CSRF-TOKEN', await getCsrfToken());
+    headers.set('X-CSRF-TOKEN', await getCsrfToken(retriedCsrf));
   }
 
   let response: Response;
@@ -184,11 +185,18 @@ async function requestRaw(path: string, init: RequestInit, allowRefresh: boolean
     throw new ApiError('The academy service could not be reached. Check the server and try again.', 0);
   }
 
+  if (response.status === 403 && !retriedCsrf && isUnsafe && path.startsWith('/auth/')) {
+    const errorData = await readErrorResponse(response.clone());
+    if ((errorData.title ?? '').toLowerCase().includes('security token')) {
+      return requestRaw(path, init, allowRefresh, true);
+    }
+  }
+
   if (response.status === 401 && allowRefresh && !path.startsWith('/auth/')) {
     const session = await getRefreshedSession();
     if (session) {
       setAccessToken(session.accessToken);
-      return requestRaw(path, init, false);
+      return requestRaw(path, init, false, retriedCsrf);
     }
     setAccessToken(null);
   }
@@ -215,11 +223,14 @@ async function getRefreshedSession(): Promise<AuthSession | null> {
   return refreshRequest;
 }
 
-function getCsrfToken(): Promise<string> {
+function getCsrfToken(force = false): Promise<string> {
+  if (force) csrfToken = null;
   if (csrfToken) return Promise.resolve(csrfToken);
   if (!csrfRequest) {
+    const headers: Record<string, string> = { Accept: 'application/json' };
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
     csrfRequest = fetch(`${apiBase}/auth/csrf`, {
-      headers: { Accept: 'application/json' },
+      headers,
       credentials: 'include',
     })
       .then(async (response) => {

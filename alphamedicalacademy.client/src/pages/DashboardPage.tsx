@@ -1,53 +1,92 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Sparkles, PartyPopper } from 'lucide-react';
-import { ApiError } from '../services/api';
-import { useAuth } from '../features/auth/authContext';
-import { CourseCard } from '../features/catalog/CourseCard';
 import {
+  ArrowRight, Award, BarChart3, BookOpen, CalendarDays, ClipboardList, Compass, GraduationCap, ListChecks, PlayCircle, Sparkles,
+} from 'lucide-react';
+import { useAuth } from '../features/auth/authContext';
+import { notificationChangeEvent } from '../features/notifications/NotificationsPage';
+import { getProfile, type Profile } from '../features/profile/profileApi';
+import { useTranslation } from '../i18n/LanguageContext';
+import {
+  getCourseDiscussionPreview,
   getDashboard,
+  getRecentNotifications,
+  getStudentAnnouncements,
+  getStudentAssignments,
+  getStudentCalendar,
+  getStudentCourseProgress,
+  getStudentLearningAnalytics,
+  getStudentNotificationPreview,
+  getStudentReminders,
+  getStudentScheduleRange,
+  getStudentUpcomingActivity,
+  markAllNotificationsRead,
+  markNotificationRead,
   updateDashboardPreferences,
-  type Announcement,
   type CourseProgressCard,
-  type CourseSummary,
   type Dashboard,
-  type Deadline,
-  type Feedback,
-  type Grade,
-  type LiveClassSummary,
-  type RecentActivity,
-  type UpcomingAssessment,
-  type WeeklyActivityDay,
+  type DashboardNotificationPage,
+  type StudentAnnouncement,
+  type StudentAssignmentSummary,
+  type StudentCalendar,
+  type StudentCourseProgress,
+  type StudentLearningAnalytics,
+  type StudentReminder,
+  type StudentScheduleItem,
+  type StudentUpcomingActivity,
 } from '../features/dashboard/dashboardApi';
+import { calculateOverallProgress, dayKey, messageFor, monthRange, type DiscussionPreviewState } from '../features/dashboard/dashboardUtils';
+import { buildAssessmentOverview, buildLearningAlerts } from '../features/dashboard/dashboardComputations';
+import { DashboardHero } from '../features/dashboard/DashboardHero';
+import { ProfileSummary } from '../features/dashboard/ProfileSummary';
+import { DashboardKpiGrid, type KpiCard } from '../features/dashboard/DashboardKpiGrid';
+import { QuickAccessSection, type QuickLink } from '../features/dashboard/QuickAccessSection';
+import { ContinueLearningSection } from '../features/dashboard/ContinueLearningSection';
+import { UpcomingActivitiesSection } from '../features/dashboard/UpcomingActivitiesSection';
+import { AssessmentsSection } from '../features/dashboard/AssessmentsSection';
+import { LearningPerformanceSection } from '../features/dashboard/LearningPerformanceSection';
+import { LiveClassesSection } from '../features/dashboard/LiveClassesSection';
+import { LearningAlertsSection } from '../features/dashboard/LearningAlertsSection';
+import { RecentNotificationsSection } from '../features/dashboard/RecentNotificationsSection';
+import { AnnouncementsDiscussionsSection } from '../features/dashboard/AnnouncementsDiscussionsSection';
+import { DashboardPreferencesSection, ProfileCompletionSection } from '../features/dashboard/DashboardProfileSections';
+import { LearningCalendar } from '../features/dashboard/LearningCalendar';
+import { TodaySchedule } from '../features/dashboard/TodaySchedule';
+import { StudyReminders } from '../features/dashboard/StudyReminders';
 
 const allWidgets = ['statistics', 'learning', 'courses', 'academic', 'liveClasses', 'profile'] as const;
 type WidgetKey = (typeof allWidgets)[number];
 
-const widgetLabels: Record<WidgetKey, string> = {
-  statistics: 'Statistics',
-  learning: 'Learning overview',
-  courses: 'Course widgets',
-  academic: 'Academic widgets',
-  liveClasses: 'Live classes',
-  profile: 'Profile completion',
+const widgetLabelKeys: Record<string, string> = {
+  statistics: 'studentDashboard.widgetNames.statistics',
+  learning: 'studentDashboard.widgetNames.learning',
+  courses: 'studentDashboard.widgetNames.courses',
+  academic: 'studentDashboard.widgetNames.academic',
+  liveClasses: 'studentDashboard.widgetNames.liveClasses',
+  profile: 'studentDashboard.widgetNames.profile',
 };
-
-function messageFor(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  return error instanceof Error ? error.message : 'Your dashboard could not be loaded.';
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(new Date(value));
-}
-
-function formatDateTime(value: string): string {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-}
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
+  const [monthSchedule, setMonthSchedule] = useState<StudentScheduleItem[]>([]);
+  const [reminders, setReminders] = useState<StudentReminder[]>([]);
+  const [calendar, setCalendar] = useState<StudentCalendar | null>(null);
+  const [progressList, setProgressList] = useState<StudentCourseProgress[]>([]);
+  const [upcomingActivity, setUpcomingActivity] = useState<StudentUpcomingActivity[]>([]);
+  const [analytics, setAnalytics] = useState<StudentLearningAnalytics[]>([]);
+  const [assignments, setAssignments] = useState<StudentAssignmentSummary[]>([]);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [announcements, setAnnouncements] = useState<StudentAnnouncement[]>([]);
+  const [discussionPreviews, setDiscussionPreviews] = useState<DiscussionPreviewState[]>([]);
+  const [notificationPage, setNotificationPage] = useState<DashboardNotificationPage | null>(null);
+  const [notificationBusyId, setNotificationBusyId] = useState<string | null>(null);
+  const [notificationsBusyAll, setNotificationsBusyAll] = useState(false);
+  const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const [calendarOffset, setCalendarOffset] = useState(0);
+  const [selectedDate, setSelectedDate] = useState<string>(() => dayKey(new Date()));
+  const [unreadCount, setUnreadCount] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [visible, setVisible] = useState<WidgetKey[]>([...allWidgets]);
@@ -56,24 +95,79 @@ export function DashboardPage() {
 
   useEffect(() => {
     let active = true;
-    getDashboard()
-      .then((loaded) => {
+    Promise.all([
+      getDashboard(),
+      getStudentScheduleRange(monthRange(0).from, monthRange(0).to, 150).catch(() => [] as StudentScheduleItem[]),
+      getStudentReminders(6).catch(() => [] as StudentReminder[]),
+      getStudentNotificationPreview().catch(() => null),
+      getStudentCalendar(0).catch(() => null),
+      getStudentCourseProgress(100).catch(() => [] as StudentCourseProgress[]),
+      getStudentUpcomingActivity(6, 30).catch(() => [] as StudentUpcomingActivity[]),
+      getStudentLearningAnalytics(8).catch(() => [] as StudentLearningAnalytics[]),
+      getStudentAssignments().catch(() => [] as StudentAssignmentSummary[]),
+      getRecentNotifications(6).catch(() => null),
+      getStudentAnnouncements(4).catch(() => [] as StudentAnnouncement[]),
+      getProfile().catch(() => null),
+    ])
+      .then(([loaded, sched, rems, preview, cal, progress, upcoming, learning, assignmentList, notificationResult, loadedAnnouncements, loadedProfile]) => {
         if (!active) return;
         setDashboard(loaded);
+        setMonthSchedule(sched);
+        setReminders(rems);
+        setNotificationPage(notificationResult);
+        if (notificationResult) setUnreadCount(notificationResult.unreadCount);
+        else if (preview) setUnreadCount(preview.unreadCount);
+        setCalendar(cal);
+        setProgressList(progress);
+        setUpcomingActivity(upcoming);
+        setAnalytics(learning);
+        setAssignments(assignmentList);
+        setAnnouncements(loadedAnnouncements);
+        setProfile(loadedProfile);
         const enabled = loaded.preferences.widgets.filter((widget): widget is WidgetKey =>
           (allWidgets as readonly string[]).includes(widget));
         setVisible(enabled.length > 0 ? enabled : [...allWidgets]);
         setLoadError(null);
+        const activeProgress = progress.filter((item) => item.enrollmentStatus === 'Active');
+        const previewCourses = (activeProgress.length > 0 ? activeProgress : progress).slice(0, 3);
+        if (previewCourses.length === 0) {
+          setDiscussionPreviews([]);
+        } else {
+          void Promise.all(previewCourses.map((course) =>
+            getCourseDiscussionPreview(course.courseId)
+              .then((page) => ({ courseId: course.courseId, post: page.items[0] ?? null, totalCount: page.totalCount, unavailable: false }))
+              .catch(() => ({ courseId: course.courseId, post: null, totalCount: 0, unavailable: true }))))
+            .then((results) => { if (active) setDiscussionPreviews(results); });
+        }
       })
       .catch((error: unknown) => {
-        if (active) setLoadError(messageFor(error));
+        if (active) setLoadError(messageFor(error, t('studentDashboard.common.dashboardLoadErrorFallback')));
       });
     return () => {
       active = false;
     };
   }, [retryCount]);
 
-  const firstName = user?.firstName ?? dashboard?.header.fullName.split(' ')[0] ?? 'there';
+  const firstName = user?.firstName ?? dashboard?.header.fullName.split(' ')[0] ?? t('studentDashboard.common.guestName');
+  const notifications = unreadCount ?? dashboard?.header.unreadNotificationCount ?? 0;
+
+  function changeCalendarMonth(nextOffset: number) {
+    setCalendarOffset(nextOffset);
+    setSelectedDate(nextOffset === 0 ? dayKey(new Date()) : '');
+    const range = monthRange(nextOffset);
+    Promise.all([
+      getStudentCalendar(nextOffset),
+      getStudentScheduleRange(range.from, range.to, 150),
+    ])
+      .then(([loaded, scheduleItems]) => {
+        setCalendar(loaded);
+        setMonthSchedule(scheduleItems);
+      })
+      .catch(() => {
+        setCalendar(null);
+        setMonthSchedule([]);
+      });
+  }
 
   async function toggleWidget(widget: WidgetKey) {
     const next = visible.includes(widget) ? visible.filter((item) => item !== widget) : [...visible, widget];
@@ -82,23 +176,69 @@ export function DashboardPage() {
     setPreferencesMessage(null);
     try {
       await updateDashboardPreferences(next);
-      setPreferencesMessage('Dashboard preferences saved.');
+      setPreferencesMessage(t('studentDashboard.preferences.saved'));
     } catch (error: unknown) {
-      setPreferencesMessage(messageFor(error));
+      setPreferencesMessage(messageFor(error, t('studentDashboard.common.actionError')));
     } finally {
       setPreferencesBusy(false);
+    }
+  }
+
+  async function markRead(id: string) {
+    const target = notificationPage?.items.find((item) => item.id === id);
+    if (!target || target.readAtUtc || notificationBusyId === id) return;
+    setNotificationsError(null);
+    setNotificationBusyId(id);
+    try {
+      await markNotificationRead(id);
+      const now = new Date().toISOString();
+      setNotificationPage((current) => {
+        if (!current) return current;
+        const items = current.items.map((item) =>
+          item.id === id ? { ...item, readAtUtc: item.readAtUtc ?? now } : item);
+        return { ...current, items, unreadCount: Math.max(0, current.unreadCount - 1) };
+      });
+      setUnreadCount((count) => Math.max(0, (count ?? 0) - 1));
+      window.dispatchEvent(new Event(notificationChangeEvent));
+    } catch (error: unknown) {
+      setNotificationsError(messageFor(error, t('studentDashboard.common.actionError')));
+    } finally {
+      setNotificationBusyId(null);
+    }
+  }
+
+  async function markAllRead() {
+    if (!notificationPage || notificationPage.unreadCount === 0 || notificationsBusyAll) return;
+    setNotificationsError(null);
+    setNotificationsBusyAll(true);
+    try {
+      await markAllNotificationsRead();
+      const now = new Date().toISOString();
+      setNotificationPage((current) => current
+        ? {
+            ...current,
+            unreadCount: 0,
+            items: current.items.map((item) => (item.readAtUtc ? item : { ...item, readAtUtc: now })),
+          }
+        : current);
+      setUnreadCount(0);
+      window.dispatchEvent(new Event(notificationChangeEvent));
+    } catch (error: unknown) {
+      setNotificationsError(messageFor(error, t('studentDashboard.common.actionError')));
+    } finally {
+      setNotificationsBusyAll(false);
     }
   }
 
   if (loadError) {
     return (
       <section className="dashboard-page">
-        <div className="eyebrow">Student portal</div>
-        <h1>Welcome, {firstName}.</h1>
+        <div className="eyebrow">{t('studentDashboard.common.studentPortal')}</div>
+        <h1>{t('studentDashboard.common.welcome', { name: firstName })}</h1>
         <div className="catalog-error catalog-error-panel" role="alert">
-          <strong>Your dashboard couldn’t be loaded.</strong>
+          <strong>{t('studentDashboard.common.dashboardLoadError')}</strong>
           <span>{loadError}</span>
-          <button className="text-link" onClick={() => setRetryCount((count) => count + 1)} type="button">Try again <ArrowRight size={14} aria-hidden="true" /></button>
+          <button className="text-link" onClick={() => setRetryCount((count) => count + 1)} type="button">{t('studentDashboard.common.tryAgain')} <ArrowRight size={14} aria-hidden="true" /></button>
         </div>
       </section>
     );
@@ -107,9 +247,9 @@ export function DashboardPage() {
   if (!dashboard) {
     return (
       <section className="dashboard-page">
-        <div className="eyebrow">Student portal</div>
-        <h1>Welcome, {firstName}.</h1>
-        <div className="catalog-loading" role="status">Loading your dashboard…</div>
+        <div className="eyebrow">{t('studentDashboard.common.studentPortal')}</div>
+        <h1>{t('studentDashboard.common.welcome', { name: firstName })}</h1>
+        <div className="catalog-loading" role="status">{t('studentDashboard.common.loadingDashboard')}</div>
       </section>
     );
   }
@@ -117,416 +257,192 @@ export function DashboardPage() {
   const hasEnrollments = dashboard.statistics.totalEnrolled > 0;
   const show = (widget: WidgetKey) => visible.includes(widget);
 
+  const progressCardsByCourse = new Map<string, CourseProgressCard>();
+  [
+    ...dashboard.courses.continueLearning,
+    ...dashboard.courses.recentlyAccessed,
+    ...dashboard.courses.inProgress,
+    ...dashboard.courses.completed,
+  ].forEach((card) => {
+    if (!progressCardsByCourse.has(card.course.id)) progressCardsByCourse.set(card.course.id, card);
+  });
+
+  const activeCourses = progressList.filter((item) => item.enrollmentStatus !== 'Completed');
+  const displayProgress = (activeCourses.length > 0 ? activeCourses : progressList)
+    .slice()
+    .sort((a, b) => {
+      const aTime = progressCardsByCourse.get(a.courseId)?.lastActivityAtUtc ?? '';
+      const bTime = progressCardsByCourse.get(b.courseId)?.lastActivityAtUtc ?? '';
+      return bTime.localeCompare(aTime);
+    })
+    .slice(0, 3);
+  const primaryCourseId = displayProgress[0]?.courseId ?? dashboard.courses.continueLearning[0]?.course.id;
+  const overallProgress = calculateOverallProgress(progressList);
+
+  const quickLinks: QuickLink[] = [
+    { label: t('studentDashboard.quickAccess.continueLearning'), description: t('studentDashboard.quickAccess.continueLearningDesc'), to: primaryCourseId ? `/student/courses/${primaryCourseId}` : '/student/enrollments', icon: <PlayCircle size={18} aria-hidden="true" /> },
+    { label: t('studentDashboard.quickAccess.myCourses'), description: t('studentDashboard.quickAccess.myCoursesDesc'), to: '/student/enrollments', icon: <GraduationCap size={18} aria-hidden="true" /> },
+    { label: t('studentDashboard.quickAccess.learningCalendar'), description: t('studentDashboard.quickAccess.learningCalendarDesc'), to: '/student/calendar', icon: <CalendarDays size={18} aria-hidden="true" /> },
+    { label: t('studentDashboard.quickAccess.myAssignments'), description: t('studentDashboard.quickAccess.myAssignmentsDesc'), to: '/student/assignments', icon: <ClipboardList size={18} aria-hidden="true" /> },
+    { label: t('studentDashboard.quickAccess.takeQuiz'), description: t('studentDashboard.quickAccess.takeQuizDesc'), to: '/student/quizzes', icon: <ListChecks size={18} aria-hidden="true" /> },
+    { label: t('studentDashboard.quickAccess.gradesResults'), description: t('studentDashboard.quickAccess.gradesResultsDesc'), to: '/student/progress', icon: <BarChart3 size={18} aria-hidden="true" /> },
+    { label: t('studentDashboard.quickAccess.myCertificates'), description: t('studentDashboard.quickAccess.myCertificatesDesc'), to: '/student/certificates', icon: <Award size={18} aria-hidden="true" /> },
+    { label: t('studentDashboard.quickAccess.browseCourses'), description: t('studentDashboard.quickAccess.browseCoursesDesc'), to: '/courses', icon: <Compass size={18} aria-hidden="true" /> },
+  ];
+
+  const sortedUpcoming = [...upcomingActivity].sort((a, b) =>
+    new Date(a.dueAtUtc ?? a.scheduledAtUtc).getTime() - new Date(b.dueAtUtc ?? b.scheduledAtUtc).getTime());
+
+  const assessmentOverview = buildAssessmentOverview(assignments, sortedUpcoming, t);
+
+  const learningAlerts = buildLearningAlerts({
+    assignments,
+    monthSchedule,
+    progressList,
+    progressCardsByCourse,
+    recentGrades: dashboard.academic.recentGrades,
+    assignmentFeedback: dashboard.academic.assignmentFeedback,
+    t,
+  });
+
+  const kpiCards: KpiCard[] = [
+    {
+      key: 'enrolled',
+      label: t('studentDashboard.kpi.enrolledCourses'),
+      value: dashboard.statistics.totalEnrolled,
+      supporting: t('studentDashboard.kpi.enrolledSupporting'),
+      icon: <BookOpen size={18} aria-hidden="true" />,
+      to: '/student/enrollments',
+    },
+    {
+      key: 'progress',
+      label: t('studentDashboard.kpi.learningProgress'),
+      value: overallProgress === null ? '—' : `${overallProgress}%`,
+      supporting: overallProgress === null ? t('studentDashboard.kpi.progressUnavailable') : t('studentDashboard.kpi.progressSupporting'),
+      icon: <Sparkles size={18} aria-hidden="true" />,
+      to: '/student/progress',
+    },
+    {
+      key: 'assessments',
+      label: t('studentDashboard.kpi.pendingAssessments'),
+      value: dashboard.statistics.pendingAssignments + dashboard.statistics.upcomingAssessments,
+      supporting: t('studentDashboard.kpi.pendingSupporting'),
+      icon: <ClipboardList size={18} aria-hidden="true" />,
+      to: '/student/exams',
+    },
+    {
+      key: 'certificates',
+      label: t('studentDashboard.kpi.certificatesEarned'),
+      value: dashboard.statistics.certificatesEarned,
+      supporting: t('studentDashboard.kpi.certificatesSupporting'),
+      icon: <Award size={18} aria-hidden="true" />,
+      to: '/student/certificates',
+    },
+  ];
+
   return (
-    <section className="dashboard-page student-dashboard">
-      <header className="dashboard-header">
-        <div className="dashboard-header-main">
-          {dashboard.header.profileImageUrl ? (
-            <img className="dashboard-avatar" src={dashboard.header.profileImageUrl} alt="" />
-          ) : (
-            <span className="dashboard-avatar dashboard-avatar-empty" aria-hidden="true">{firstName.charAt(0)}</span>
-          )}
-          <div>
-            <div className="eyebrow">Student portal</div>
-            <h1>Welcome, {firstName}.</h1>
-            <p>{formatDate(dashboard.header.today)} · {dashboard.header.unreadNotificationCount} unread notification(s)</p>
+    <div className="student-dashboard-shell">
+      <div className="student-dashboard-main">
+        <DashboardHero
+          firstName={firstName}
+          notifications={notifications}
+          primaryCourseId={primaryCourseId}
+          today={dashboard.header.today}
+        />
+
+        <ProfileSummary
+          activeCourses={dashboard.statistics.activeCourses}
+          completedCourses={dashboard.statistics.completedCourses}
+          fullName={dashboard.header.fullName}
+          imageUrl={dashboard.header.profileImageUrl ?? profile?.profileImageUrl ?? user?.profileImageUrl ?? null}
+          profile={profile}
+          profileCompletionPercent={dashboard.header.profileCompletionPercent}
+        />
+
+        <DashboardKpiGrid cards={kpiCards} />
+
+        {!hasEnrollments && (
+          <div className="empty-panel dashboard-empty">
+            <span className="empty-icon" aria-hidden="true"><Sparkles size={28} /></span>
+            <h2>{t('studentDashboard.empty.title')}</h2>
+            <p>{t('studentDashboard.empty.noEnrollments')}</p>
+            <Link className="button button-primary" to="/courses">{t('studentDashboard.empty.browseCourses')}</Link>
           </div>
-        </div>
-        <div className="dashboard-header-actions">
-          <Link className="button button-outline" to="/student/notifications">Notifications</Link>
-          <Link className="button button-outline" to="/student/account">Profile</Link>
-        </div>
-      </header>
-
-      <nav className="quick-actions" aria-label="Quick actions">
-        <Link className="quick-action" to="/courses">Browse courses</Link>
-        <a className="quick-action" href="#continue-learning">Continue learning</a>
-        <Link className="quick-action" to="/student/assignments">View assignments</Link>
-        <a className="quick-action" href="#upcoming-assessments">View exams</a>
-        <a className="quick-action" href="#recent-certificates">View certificates</a>
-        <Link className="quick-action" to="/student/calendar">Learning calendar</Link>
-      </nav>
-
-      {!hasEnrollments && (
-        <div className="empty-panel dashboard-empty">
-          <span className="empty-icon" aria-hidden="true"><Sparkles size={28} /></span>
-          <h2>Your learning journey starts here</h2>
-          <p>You have no enrollments yet. Browse the catalog and enroll in an available free course to begin.</p>
-          <Link className="button button-primary" to="/courses">Browse courses</Link>
-        </div>
-      )}
-
-      {show('statistics') && (
-        <section className="dashboard-section" aria-labelledby="dashboard-statistics">
-          <h2 id="dashboard-statistics">Statistics</h2>
-          <div className="stat-grid">
-            <StatCard label="Enrolled courses" value={dashboard.statistics.totalEnrolled} />
-            <StatCard label="Active courses" value={dashboard.statistics.activeCourses} />
-            <StatCard label="Completed courses" value={dashboard.statistics.completedCourses} />
-            <StatCard label="Pending assignments" value={dashboard.statistics.pendingAssignments} />
-            <StatCard label="Upcoming assessments" value={dashboard.statistics.upcomingAssessments} />
-            <StatCard label="Certificates earned" value={dashboard.statistics.certificatesEarned} />
-            <StatCard label="Learning hours" value={dashboard.statistics.totalLearningHours} />
-          </div>
-        </section>
-      )}
-
-      {show('learning') && (
-        <section className="dashboard-section" aria-labelledby="dashboard-learning">
-          <h2 id="dashboard-learning">Learning overview</h2>
-          <div className="dashboard-panel-grid">
-            <div className="dashboard-panel">
-              <h3>Weekly activity</h3>
-              <WeeklyChart days={dashboard.learning.weeklyActivity} />
-            </div>
-            <div className="dashboard-panel">
-              <h3>Monthly progress</h3>
-              <p className="dashboard-panel-note">This month: <strong>{dashboard.learning.monthly.currentMonth}</strong> activities · Last month: {dashboard.learning.monthly.previousMonth}</p>
-              <div className="streak-badge">Learning streak: <strong>{dashboard.learning.streakDays}</strong> day(s)</div>
-            </div>
-            <div className="dashboard-panel">
-              <h3>Course completion</h3>
-              {dashboard.learning.completionChart.length === 0
-                ? <p className="dashboard-panel-note">No course progress yet.</p>
-                : <CompletionChart slices={dashboard.learning.completionChart} />}
-            </div>
-            <div className="dashboard-panel">
-              <h3>Recent activity</h3>
-              {dashboard.learning.recentActivity.length === 0
-                ? <p className="dashboard-panel-note">No learning activity recorded yet.</p>
-                : <RecentActivityList items={dashboard.learning.recentActivity} />}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {show('courses') && (
-        <section className="dashboard-section" aria-labelledby="dashboard-courses">
-          <h2 id="dashboard-courses">My courses</h2>
-
-          <div id="continue-learning" className="widget-block">
-            <h3>Continue learning</h3>
-            {dashboard.courses.continueLearning.length === 0
-              ? <p className="dashboard-panel-note">Nothing in progress right now.</p>
-              : <div className="dashboard-course-grid">{dashboard.courses.continueLearning.map((card) => <ProgressCourseCard card={card} key={card.course.id} />)}</div>}
-          </div>
-
-          <div className="widget-block">
-            <h3>Recently accessed</h3>
-            {dashboard.courses.recentlyAccessed.length === 0
-              ? <p className="dashboard-panel-note">No recently accessed courses.</p>
-              : <div className="dashboard-course-grid">{dashboard.courses.recentlyAccessed.map((card) => <ProgressCourseCard card={card} key={card.course.id} />)}</div>}
-          </div>
-
-          <div className="widget-block">
-            <h3>In progress</h3>
-            {dashboard.courses.inProgress.length === 0
-              ? <p className="dashboard-panel-note">No courses in progress.</p>
-              : <div className="dashboard-course-grid">{dashboard.courses.inProgress.map((card) => <ProgressCourseCard card={card} key={card.course.id} />)}</div>}
-          </div>
-
-          <div className="widget-block">
-            <h3>Completed courses</h3>
-            {dashboard.courses.completed.length === 0
-              ? <p className="dashboard-panel-note">No completed courses yet.</p>
-              : <div className="dashboard-course-grid">{dashboard.courses.completed.map((card) => <ProgressCourseCard card={card} key={card.course.id} />)}</div>}
-          </div>
-
-          <div className="widget-block">
-            <h3>Recommended courses</h3>
-            {dashboard.courses.recommended.length === 0
-              ? <p className="dashboard-panel-note">No recommendations available.</p>
-              : <div className="course-grid dashboard-course-grid">{dashboard.courses.recommended.map((course) => <CourseCard course={course} key={course.id} />)}</div>}
-          </div>
-
-          <div className="widget-block">
-            <h3>Saved courses</h3>
-            {dashboard.courses.saved.length === 0
-              ? <p className="dashboard-panel-note">Your saved courses will appear here.</p>
-              : <div className="course-grid dashboard-course-grid">{dashboard.courses.saved.map((course) => <CourseCard course={course} key={course.id} />)}</div>}
-          </div>
-        </section>
-      )}
-
-      {show('academic') && (
-        <section className="dashboard-section" aria-labelledby="dashboard-academic">
-          <h2 id="dashboard-academic">Academic</h2>
-          <div className="dashboard-panel-grid">
-            <div className="dashboard-panel">
-              <h3>Upcoming deadlines</h3>
-              {dashboard.academic.upcomingDeadlines.length === 0
-                ? <p className="dashboard-panel-note">No upcoming deadlines.</p>
-                : <DeadlineList items={dashboard.academic.upcomingDeadlines} />}
-            </div>
-            <div className="dashboard-panel" id="upcoming-assessments">
-              <h3>Upcoming examinations</h3>
-              {dashboard.academic.upcomingAssessments.length === 0
-                ? <p className="dashboard-panel-note">No pending assessments.</p>
-                : <AssessmentList items={dashboard.academic.upcomingAssessments} />}
-            </div>
-            <div className="dashboard-panel">
-              <h3>Recent grades</h3>
-              {dashboard.academic.recentGrades.length === 0
-                ? <p className="dashboard-panel-note">No graded submissions yet.</p>
-                : <GradeList items={dashboard.academic.recentGrades} />}
-            </div>
-            <div className="dashboard-panel">
-              <h3>Assignment feedback</h3>
-              {dashboard.academic.assignmentFeedback.length === 0
-                ? <p className="dashboard-panel-note">No feedback received yet.</p>
-                : <FeedbackList items={dashboard.academic.assignmentFeedback} />}
-            </div>
-            <div className="dashboard-panel" id="recent-certificates">
-              <h3>Recent certificates</h3>
-              {dashboard.academic.recentCertificates.length === 0
-                ? <p className="dashboard-panel-note">No certificates earned yet.</p>
-                : <ul className="dashboard-simple-list">{dashboard.academic.recentCertificates.map((certificate) => (
-                  <li key={certificate.certificateNumber}>
-                    <span>{certificate.courseTitle}</span>
-                    <small>{formatDate(certificate.issuedAtUtc)}</small>
-                  </li>
-                ))}</ul>}
-            </div>
-            <div className="dashboard-panel">
-              <h3>Announcements</h3>
-              {dashboard.academic.announcements.length === 0
-                ? <p className="dashboard-panel-note">No announcements.</p>
-                : <AnnouncementList items={dashboard.academic.announcements} />}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {show('liveClasses') && (
-        <section className="dashboard-section" aria-labelledby="dashboard-live-classes">
-          <h2 id="dashboard-live-classes">Live classes</h2>
-          <div className="live-classes-content">
-            {dashboard.liveClasses.upcoming.length === 0
-              ? <p className="dashboard-panel-note">No upcoming live classes. <Link to="/courses">Browse courses</Link> with live sessions to join.</p>
-              : <div className="live-class-grid">{dashboard.liveClasses.upcoming.map((lc) => <LiveClassCard lc={lc} key={lc.id} />)}</div>
-            }
-          </div>
-        </section>
-      )}
-
-      {show('profile') && (
-        <section className="dashboard-section" aria-labelledby="dashboard-profile">
-          <h2 id="dashboard-profile">Profile completion</h2>
-          <ProfileCompletionWidget percent={dashboard.header.profileCompletionPercent} />
-        </section>
-      )}
-
-      <section className="dashboard-section" aria-labelledby="dashboard-preferences">
-        <h2 id="dashboard-preferences">Personalization</h2>
-        <p className="dashboard-panel-note">Choose which dashboard sections to display.</p>
-        <div className="preference-toggles">
-          {allWidgets.map((widget) => (
-            <label className="preference-toggle" key={widget}>
-              <input checked={visible.includes(widget)} disabled={preferencesBusy} onChange={() => void toggleWidget(widget)} type="checkbox" />
-              {widgetLabels[widget]}
-            </label>
-          ))}
-        </div>
-        {preferencesMessage && <div className="account-action-result is-success" role="status">{preferencesMessage}</div>}
-      </section>
-    </section>
-  );
-}
-
-function StatCard({ label, value }: { label: string; value: number }) {
-  return <div className="stat-card"><strong>{value}</strong><span>{label}</span></div>;
-}
-
-function WeeklyChart({ days }: { days: WeeklyActivityDay[] }) {
-  const max = Math.max(1, ...days.map((day) => day.lessons + day.assessments));
-  return (
-    <div className="weekly-chart">
-      {days.map((day) => {
-        const total = day.lessons + day.assessments;
-        const height = Math.round((total / max) * 100);
-        return (
-          <div className="weekly-chart-column" key={day.date}>
-            <div className="weekly-chart-bar-wrap">
-              <span className="weekly-chart-bar" style={{ height: `${height}%` }} title={`${total} activities`} />
-            </div>
-            <span className="weekly-chart-label">{new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(new Date(day.date))}</span>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function CompletionChart({ slices }: { slices: { title: string; percent: number }[] }) {
-  return (
-    <div className="completion-chart">
-      {slices.map((slice) => (
-        <div className="completion-row" key={slice.title}>
-          <div className="learning-progress-row"><span>{slice.title}</span><strong>{slice.percent}%</strong></div>
-          <div className="learning-progress-track" role="progressbar" aria-label={`${slice.title} completion`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={slice.percent}>
-            <span style={{ width: `${slice.percent}%` }} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function RecentActivityList({ items }: { items: RecentActivity[] }) {
-  return (
-    <ul className="dashboard-activity-list">
-      {items.map((item, index) => (
-        <li key={`${item.type}-${item.atUtc}-${index}`}>
-          <span className="dashboard-activity-type">{item.type}</span>
-          <span className="dashboard-activity-title">{item.title}</span>
-          <small>{formatDateTime(item.atUtc)}</small>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function ProgressCourseCard({ card }: { card: CourseProgressCard }) {
-  const course: CourseSummary = card.course;
-  const target = card.nextLessonId
-    ? `/student/courses/${course.id}`
-    : `/courses/${encodeURIComponent(course.slug)}`;
-  return (
-    <div className="dashboard-course-item">
-      <CourseCard course={course} to={target} />
-      <div className="dashboard-course-progress">
-        <div className="dashboard-course-progress-label">
-          <span>{card.certificateIssued ? 'Course completed' : `${card.completedLessons} of ${card.totalLessons} lessons complete`}</span>
-          <strong>{card.progressPercent}%</strong>
-        </div>
-        <div className="learning-progress-track" role="progressbar" aria-label={`${course.title} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={card.progressPercent}>
-          <span style={{ width: `${card.progressPercent}%` }} />
-        </div>
-        <div className="dashboard-course-progress-footer">
-          <span>{card.passedAssessments}/{card.totalAssessments} assessments passed</span>
-          {card.certificateIssued && <span className="dashboard-certificate-label">Certificate earned</span>}
-        </div>
-        {card.nextLessonTitle && <p className="dashboard-next-lesson">Next: {card.nextLessonTitle}</p>}
-      </div>
-    </div>
-  );
-}
-
-function DeadlineList({ items }: { items: Deadline[] }) {
-  return (
-    <ul className="dashboard-simple-list">
-      {items.map((item) => (
-        <li key={item.assignmentId}>
-          <div><span>{item.title}</span><small>{item.courseTitle}</small></div>
-          <span className="dashboard-deadline-date">{formatDate(item.dueAtUtc)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function AssessmentList({ items }: { items: UpcomingAssessment[] }) {
-  return (
-    <ul className="dashboard-simple-list">
-      {items.map((item) => (
-        <li key={item.assessmentId}><span>{item.title}</span><small>Exam / assessment</small></li>
-      ))}
-    </ul>
-  );
-}
-
-function GradeList({ items }: { items: Grade[] }) {
-  return (
-    <ul className="dashboard-simple-list">
-      {items.map((item, index) => (
-        <li key={`${item.title}-${index}`}>
-          <div><span>{item.title}</span><small>{item.courseTitle}</small></div>
-          <strong>{item.score ?? 0}/{item.maxScore}</strong>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function FeedbackList({ items }: { items: Feedback[] }) {
-  return (
-    <ul className="dashboard-feedback-list">
-      {items.map((item, index) => (
-        <li key={`${item.title}-${index}`}>
-          <strong>{item.title}</strong>
-          <span className="dashboard-feedback-course">{item.courseTitle}</span>
-          <p>{item.feedback}</p>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function AnnouncementList({ items }: { items: Announcement[] }) {
-  return (
-    <ul className="dashboard-simple-list">
-      {items.map((item, index) => (
-        <li key={`${item.title}-${index}`} className={item.readAtUtc ? '' : 'is-unread'}>
-          <div><span>{item.title}</span><small>{formatDateTime(item.createdAtUtc)}</small></div>
-          {item.link && <Link className="text-link" to={item.link}>Open <ArrowRight size={14} aria-hidden="true" /></Link>}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function LiveClassCard({ lc }: { lc: LiveClassSummary }) {
-  const isLive = lc.status === 'Live';
-  const canJoin = isLive || lc.status === 'Scheduled';
-  return (
-    <div className="live-class-card">
-      <div className="live-class-header">
-        <h3>{lc.title}</h3>
-        <span className={`live-class-status ${lc.status.toLowerCase()}`}>{lc.status}</span>
-      </div>
-      <p className="live-class-course">{lc.courseTitle}</p>
-      <p className="live-class-instructor">With {lc.instructorName}</p>
-      <div className="live-class-meta">
-        <span>{formatDateTime(lc.scheduledAtUtc)}</span>
-        <span>{lc.durationMinutes} min</span>
-      </div>
-      {lc.description && <p className="live-class-description">{lc.description}</p>}
-      <div className="live-class-actions">
-        {canJoin && lc.meetingUrl && (
-          <a className="button button-primary" href={lc.meetingUrl} target="_blank" rel="noopener">
-            {isLive ? 'Join now' : 'Join when live'}
-          </a>
         )}
-        {lc.recordingUrl && (
-          <a className="button button-outline" href={lc.recordingUrl} target="_blank" rel="noopener">
-            View recording
-          </a>
-        )}
-        {canJoin && !lc.meetingUrl && (
-          <span className="live-class-note">Join link available when class starts</span>
-        )}
-      </div>
-    </div>
-  );
-}
 
-function ProfileCompletionWidget({ percent }: { percent: number }) {
-  const ringStyle: React.CSSProperties = {
-    '--completion': `${percent}%`
-  } as React.CSSProperties;
-  return (
-    <div className="profile-completion-widget">
-      <div className="profile-completion-ring" style={ringStyle} role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={`Profile completion: ${percent}%`}>
-        <span className="profile-completion-value">{percent}%</span>
+        <QuickAccessSection links={quickLinks} />
+
+        {show('courses') && (
+          <ContinueLearningSection cardsByCourse={progressCardsByCourse} items={displayProgress} />
+        )}
+
+        {show('courses') && (
+          <UpcomingActivitiesSection items={sortedUpcoming} />
+        )}
+
+        {show('academic') && (
+          <AssessmentsSection
+            counts={assessmentOverview.counts}
+            items={assessmentOverview.items}
+            recentGrades={dashboard.academic.recentGrades}
+          />
+        )}
+
+        {show('learning') && (
+          <LearningPerformanceSection analytics={analytics} learning={dashboard.learning} />
+        )}
+
+        {show('liveClasses') && (
+          <LiveClassesSection classes={dashboard.liveClasses.upcoming} />
+        )}
+
+        <LearningAlertsSection alerts={learningAlerts} />
+
+        <RecentNotificationsSection
+          busyAll={notificationsBusyAll}
+          busyId={notificationBusyId}
+          error={notificationsError}
+          onMarkAllRead={() => void markAllRead()}
+          onMarkRead={(id) => void markRead(id)}
+          page={notificationPage}
+        />
+
+        <AnnouncementsDiscussionsSection
+          announcements={announcements}
+          discussionPreviews={discussionPreviews}
+          progressList={progressList}
+        />
+
+        {show('profile') && (
+          <ProfileCompletionSection percent={dashboard.header.profileCompletionPercent} />
+        )}
+
+        <DashboardPreferencesSection
+          busy={preferencesBusy}
+          labels={widgetLabelKeys}
+          message={preferencesMessage}
+          onToggle={(widget) => void toggleWidget(widget as WidgetKey)}
+          visible={visible}
+          widgets={allWidgets}
+        />
       </div>
-      <p className="profile-completion-message">
-        {percent === 100
-          ? <><PartyPopper size={16} aria-hidden="true" /> Your profile is complete!</>
-          : percent >= 75
-          ? 'Great progress — just a few more details to add.'
-          : 'Add more information to help instructors and classmates know you better.'}
-      </p>
-      <Link className="button button-outline" to="/student/account">Edit profile</Link>
+
+      <aside className="student-dashboard-side" aria-label={t('studentDashboard.asideAria')}>
+        <LearningCalendar
+          calendar={calendar}
+          monthSchedule={monthSchedule}
+          offset={calendarOffset}
+          onChangeMonth={changeCalendarMonth}
+          onSelectDate={setSelectedDate}
+          selectedDate={selectedDate}
+        />
+        <TodaySchedule
+          items={monthSchedule}
+          liveClasses={dashboard.liveClasses.upcoming}
+          selectedDate={selectedDate}
+        />
+        <StudyReminders reminders={reminders} />
+      </aside>
     </div>
   );
 }

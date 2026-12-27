@@ -1,14 +1,128 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, DoorOpen, HeartPulse, Menu, Monitor, PanelLeftClose, PanelLeftOpen, Search, Settings, Shield } from 'lucide-react';
+import {
+  ChevronDown, DoorOpen, HeartPulse, HelpCircle, Mail, Menu, Monitor, PanelLeftClose, PanelLeftOpen, Search,
+  Settings, Shield, SlidersHorizontal, UserRound,
+} from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, Navigate } from 'react-router-dom';
+import { apiRequest } from '../services/api';
 import { useAuth } from '../features/auth/authContext';
+import { getHomePathForRoles } from '../features/auth/roleHome';
 import { NotificationLink } from '../features/notifications/NotificationLink';
 import { ThemeToggle } from '../theme/ThemeToggle';
 import { useFilteredNavigation } from './StudentNavigation';
-import { SUPPORTED_LOCALES, LOCALE_INFO, setLanguage } from '../i18n';
+import { SUPPORTED_LOCALES, LOCALE_INFO } from '../i18n';
+import { useTranslation } from '../i18n/LanguageContext';
+
+interface StudentSearchResult {
+  id: string;
+  title: string;
+  category: string;
+  slug: string;
+  imageUrl: string | null;
+  link: string;
+}
+
+interface SearchResponse {
+  items?: StudentSearchResult[];
+}
+
+const PATH_LABEL_KEYS: Record<string, string> = {
+  '/student': 'studentNav.items.dashboard',
+  '/student/enrollments': 'studentNav.items.myCourses',
+  '/student/enrollments/history': 'studentNav.breadcrumbs.history',
+  '/courses': 'studentNav.items.browseCourses',
+  '/learning-pathways': 'studentNav.items.learningPathways',
+  '/student/calendar': 'studentNav.items.learningCalendar',
+  '/student/wishlist': 'studentNav.items.myWishlist',
+  '/student/assignments': 'studentNav.items.assignments',
+  '/student/quizzes': 'studentNav.items.quizzes',
+  '/student/exams': 'studentNav.items.exams',
+  '/student/progress': 'studentNav.items.gradesResults',
+  '/student/certificates': 'studentNav.items.certificates',
+  '/student/notifications': 'studentNav.items.notifications',
+  '/student/announcements': 'studentNav.items.announcements',
+  '/community': 'studentNav.items.discussions',
+  '/messages': 'studentNav.items.messages',
+  '/student/account': 'studentNav.items.profile',
+  '/student/security': 'studentNav.menu.accountSettings',
+  '/student/sessions': 'studentNav.breadcrumbs.sessions',
+  '/faq': 'studentNav.items.helpSupport',
+  '/live-classes': 'studentNav.breadcrumbs.live-classes',
+  '/student/achievements': 'studentNav.breadcrumbs.achievements',
+  '/student/refunds': 'studentNav.breadcrumbs.refunds',
+  '/student/membership': 'studentNav.breadcrumbs.membership',
+  '/student/ai': 'studentNav.breadcrumbs.ai',
+};
+
+const SEGMENT_LABEL_KEYS: Record<string, string> = {
+  courses: 'studentNav.items.myCourses',
+  history: 'studentNav.breadcrumbs.history',
+  discussions: 'studentNav.items.discussions',
+  results: 'studentNav.breadcrumbs.progress',
+  'live-classes': 'studentNav.breadcrumbs.live-classes',
+};
+
+const SEARCH_CATEGORY_KEYS: Record<string, string> = {
+  course: 'studentNav.search.categories.course',
+  lesson: 'studentNav.search.categories.lesson',
+  announcement: 'studentNav.search.categories.announcement',
+  resource: 'studentNav.search.categories.resource',
+  instructor: 'studentNav.search.categories.instructor',
+};
+
+function safeSearchLink(link: string | undefined): string {
+  if (!link || !link.startsWith('/') || link.startsWith('//')) return '/student';
+  return link;
+}
+
+function safeResultTitle(title: string | undefined): string {
+  return title?.trim() || '';
+}
+
+function categoryLabel(category: string, t: (key: string) => string): string {
+  const key = SEARCH_CATEGORY_KEYS[category.toLowerCase()];
+  return key ? t(key) : category;
+}
+
+function formatSearchError(t: (key: string) => string): string {
+  return t('studentNav.search.error');
+}
+
+function buildBreadcrumbs(pathname: string, t: (key: string) => string): { label: string; path: string | null }[] {
+  if (pathname === '/student' || pathname === '/') {
+    return [{ label: t('studentNav.items.dashboard'), path: null }];
+  }
+  const segments = pathname.split('/').filter(Boolean);
+  const crumbs: { label: string; path: string | null }[] = [{ label: t('studentNav.items.dashboard'), path: '/student' }];
+  let currentPath = '';
+  segments.forEach((segment, index) => {
+    if (index === 0 && segment === 'student') {
+      currentPath = '/student';
+      return;
+    }
+    currentPath += `/${segment}`;
+    const mappedKey = PATH_LABEL_KEYS[currentPath];
+    let labelKey = mappedKey;
+    if (!labelKey) {
+      const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(segment);
+      labelKey = isId ? 'studentNav.search.categories.course' : SEGMENT_LABEL_KEYS[segment];
+    }
+    const label = labelKey
+      ? t(labelKey)
+      : segment.replace(/-/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase());
+    crumbs.push({ label, path: index === segments.length - 1 ? null : currentPath });
+  });
+  return crumbs;
+}
+
+function initialsFor(firstName?: string, lastName?: string): string {
+  const initials = `${firstName?.charAt(0) ?? ''}${lastName?.charAt(0) ?? ''}`.trim();
+  return initials ? initials.toUpperCase() : 'S';
+}
 
 export function StudentLayout() {
   const { user, signOut, isLoading, serviceError } = useAuth();
+  const { t, language, dir, setLanguage } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -17,17 +131,21 @@ export function StudentLayout() {
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [searchResults, setSearchResults] = useState<{ id: string; title: string; path: string; category: string }[]>([]);
+  const [searchResults, setSearchResults] = useState<StudentSearchResult[] | null>(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const sections = useFilteredNavigation();
-  const sidebarRef = useRef<HTMLDivElement>(null);
-  const topBarRef = useRef<HTMLDivElement>(null);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const topBarRef = useRef<HTMLElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const langMenuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
-  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const mobileDrawerRef = useRef<HTMLElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
 
-  const breadcrumbs = buildBreadcrumbs(location.pathname);
+  const breadcrumbs = buildBreadcrumbs(location.pathname, t);
+  const currentLocale = SUPPORTED_LOCALES.includes(language) ? language : 'en';
+  const searchQuery = searchTerm.trim();
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -61,10 +179,10 @@ export function StudentLayout() {
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
         first?.focus();
-        const trapFocus = (e: KeyboardEvent) => {
-          if (e.key !== 'Tab') return;
-          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last?.focus(); }
-          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first?.focus(); }
+        const trapFocus = (event: KeyboardEvent) => {
+          if (event.key !== 'Tab') return;
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
         };
         drawer.addEventListener('keydown', trapFocus);
         return () => drawer.removeEventListener('keydown', trapFocus);
@@ -72,87 +190,148 @@ export function StudentLayout() {
     }
   }, [mobileSidebarOpen]);
 
+  useEffect(() => {
+    if (searchQuery.length < 2) {
+      setSearchResults(null);
+      setSearchLoading(false);
+      setSearchError(null);
+      return;
+    }
+    let active = true;
+    setSearchLoading(true);
+    setSearchError(null);
+    const timer = window.setTimeout(() => {
+      apiRequest<SearchResponse>(`/search?q=${encodeURIComponent(searchQuery)}&limit=8`)
+        .then((result) => {
+          if (!active) return;
+          setSearchResults(Array.isArray(result.items) ? result.items : []);
+          setSearchLoading(false);
+        })
+        .catch(() => {
+          if (!active) return;
+          setSearchResults([]);
+          setSearchError(formatSearchError(t));
+          setSearchLoading(false);
+        });
+    }, 300);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [searchQuery, t]);
+
   async function changeLanguage(lng: string) {
     await setLanguage(lng as 'en' | 'fa' | 'ps');
     setLangMenuOpen(false);
   }
 
-  async function handleSearch() {
-    if (!searchTerm.trim()) { setSearchResults([]); return; }
-    try {
-      const res = await fetch(`/api/v1/search?q=${encodeURIComponent(searchTerm.trim())}&limit=8`);
-      if (res.ok) {
-        const data = await res.json();
-        setSearchResults(data.items || []);
-      } else { setSearchResults([]); }
-    } catch { setSearchResults([]); }
+  async function handleSignOut() {
+    setProfileMenuOpen(false);
+    setMobileSidebarOpen(false);
+    await signOut();
+    navigate('/login', { replace: true });
   }
 
-  useEffect(() => {
-    const debounce = setTimeout(handleSearch, 300);
-    return () => clearTimeout(debounce);
-  }, [searchTerm]);
+  function focusFirstSearchResult() {
+    const first = searchRef.current?.querySelector<HTMLAnchorElement>('.search-results a[role="option"]');
+    first?.focus();
+  }
 
   if (isLoading) {
     return (
       <div className="portal-shell portal-shell-loading" role="status">
-        <div className="portal-loader" aria-label="Loading student portal" />
+        <div className="portal-loader" aria-label={t('studentNav.a11y.studentNavigation')} />
       </div>
     );
   }
 
   if (serviceError || !user) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
 
+  if (!user.roles.includes('Student')) {
+    return <Navigate to={getHomePathForRoles(user.roles)} replace />;
+  }
+
+  const initials = initialsFor(user.firstName, user.lastName);
+  const fullName = `${user.firstName} ${user.lastName}`.trim();
+  const profileLabel = t('studentNav.a11y.viewProfile');
+
   return (
-    <div className="portal-shell" dir={LOCALE_INFO[getCurrentLanguage()].dir}>
+    <div className="portal-shell" dir={dir}>
       <aside
-        ref={sidebarRef}
+        ref={(element) => { sidebarRef.current = element; mobileDrawerRef.current = element; }}
         className={`portal-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileSidebarOpen ? 'mobile-open' : ''}`}
-        aria-label="Student portal navigation"
+        id="mobile-drawer"
+        aria-label={t('studentNav.a11y.studentNavigation')}
         data-portal="student"
       >
         <div className="portal-sidebar-header">
-          <Link className="portal-brand" to="/student" aria-label="Alpha Medical Academy - Student Portal">
+          <Link className="portal-brand" to="/student" aria-label={t('studentNav.a11y.brandAria')}>
             <span className="portal-brand-icon" aria-hidden="true"><HeartPulse size={22} /></span>
-            <span className="portal-brand-text">Alpha Medical Academy</span>
+            <span className="portal-brand-text">
+              <span className="portal-brand-name">Alpha Medical Academy</span>
+              <small>{t('studentNav.workspace')}</small>
+            </span>
           </Link>
           <button
             className="sidebar-toggle"
-            onClick={() => setSidebarCollapsed((v) => !v)}
+            onClick={() => setSidebarCollapsed((value) => !value)}
             aria-expanded={!sidebarCollapsed}
-            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={sidebarCollapsed ? t('studentNav.a11y.expandSidebar') : t('studentNav.a11y.collapseSidebar')}
+            title={sidebarCollapsed ? t('studentNav.a11y.expandSidebar') : t('studentNav.a11y.collapseSidebar')}
             type="button"
           >
             <span aria-hidden="true">{sidebarCollapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}</span>
           </button>
         </div>
-        <nav className="portal-nav" role="navigation" aria-label="Main navigation">
+        <nav className="portal-nav" role="navigation" aria-label={t('studentNav.a11y.studentNavigation')}>
           {sections.map((section) => (
-            <div key={section.title} className="nav-section">
-              <span className="nav-section-title">{section.title}</span>
+            <div key={section.titleKey} className="nav-section">
+              <span className="nav-section-title">{t(section.titleKey)}</span>
               <ul className="nav-list" role="list">
-                {section.items.map((item) => (
-                  <li key={item.to} className="nav-item">
-                    <NavLink
-                      to={item.to}
-                      className={({ isActive }) => `nav-link ${isActive ? 'active' : ''} ${item.comingSoon ? 'coming-soon' : ''}`}
-                      end
-                      onClick={(e) => { if (item.disabled || item.comingSoon) e.preventDefault(); }}
-                    >
-                      {item.icon && <span className="nav-icon" aria-hidden="true">{item.icon}</span>}
-                      <span className="nav-label">{item.label}</span>
-                      {item.comingSoon && <span className="coming-soon-badge">Soon</span>}
-                    </NavLink>
-                  </li>
-                ))}
+                {section.items.map((item) => {
+                  const label = t(item.labelKey);
+                  return (
+                    <li key={item.to} className="nav-item">
+                      <NavLink
+                        to={item.to}
+                        className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+                        end={item.end}
+                        title={sidebarCollapsed ? label : undefined}
+                        aria-label={label}
+                      >
+                        {item.icon && <span className="nav-icon" aria-hidden="true">{item.icon}</span>}
+                        <span className="nav-label">{label}</span>
+                      </NavLink>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}
         </nav>
         <div className="portal-sidebar-footer">
-          <ThemeToggle />
+          <div className="sidebar-student-card">
+            <Link className="sidebar-student-link" to="/student/account" aria-label={profileLabel} title={profileLabel}>
+              {user.profileImageUrl
+                ? <img className="sidebar-avatar" src={user.profileImageUrl} alt="" />
+                : <span className="sidebar-avatar sidebar-avatar-empty" aria-hidden="true">{initials}</span>}
+              <span className="sidebar-student-info">
+                <strong>{fullName}</strong>
+                <small>{t('studentNav.roles.student')}</small>
+              </span>
+            </Link>
+            <button
+              className="sidebar-signout"
+              onClick={() => void handleSignOut()}
+              aria-label={t('studentNav.a11y.signOut')}
+              title={t('studentNav.a11y.signOut')}
+              type="button"
+            >
+              <DoorOpen size={16} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -170,7 +349,7 @@ export function StudentLayout() {
             <button
               className="mobile-menu-button"
               onClick={() => { setMobileSidebarOpen(true); lastFocusedRef.current = document.activeElement as HTMLElement; }}
-              aria-label="Open navigation menu"
+              aria-label={t('studentNav.a11y.openNavigation')}
               aria-expanded={mobileSidebarOpen}
               aria-controls="mobile-drawer"
               type="button"
@@ -180,7 +359,7 @@ export function StudentLayout() {
             <nav className="breadcrumbs" aria-label="Breadcrumb" aria-live="polite">
               <ol>
                 {breadcrumbs.map((crumb, idx) => (
-                  <li key={crumb.path}>
+                  <li key={`${crumb.label}-${idx}`}>
                     {idx > 0 && <span className="breadcrumb-separator" aria-hidden="true">/</span>}
                     {crumb.path && idx < breadcrumbs.length - 1 ? (
                       <Link to={crumb.path} className="breadcrumb-link">{crumb.label}</Link>
@@ -194,37 +373,40 @@ export function StudentLayout() {
           </div>
 
           <div className="topbar-center">
-            <div className="global-search" ref={searchRef}>
-              <label htmlFor="global-search" className="visually-hidden">Search courses, content, and help</label>
+            <div className="global-search" ref={searchRef} role="search">
+              <label htmlFor="global-search" className="visually-hidden">{t('studentNav.search.label')}</label>
               <span className="global-search-icon" aria-hidden="true"><Search size={16} /></span>
               <input
                 id="global-search"
                 type="search"
-                placeholder="Search courses, content, help…"
+                placeholder={t('studentNav.search.placeholder')}
                 value={searchTerm}
-                onChange={(e) => { setSearchTerm(e.target.value); setSearchOpen(true); }}
+                onChange={(event) => { setSearchTerm(event.target.value); setSearchOpen(true); }}
                 onFocus={() => setSearchOpen(true)}
                 onBlur={() => setTimeout(() => setSearchOpen(false), 200)}
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowDown') { event.preventDefault(); focusFirstSearchResult(); }
+                }}
                 autoComplete="off"
                 aria-autocomplete="list"
                 aria-controls="search-results"
-                aria-expanded={searchOpen && searchResults.length > 0}
+                aria-expanded={searchOpen && searchQuery.length >= 2}
               />
-              {searchOpen && searchResults.length > 0 && (
-                <ul id="search-results" className="search-results" role="listbox">
-                  {searchResults.map((result) => (
-                    <li key={result.id} role="option">
-                      <Link to={result.path} onClick={() => setSearchOpen(false)}>
-                        <span className="search-result-title">{result.title}</span>
-                        <span className="search-result-category">{result.category}</span>
+              {searchOpen && searchQuery.length >= 2 && (
+                <ul id="search-results" className="search-results" role="listbox" aria-label={t('studentNav.search.label')}>
+                  {searchLoading && <li className="search-result-state" role="status">{t('studentNav.search.searching')}</li>}
+                  {!searchLoading && searchError && <li className="search-result-state" role="alert">{searchError}</li>}
+                  {!searchLoading && !searchError && searchResults && searchResults.length === 0 && (
+                    <li className="search-result-state">{t('studentNav.search.noResults')}</li>
+                  )}
+                  {!searchLoading && !searchError && searchResults?.map((result) => (
+                    <li key={result.id} role="option" aria-selected="false">
+                      <Link to={safeSearchLink(result.link)} onClick={() => setSearchOpen(false)}>
+                        <span className="search-result-title">{safeResultTitle(result.title)}</span>
+                        <span className="search-result-category">{categoryLabel(result.category, t)}</span>
                       </Link>
                     </li>
                   ))}
-                  <li className="search-result-all">
-                    <Link to={`/search?q=${encodeURIComponent(searchTerm)}`} onClick={() => setSearchOpen(false)}>
-                      View all results for "{searchTerm}"
-                    </Link>
-                  </li>
                 </ul>
               )}
             </div>
@@ -232,15 +414,29 @@ export function StudentLayout() {
 
           <div className="topbar-right">
             <NotificationLink />
+            <Link className="topbar-icon-button" to="/messages" aria-label={t('studentNav.a11y.messages')} title={t('studentNav.items.messages')}>
+              <Mail size={18} aria-hidden="true" />
+            </Link>
+            <Link className="topbar-icon-button" to="/faq" aria-label={t('studentNav.a11y.help')} title={t('studentNav.items.helpSupport')}>
+              <HelpCircle size={18} aria-hidden="true" />
+            </Link>
+            <div className="topbar-theme">
+              <ThemeToggle
+                ariaLabel={t('studentNav.a11y.theme')}
+                label={t('common.theme')}
+                labels={{ light: t('common.light'), dark: t('common.dark'), system: t('common.system') }}
+              />
+            </div>
             <div className="language-selector" ref={langMenuRef}>
               <button
                 aria-expanded={langMenuOpen}
-                aria-label="Select language"
+                aria-haspopup="true"
+                aria-label={t('studentNav.a11y.selectLanguage')}
                 className={`lang-trigger ${langMenuOpen ? 'open' : ''}`}
-                onClick={() => setLangMenuOpen((v) => !v)}
+                onClick={() => setLangMenuOpen((value) => !value)}
                 type="button"
               >
-                <span className="lang-flag" aria-hidden="true">{LOCALE_INFO[getCurrentLanguage()].nativeName}</span>
+                <span className="lang-flag" aria-hidden="true">{LOCALE_INFO[currentLocale].nativeName}</span>
                 <span className="lang-chevron" aria-hidden="true"><ChevronDown size={16} /></span>
               </button>
               {langMenuOpen && (
@@ -248,8 +444,8 @@ export function StudentLayout() {
                   {SUPPORTED_LOCALES.map((lng) => (
                     <button
                       key={lng}
-                      className={`lang-option ${getCurrentLanguage() === lng ? 'active' : ''}`}
-                      onClick={() => changeLanguage(lng)}
+                      className={`lang-option ${currentLocale === lng ? 'active' : ''}`}
+                      onClick={() => void changeLanguage(lng)}
                       role="menuitem"
                       type="button"
                     >
@@ -264,46 +460,58 @@ export function StudentLayout() {
               <button
                 aria-expanded={profileMenuOpen}
                 aria-haspopup="true"
+                aria-label={t('studentNav.a11y.profileMenu')}
                 className="profile-trigger"
-                onClick={() => { setProfileMenuOpen((v) => !v); lastFocusedRef.current = document.activeElement as HTMLElement; }}
+                onClick={() => { setProfileMenuOpen((value) => !value); lastFocusedRef.current = document.activeElement as HTMLElement; }}
                 type="button"
               >
-                <img
-                  src={user.profileImageUrl || ''}
-                  alt=""
-                  className="profile-avatar"
-                  onError={(e) => { e.currentTarget.src = ''; e.currentTarget.style.display = 'none'; }}
-                />
-                <span className="profile-name">{user.firstName} {user.lastName}</span>
+                {user.profileImageUrl
+                  ? <img src={user.profileImageUrl} alt="" className="profile-avatar" />
+                  : <span className="profile-avatar profile-avatar-empty" aria-hidden="true">{initials}</span>}
+                <span className="profile-name">{fullName}</span>
                 <span className="profile-chevron" aria-hidden="true"><ChevronDown size={16} /></span>
               </button>
               {profileMenuOpen && (
                 <div className="profile-dropdown" role="menu">
                   <div className="profile-dropdown-header">
-                    <img src={user.profileImageUrl || ''} alt="" className="profile-dropdown-avatar" />
+                    {user.profileImageUrl
+                      ? <img src={user.profileImageUrl} alt="" className="profile-dropdown-avatar" />
+                      : <span className="profile-dropdown-avatar profile-avatar-empty" aria-hidden="true">{initials}</span>}
                     <div>
-                      <strong>{user.firstName} {user.lastName}</strong>
+                      <strong>{fullName}</strong>
                       <small>{user.email}</small>
                     </div>
                   </div>
                   <div className="profile-dropdown-divider" />
                   <Link to="/student/account" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                    <span className="profile-dropdown-icon" aria-hidden="true"><Settings size={16} /></span> Settings
+                    <span className="profile-dropdown-icon" aria-hidden="true"><UserRound size={16} /></span>
+                    {t('studentNav.menu.viewProfile')}
+                  </Link>
+                  <Link to="/student/account#profile-general-heading" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
+                    <span className="profile-dropdown-icon" aria-hidden="true"><Settings size={16} /></span>
+                    {t('studentNav.menu.accountSettings')}
+                  </Link>
+                  <Link to="/student/account#profile-preferences-heading" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
+                    <span className="profile-dropdown-icon" aria-hidden="true"><SlidersHorizontal size={16} /></span>
+                    {t('studentNav.menu.preferences')}
                   </Link>
                   <Link to="/student/security" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                    <span className="profile-dropdown-icon" aria-hidden="true"><Shield size={16} /></span> Security
+                    <span className="profile-dropdown-icon" aria-hidden="true"><Shield size={16} /></span>
+                    {t('studentNav.menu.security')}
                   </Link>
                   <Link to="/student/sessions" className="profile-dropdown-item" role="menuitem" onClick={() => setProfileMenuOpen(false)}>
-                    <span className="profile-dropdown-icon" aria-hidden="true"><Monitor size={16} /></span> Sessions
+                    <span className="profile-dropdown-icon" aria-hidden="true"><Monitor size={16} /></span>
+                    {t('studentNav.menu.sessions')}
                   </Link>
                   <div className="profile-dropdown-divider" />
                   <button
                     className="profile-dropdown-item profile-dropdown-danger"
                     role="menuitem"
-                    onClick={async () => { await signOut(); navigate('/login', { replace: true }); }}
+                    onClick={() => void handleSignOut()}
                     type="button"
                   >
-                    <span className="profile-dropdown-icon" aria-hidden="true"><DoorOpen size={16} /></span> Sign out
+                    <span className="profile-dropdown-icon" aria-hidden="true"><DoorOpen size={16} /></span>
+                    {t('studentNav.menu.signOut')}
                   </button>
                 </div>
               )}
@@ -317,23 +525,4 @@ export function StudentLayout() {
       </div>
     </div>
   );
-}
-
-function buildBreadcrumbs(pathname: string): { label: string; path: string | null }[] {
-  const segments = pathname.split('/').filter(Boolean);
-  const crumbs = [{ label: 'Dashboard', path: '/student' }];
-  let currentPath = '/student';
-  for (const segment of segments.slice(1)) {
-    currentPath += `/${segment}`;
-    const label = segment
-      .replace(/-/g, ' ')
-      .replace(/\b\w/g, (c) => c.toUpperCase())
-      .replace(/:.*/g, '');
-    crumbs.push({ label, path: currentPath });
-  }
-  return crumbs;
-}
-
-function getCurrentLanguage(): 'en' | 'fa' | 'ps' {
-  return (document.documentElement.lang as 'en' | 'fa' | 'ps') || 'en';
 }

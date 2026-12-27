@@ -124,6 +124,28 @@ export interface CorrectionRequest {
   reason: string;
 }
 
+export interface StudentCertificate {
+  certificateId: string;
+  enrollmentId: string;
+  courseId: string;
+  certificateNumber: string;
+  verificationCode: string | null;
+  recipientName: string;
+  courseTitle: string;
+  instructorName: string | null;
+  certificateType: string;
+  learningHours: number;
+  status: CertificateStatus;
+  issuedAtUtc: string;
+  completionDateUtc: string | null;
+  revokedAtUtc: string | null;
+  revocationReason: string | null;
+  verificationCount: number;
+  lastVerifiedAtUtc: string | null;
+  isReissued: boolean;
+  verificationUrl: string;
+}
+
 export interface CertificateListParams {
   search?: string;
   courseId?: string;
@@ -167,6 +189,25 @@ export async function setDefaultTemplate(id: string): Promise<CertificateTemplat
 
 export async function listCertificates(params: CertificateListParams): Promise<Paged<AdminCertificate>> {
   return apiRequest<Paged<AdminCertificate>>(`${adminBase}?${listQuery(params)}`);
+}
+
+const CERTIFICATE_STATUS_NAMES: CertificateStatus[] = ['Issued', 'Revoked'];
+
+function normalizeCertificateStatus(value: unknown): CertificateStatus {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value < CERTIFICATE_STATUS_NAMES.length) {
+    return CERTIFICATE_STATUS_NAMES[value];
+  }
+  if (typeof value === 'string') {
+    const match = CERTIFICATE_STATUS_NAMES.find((name) => name.toLowerCase() === value.toLowerCase());
+    if (match) return match;
+    if (/^\d+$/.test(value)) return CERTIFICATE_STATUS_NAMES[Number(value)] ?? 'Issued';
+  }
+  return 'Issued';
+}
+
+export async function listMyCertificates(): Promise<StudentCertificate[]> {
+  const items = await apiRequest<StudentCertificate[]>('/student/certificates/mine');
+  return items.map((item) => ({ ...item, status: normalizeCertificateStatus(item.status) }));
 }
 
 export async function lookupStudents(search: string): Promise<StudentLookup[]> {

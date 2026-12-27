@@ -85,6 +85,6 @@ export function useLanguage(): LanguageContextValue {
 }
 
 export function useTranslation() {
-  const { t, ready, language, dir } = useLanguage();
-  return { t, ready, language, dir };
+  const { t, ready, language, dir, setLanguage } = useLanguage();
+  return { t, ready, language, dir, setLanguage };
 }
