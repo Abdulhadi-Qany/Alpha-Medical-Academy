@@ -1439,5 +1439,169 @@
     "pinned": "سنجاق‌شده",
     "by": "از {{name}}",
     "openCourse": "رفتن به دوره"
+  },
+  "instructorNav": {
+    "groups": {
+      "overview": "نمای کلی",
+      "teaching": "تدریس",
+      "career": "حرفه",
+      "account": "حساب"
+    },
+    "items": {
+      "dashboard": "داشبورد",
+      "notifications": "اعلان‌ها",
+      "courses": "دوره‌ها",
+      "students": "دانشجویان",
+      "teachingTools": "ابزارهای تدریس",
+      "quizzes": "آزمون‌ها",
+      "questionBank": "بانک سوال",
+      "exams": "امتحانات",
+      "discussions": "گفتگوها",
+      "coInstructors": "هم‌مدرس‌ها",
+      "profile": "پروفایل",
+      "earnings": "درآمدها",
+      "settings": "تنظیمات",
+      "helpSupport": "راهنما و پشتیبانی"
+    },
+    "workspace": "فضای کاری مدرس",
+    "roles": {
+      "instructor": "مدرس"
+    },
+    "a11y": {
+      "instructorNavigation": "ناوبری مدرس",
+      "brandAria": "آلفا مدیکال آکادمی - فضای کاری مدرس",
+      "expandSidebar": "باز کردن نوار کناری",
+      "collapseSidebar": "بستن نوار کناری",
+      "openNavigation": "باز کردن منوی ناوبری",
+      "selectLanguage": "انتخاب زبان",
+      "profileMenu": "منوی پروفایل",
+      "viewProfile": "مشاهده پروفایل"
+    }
+  },
+  "instructorDashboard": {
+    "common": {
+      "instructorPortal": "پورتال مدرس",
+      "loadingDashboard": "در حال بارگذاری داشبورد...",
+      "dashboardLoadError": "بارگذاری داشبورد انجام نشد.",
+      "tryAgain": "دوباره تلاش کنید",
+      "guestName": "مدرس",
+      "open": "باز کردن",
+      "viewAll": "مشاهده همه",
+      "manage": "مدیریت"
+    },
+    "hero": {
+      "title": "داشبورد مدرس",
+      "greeting": "صبح بخیر، {{name}}!",
+      "subtitle": "دانشجویان را توانمند کنید، تخصص خود را به اشتراک بگذارید و آموزش طبی را پیش ببرید.",
+      "activeCourses": "{{count}} دوره فعال",
+      "students": "{{count}} دانشجو",
+      "pendingGrading": "{{count}} تحویل برای بررسی",
+      "createCourse": "ایجاد دوره جدید",
+      "manageCourses": "مدیریت دوره‌های من",
+      "specializationFallback": "مدرس",
+      "teachingWorkspace": "فضای کاری تدریس"
+    },
+    "kpi": {
+      "label": "شاخص‌های مدرس",
+      "courses": "دوره‌های من",
+      "coursesSupporting": "{{published}} منتشر شده",
+      "students": "کل دانشجویان",
+      "studentsSupporting": "{{enrollments}} ثبت‌نام",
+      "pendingGrading": "بررسی نشده",
+      "pendingGradingSupporting": "تحویل‌های در انتظار بررسی",
+      "rating": "امتیاز دوره",
+      "ratingSupporting": "از نظرات دوره"
+    },
+    "quick": {
+      "title": "اقدامات سریع",
+      "createCourse": "ایجاد دوره",
+      "manageCourses": "مدیریت دوره‌ها",
+      "manageCurriculum": "مدیریت برنامه درسی",
+      "createAssignment": "ایجاد تکلیف",
+      "createQuiz": "ایجاد آزمون",
+      "scheduleLive": "زمان‌بندی کلاس زنده",
+      "viewSubmissions": "مشاهده تحویل‌ها",
+      "sendAnnouncement": "ارسال اعلان"
+    },
+    "attention": {
+      "title": "نیاز به توجه",
+      "empty": "در حال حاضر کار فوری نیست.",
+      "gradingTitle": "تحویل‌های برای بررسی",
+      "gradingDetail": "{{count}} تحویل در انتظار بررسی است.",
+      "rejectedTitle": "دوره نیاز به اصلاح دارد",
+      "draftTitle": "دوره پیش‌نویس ارسال نشده",
+      "questionsTitle": "پرسش‌های دانشجویان",
+      "questionsDetail": "{{count}} گفتگو منتظر پاسخ است.",
+      "liveTitle": "کلاس زنده پیش رو"
+    },
+    "courses": {
+      "title": "دوره‌های من",
+      "emptyTitle": "هنوز دوره‌ای نیست",
+      "emptyBody": "برای شروع تدریس، اولین دوره خود را ایجاد کنید.",
+      "lessons": "درس",
+      "submitForReview": "ارسال برای بررسی"
+    },
+    "students": {
+      "title": "دانشجویان من",
+      "emptyTitle": "هنوز داده دانشجویی نیست",
+      "emptyBody": "پس از ثبت‌نام، خلاصه دانشجویان نمایش داده می‌شود.",
+      "students": "دانشجو",
+      "progress": "میانگین پیشرفت"
+    },
+    "grading": {
+      "title": "تحویل‌ها و بررسی",
+      "assignments": "تکالیف",
+      "pending": "در انتظار",
+      "graded": "بررسی شده",
+      "averageScore": "میانگین نمره"
+    },
+    "performance": {
+      "title": "عملکرد تدریس",
+      "chartLabel": "درآمد روزانه",
+      "emptyTitle": "هنوز درآمدی نیست",
+      "emptyBody": "پس از فروش دوره، درآمد نمایش داده می‌شود.",
+      "course": "دوره",
+      "students": "دانشجویان",
+      "completion": "تکمیل",
+      "rating": "امتیاز",
+      "earnings": "درآمد"
+    },
+    "communication": {
+      "title": "ارتباطات دوره",
+      "messages": "پیام‌ها",
+      "messagesSummary": "{{conversations}} گفتگو، {{unread}} خوانده‌نشده.",
+      "untitledConversation": "گفتگوی بدون عنوان",
+      "discussions": "گفتگوها",
+      "discussionsSummary": "{{total}} گفتگوی فعال، {{unanswered}} بدون پاسخ.",
+      "answered": "پاسخ داده شده",
+      "unanswered": "بدون پاسخ"
+    },
+    "live": {
+      "title": "کلاس‌های زنده پیش رو",
+      "empty": "کلاس زنده پیش رویی نیست.",
+      "minutes": "دقیقه",
+      "join": "پیوستن"
+    },
+    "calendar": {
+      "title": "تقویم تدریس",
+      "previousMonth": "ماه قبل",
+      "today": "امروز",
+      "nextMonth": "ماه بعد",
+      "noEvents": "در این روز رویداد تدریسی نیست."
+    },
+    "schedule": {
+      "title": "برنامه امروز",
+      "empty": "برای امروز فعالیتی برنامه‌ریزی نشده است."
+    },
+    "reminders": {
+      "title": "یادآوری‌های تدریس",
+      "emptyTitle": "همه انجام شده",
+      "emptyBody": "در حال حاضر یادآوری نیست."
+    },
+    "profile": {
+      "title": "پروفایل مدرس",
+      "specializationFallback": "مدرس"
+    },
+    "asideAria": "زمینه تدریس مدرس"
   }
 }

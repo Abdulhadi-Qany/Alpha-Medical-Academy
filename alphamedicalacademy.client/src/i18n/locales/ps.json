@@ -1439,5 +1439,169 @@
     "pinned": "ټاکل شوی",
     "by": "له {{name}}",
     "openCourse": "کورس پرانیستل"
+  },
+  "instructorNav": {
+    "groups": {
+      "overview": "کتنه",
+      "teaching": "تدریس",
+      "career": "دنده",
+      "account": "حساب"
+    },
+    "items": {
+      "dashboard": "ډشبورډ",
+      "notifications": "خبرتیاوې",
+      "courses": "کورسونه",
+      "students": "زده کوونکي",
+      "teachingTools": "د تدریس وسایل",
+      "quizzes": "ازموینې",
+      "questionBank": "د پوښتنو بانک",
+      "exams": "امتحانونه",
+      "discussions": "خبرې اترې",
+      "coInstructors": "همکار مدرسین",
+      "profile": "پروفایل",
+      "earnings": "عاید",
+      "settings": "ترتیبات",
+      "helpSupport": "مرسته او ملاتړ"
+    },
+    "workspace": "د مدرس کاري ساحه",
+    "roles": {
+      "instructor": "مدرس"
+    },
+    "a11y": {
+      "instructorNavigation": "د مدرس نیویګیشن",
+      "brandAria": "Alpha Medical Academy - د مدرس کاري ساحه",
+      "expandSidebar": "سایډبار پراخ کړئ",
+      "collapseSidebar": "سایډبار وتړئ",
+      "openNavigation": "د نیویګیشن مینو پرانیزئ",
+      "selectLanguage": "ژبه انتخاب کړئ",
+      "profileMenu": "د پروفایل مینو",
+      "viewProfile": "پروفایل وګورئ"
+    }
+  },
+  "instructorDashboard": {
+    "common": {
+      "instructorPortal": "د مدرس پورټل",
+      "loadingDashboard": "ډشبورډ باریږي...",
+      "dashboardLoadError": "ډشبورډ بار نشو.",
+      "tryAgain": "بیا هڅه وکړئ",
+      "guestName": "مدرس",
+      "open": "پرانیستل",
+      "viewAll": "ټول وګورئ",
+      "manage": "مدیریت"
+    },
+    "hero": {
+      "title": "د مدرس ډشبورډ",
+      "greeting": "سهار مو په خیر، {{name}}!",
+      "subtitle": "زده کوونکي پیاوړي کړئ، مهارتونه dele او طبي زده کړې پرمخ بوедь.",
+      "activeCourses": "{{count}} فعال کورسونه",
+      "students": "{{count}} زده کوونکي",
+      "pendingGrading": "{{count}} تحویلي د بیاکتنې لپاره",
+      "createCourse": "نوی کورس جوړ کړئ",
+      "manageCourses": "زما کورسونه مدیریت کړئ",
+      "specializationFallback": "مدرس",
+      "teachingWorkspace": "د تدریس کاري ساحه"
+    },
+    "kpi": {
+      "label": "د مدرس شاخصونه",
+      "courses": "زما کورسونه",
+      "coursesSupporting": "{{published}} خپور شوي",
+      "students": "ټول زده کوونکي",
+      "studentsSupporting": "{{enrollments}} نوملیکنه",
+      "pendingGrading": "بیاکتنې ته انتظار",
+      "pendingGradingSupporting": "تحویلي چې بیاکتنه ته انتظار لري",
+      "rating": "د کورس درجه",
+      "ratingSupporting": "د کورس نظرونو څخه"
+    },
+    "quick": {
+      "title": "چټک کړنې",
+      "createCourse": "کورس جوړ کړئ",
+      "manageCourses": "کورسونه مدیریت کړئ",
+      "manageCurriculum": "نصاب مدیریت کړئ",
+      "createAssignment": "تکلیف جوړ کړئ",
+      "createQuiz": "ازموینه جوړه کړئ",
+      "scheduleLive": "ژوندۍ کلاس وخت وټاکئ",
+      "viewSubmissions": "تحویلي وګورئ",
+      "sendAnnouncement": "خبرتیا واستوئ"
+    },
+    "attention": {
+      "title": "پاملرنه ته اړتیا",
+      "empty": "اوس فوري کار نشته.",
+      "gradingTitle": "تحویلي د بیاکتنې لپاره",
+      "gradingDetail": "{{count}} تحویلي د بیاکتنې انتظار لري.",
+      "rejectedTitle": "کورس ته بدلونونو ته اړتیا ده",
+      "draftTitle": "د پیش‌نویس کورس نه دی لېږل شوی",
+      "questionsTitle": "د زده کوونکو پوښتنې",
+      "questionsDetail": "{{count}} خبرې اترې د ځواب انتظار لري.",
+      "liveTitle": "راتلونکی ژوندی کلاس"
+    },
+    "courses": {
+      "title": "زما کورسونه",
+      "emptyTitle": "تر اوسه کورس نشته",
+      "emptyBody": "د تدریس پیل لپاره خپل لومړی کورس جوړ کړئ.",
+      "lessons": "درسونه",
+      "submitForReview": "د بیاکتنې لپاره واستوئ"
+    },
+    "students": {
+      "title": "زما زده کوونکي",
+      "emptyTitle": "تر اوسه د زده کوونکو معلومات نشته",
+      "emptyBody": "د نوملیکنې وروسته د زده کوونکو لنډیز ښکاره کیږي.",
+      "students": "زده کوونکي",
+      "progress": "اوسط پرمختګ"
+    },
+    "grading": {
+      "title": "تحویلي او بیاکتنه",
+      "assignments": "تکالیف",
+      "pending": "پاتې",
+      "graded": "بیاکتل شوي",
+      "averageScore": "اوسط نمره"
+    },
+    "performance": {
+      "title": "د تدریس فعالیت",
+      "chartLabel": "ورځنی عاید",
+      "emptyTitle": "تر اوسه عاید نشته",
+      "emptyBody": "د کورس پلور وروسته عاید ښکاره کیږي.",
+      "course": "کورس",
+      "students": "زده کوونکي",
+      "completion": "تکمیل",
+      "rating": "درجه",
+      "earnings": "عاید"
+    },
+    "communication": {
+      "title": "د کورس اړیکې",
+      "messages": "پیامونه",
+      "messagesSummary": "{{conversations}} خبرې اترې، {{unread}} نالوستل شوي.",
+      "untitledConversation": "بې عنوانه خبرې اترې",
+      "discussions": "خبرې اترې",
+      "discussionsSummary": "{{total}} فعالې خبرې اترې، {{unanswered}} بې ځوابه.",
+      "answered": "ځواب ورکړل شوی",
+      "unanswered": "بې ځوابه"
+    },
+    "live": {
+      "title": "راتلونکي ژوندي کلاسونه",
+      "empty": "راتلونکی ژوندی کلاس نشته.",
+      "minutes": "دقیقې",
+      "join": "یوځای کېدل"
+    },
+    "calendar": {
+      "title": "د تدریس تقویم",
+      "previousMonth": "مخکینی میاشت",
+      "today": "نن",
+      "nextMonth": "راتلونکې میاشت",
+      "noEvents": "په دې ورځ د تدریس پېښه نشته."
+    },
+    "schedule": {
+      "title": "نننۍ برنامه",
+      "empty": "د نن لپاره هیڅ فعالیت نه دی برنامه شوی."
+    },
+    "reminders": {
+      "title": "د تدریس یادونې",
+      "emptyTitle": "هر څه ترسره شول",
+      "emptyBody": "اوس هیڅ یادونه نشته."
+    },
+    "profile": {
+      "title": "د مدرس پروفایل",
+      "specializationFallback": "مدرس"
+    },
+    "asideAria": "د مدرس تدریس زمینه"
   }
 }

@@ -89,7 +89,8 @@ import { LearningPathwaysPage } from './features/public/pages/LearningPathwaysPa
 import { AdmissionsPage } from './features/public/pages/AdmissionsPage';
 import { PublicLayout } from './layouts/PublicLayout';
 import { StudentLayout } from './layouts/StudentLayout';
-import { AdminLayout, InstructorLayout } from './layouts/WorkspaceLayout';
+import { AdminLayout } from './layouts/WorkspaceLayout';
+import { InstructorLayout } from './layouts/InstructorLayout';
 import { DashboardPage } from './pages/DashboardPage';
 import { StudentCalendarPage } from './pages/StudentCalendarPage';
 import { AdminUsersPage } from './features/admin/AdminUsersPage';

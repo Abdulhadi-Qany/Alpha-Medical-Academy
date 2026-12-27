@@ -1455,5 +1455,169 @@
     "pinned": "Pinned",
     "by": "By {{name}}",
     "openCourse": "Open course"
+  },
+  "instructorNav": {
+    "groups": {
+      "overview": "Overview",
+      "teaching": "Teaching",
+      "career": "Career",
+      "account": "Account"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "notifications": "Notifications",
+      "courses": "Courses",
+      "students": "Students",
+      "teachingTools": "Teaching Tools",
+      "quizzes": "Quizzes",
+      "questionBank": "Question Bank",
+      "exams": "Exams",
+      "discussions": "Discussions",
+      "coInstructors": "Co-Instructors",
+      "profile": "Profile",
+      "earnings": "Earnings",
+      "settings": "Settings",
+      "helpSupport": "Help & Support"
+    },
+    "workspace": "Instructor workspace",
+    "roles": {
+      "instructor": "Instructor"
+    },
+    "a11y": {
+      "instructorNavigation": "Instructor navigation",
+      "brandAria": "Alpha Medical Academy - Instructor workspace",
+      "expandSidebar": "Expand sidebar",
+      "collapseSidebar": "Collapse sidebar",
+      "openNavigation": "Open navigation menu",
+      "selectLanguage": "Select language",
+      "profileMenu": "Profile menu",
+      "viewProfile": "View profile"
+    }
+  },
+  "instructorDashboard": {
+    "common": {
+      "instructorPortal": "Instructor portal",
+      "loadingDashboard": "Loading dashboard...",
+      "dashboardLoadError": "We could not load the dashboard.",
+      "tryAgain": "Try again",
+      "guestName": "Instructor",
+      "open": "Open",
+      "viewAll": "View all",
+      "manage": "Manage"
+    },
+    "hero": {
+      "title": "Instructor Dashboard",
+      "greeting": "Good morning, {{name}}!",
+      "subtitle": "Empower learners, share your expertise and advance medical education.",
+      "activeCourses": "{{count}} active courses",
+      "students": "{{count}} students",
+      "pendingGrading": "{{count}} submissions to review",
+      "createCourse": "Create New Course",
+      "manageCourses": "Manage My Courses",
+      "specializationFallback": "Instructor",
+      "teachingWorkspace": "Teaching workspace"
+    },
+    "kpi": {
+      "label": "Instructor metrics",
+      "courses": "My courses",
+      "coursesSupporting": "{{published}} published",
+      "students": "Total students",
+      "studentsSupporting": "{{enrollments}} enrollments",
+      "pendingGrading": "Pending grading",
+      "pendingGradingSupporting": "Submissions awaiting review",
+      "rating": "Course rating",
+      "ratingSupporting": "From course reviews"
+    },
+    "quick": {
+      "title": "Quick actions",
+      "createCourse": "Create course",
+      "manageCourses": "Manage courses",
+      "manageCurriculum": "Manage curriculum",
+      "createAssignment": "Create assignment",
+      "createQuiz": "Create quiz",
+      "scheduleLive": "Schedule live class",
+      "viewSubmissions": "View submissions",
+      "sendAnnouncement": "Send announcement"
+    },
+    "attention": {
+      "title": "Needs your attention",
+      "empty": "No urgent tasks right now.",
+      "gradingTitle": "Submissions to review",
+      "gradingDetail": "{{count}} submissions are waiting for grading.",
+      "rejectedTitle": "Course needs changes",
+      "draftTitle": "Draft course not submitted",
+      "questionsTitle": "Student questions",
+      "questionsDetail": "{{count}} discussions are waiting for a reply.",
+      "liveTitle": "Upcoming live class"
+    },
+    "courses": {
+      "title": "My courses",
+      "emptyTitle": "No courses yet",
+      "emptyBody": "Create your first course to start teaching.",
+      "lessons": "lessons",
+      "submitForReview": "Submit for review"
+    },
+    "students": {
+      "title": "My students",
+      "emptyTitle": "No student data yet",
+      "emptyBody": "Student summaries will appear after enrollments.",
+      "students": "students",
+      "progress": "average progress"
+    },
+    "grading": {
+      "title": "Submissions and grading",
+      "assignments": "Assignments",
+      "pending": "Pending",
+      "graded": "Graded",
+      "averageScore": "Average score"
+    },
+    "performance": {
+      "title": "Teaching performance",
+      "chartLabel": "Earnings by day",
+      "emptyTitle": "No earnings yet",
+      "emptyBody": "Earnings will appear after course sales.",
+      "course": "Course",
+      "students": "Students",
+      "completion": "Completion",
+      "rating": "Rating",
+      "earnings": "Earnings"
+    },
+    "communication": {
+      "title": "Course communication",
+      "messages": "Messages",
+      "messagesSummary": "{{conversations}} conversations, {{unread}} unread.",
+      "untitledConversation": "Untitled conversation",
+      "discussions": "Discussions",
+      "discussionsSummary": "{{total}} active discussions, {{unanswered}} unanswered.",
+      "answered": "Answered",
+      "unanswered": "Unanswered"
+    },
+    "live": {
+      "title": "Upcoming live classes",
+      "empty": "No upcoming live classes.",
+      "minutes": "minutes",
+      "join": "Join"
+    },
+    "calendar": {
+      "title": "Teaching calendar",
+      "previousMonth": "Previous month",
+      "today": "Today",
+      "nextMonth": "Next month",
+      "noEvents": "No teaching events on this day."
+    },
+    "schedule": {
+      "title": "Today's schedule",
+      "empty": "No activities scheduled for today."
+    },
+    "reminders": {
+      "title": "Teaching reminders",
+      "emptyTitle": "All caught up",
+      "emptyBody": "No reminders right now."
+    },
+    "profile": {
+      "title": "Instructor profile",
+      "specializationFallback": "Instructor"
+    },
+    "asideAria": "Instructor teaching context"
   }
 }

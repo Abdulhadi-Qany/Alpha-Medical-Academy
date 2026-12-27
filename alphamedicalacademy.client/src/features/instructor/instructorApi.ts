@@ -864,6 +864,18 @@ export async function recordResourceDownload(resourceId: string) {
   return apiRequest<void>(`${base}/courses/resources/${resourceId}/download`, { method: 'POST' });
 }
 
+export async function getInstructorAssignmentDashboard() {
+  return apiRequest<InstructorAssignmentDashboard>('/instructor/assignments/dashboard');
+}
+
+export async function getInstructorCommunicationDashboard() {
+  return apiRequest<InstructorCommunicationDashboard>('/instructor/communications/dashboard');
+}
+
+export async function getInstructorCommunityDashboard() {
+  return apiRequest<InstructorCommunityDashboard>('/instructor/community/dashboard');
+}
+
 export async function getInstructorProfile() {
   return apiRequest<InstructorProfile>(`${base}/profile`);
 }
@@ -1202,6 +1214,84 @@ export async function getAvailableInstructorsForCourse(courseId: string) {
 
 export async function getCourseAssignments(courseId: string) {
   return apiRequest<InstructorCourseAssignmentDto[]>(`/api/v1/admin/instructors/courses/${courseId}/assignments`);
+}
+
+export interface InstructorAssignmentDashboard {
+  totalAssignments: number;
+  publishedAssignments: number;
+  draftAssignments: number;
+  activeAssignments: number;
+  totalSubmissions: number;
+  pendingGrading: number;
+  gradedSubmissions: number;
+  lateSubmissions: number;
+  averageScore: number;
+  recent: InstructorAssignmentSummary[];
+}
+
+export interface InstructorAssignmentSummary {
+  id: string;
+  title: string;
+  courseId: string;
+  courseTitle: string;
+  status: string;
+  maxScore: number;
+  dueAtUtc: string | null;
+  submissionCount: number;
+  pendingCount: number;
+  gradedCount: number;
+  lateCount: number;
+  averageScore: number;
+  updatedAtUtc: string;
+}
+
+export interface InstructorCommunicationDashboard {
+  conversations: number;
+  unreadMessages: number;
+  unansweredDiscussions: number;
+  activeDiscussions: number;
+  totalAnnouncements: number;
+  publishedAnnouncements: number;
+  pendingReports: number;
+  recentConversations: {
+    conversationId: string;
+    subject: string | null;
+    courseId: string | null;
+    latestMessage: string | null;
+    lastMessageAtUtc: string | null;
+    isPinned: boolean;
+    isArchived: boolean;
+  }[];
+  recentDiscussions: {
+    id: string;
+    title: string;
+    courseId: string | null;
+    category: string;
+    replyCount: number;
+    isAnswered: boolean;
+    isPinned: boolean;
+    lastActivityAtUtc: string | null;
+  }[];
+  recentAnnouncements: {
+    id: string;
+    title: string;
+    courseId: string | null;
+    status: string;
+    priority: string;
+    publishedAtUtc: string | null;
+  }[];
+}
+
+export interface InstructorCommunityDashboard {
+  totalDiscussions: number;
+  unansweredDiscussions: number;
+  answeredDiscussions: number;
+  awaitingReview: number;
+  newContributions: number;
+  activeDiscussions: number;
+  reportedDiscussions: number;
+  averageResponseMinutes: number | null;
+  monthlyActivity: { month: string; count: number }[];
 }
 
 export interface InstructorCourseAssignmentDto {
