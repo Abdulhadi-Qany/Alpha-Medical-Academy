@@ -17,7 +17,7 @@ public sealed class ForumModerationService(
 {
     public async Task<ForumReportPage> ListReportsAsync(ReportStatus? status, int page, int pageSize, CancellationToken cancellationToken)
     {
-        var query = dbContext.ForumReports.AsNoTracking().AsQueryable();
+        var query = dbContext.ForumReports.AsNoTracking().Include(r => r.Reporter).AsQueryable();
         if (status is ReportStatus value) query = query.Where(r => r.Status == value);
 
         var totalCount = await query.CountAsync(cancellationToken);
@@ -201,6 +201,85 @@ public sealed class ForumModerationService(
         }
     }
 
+    public async Task<ForumModerationSummary> GetSummaryAsync(CancellationToken cancellationToken)
+    {
+        var pendingReports = await dbContext.ForumReports.CountAsync(r => r.Status == ReportStatus.Open, cancellationToken);
+        var underReview = await dbContext.ForumReports.CountAsync(r => r.Status == ReportStatus.UnderReview, cancellationToken);
+        var resolvedReports = await dbContext.ForumReports.CountAsync(r => r.Status == ReportStatus.Dismissed || r.Status == ReportStatus.Actioned, cancellationToken);
+        var removedContent = await dbContext.ForumModerationActions.CountAsync(a => a.Action == ModerationActionType.Remove, cancellationToken);
+        var hiddenContent = await dbContext.ForumDiscussions.CountAsync(d => d.Status == ContentStatus.Hidden, cancellationToken)
+            + await dbContext.ForumReplies.CountAsync(r => r.Status == ContentStatus.Hidden, cancellationToken);
+        var flaggedContent = await dbContext.ForumReports
+            .Where(r => r.Status == ReportStatus.Open || r.Status == ReportStatus.UnderReview)
+            .Select(r => new { r.DiscussionId, r.ReplyId })
+            .Distinct()
+            .CountAsync(cancellationToken);
+        return new ForumModerationSummary(pendingReports, underReview, resolvedReports, removedContent, hiddenContent, flaggedContent);
+    }
+
+    public async Task<ForumModerationAnalytics> GetAnalyticsAsync(CancellationToken cancellationToken)
+    {
+        var reports = await dbContext.ForumReports.AsNoTracking().ToListAsync(cancellationToken);
+        var since = DateTimeOffset.UtcNow.AddDays(-30).Date;
+        var reportTrends = reports
+            .Where(r => r.CreatedAtUtc.Date >= since)
+            .GroupBy(r => r.CreatedAtUtc.Date.ToString("yyyy-MM-dd"))
+            .OrderBy(g => g.Key)
+            .Select(g => new ForumTrendPoint(g.Key, g.Count()))
+            .ToList();
+        var resolvedTrends = reports
+            .Where(r => r.ReviewedAtUtc.HasValue && r.ReviewedAtUtc.Value.Date >= since)
+            .GroupBy(r => r.ReviewedAtUtc!.Value.Date.ToString("yyyy-MM-dd"))
+            .OrderBy(g => g.Key)
+            .Select(g => new ForumTrendPoint(g.Key, g.Count()))
+            .ToList();
+
+        var contentType = new Dictionary<string, int>
+        {
+            ["Discussion"] = reports.Count(r => r.DiscussionId.HasValue),
+            ["Reply"] = reports.Count(r => r.ReplyId.HasValue)
+        };
+        var reasonBreakdown = reports
+            .GroupBy(r => r.Reason.ToString())
+            .ToDictionary(g => g.Key, g => g.Count());
+        var outcomes = new Dictionary<string, int>
+        {
+            ["Dismissed"] = reports.Count(r => r.Status == ReportStatus.Dismissed),
+            ["Actioned"] = reports.Count(r => r.Status == ReportStatus.Actioned),
+            ["Open"] = reports.Count(r => r.Status == ReportStatus.Open),
+            ["UnderReview"] = reports.Count(r => r.Status == ReportStatus.UnderReview)
+        };
+        var resolved = reports.Where(r => r.ReviewedAtUtc.HasValue).ToList();
+        var avgHours = resolved.Count == 0 ? 0 : resolved.Average(r => (r.ReviewedAtUtc!.Value - r.CreatedAtUtc).TotalHours);
+        var backlog = reports.Count(r => r.Status == ReportStatus.Open || r.Status == ReportStatus.UnderReview);
+        return new ForumModerationAnalytics(reportTrends, resolvedTrends, contentType, reasonBreakdown, outcomes, avgHours, backlog);
+    }
+
+    public async Task<byte[]> ExportReportsAsync(ReportStatus? status, CancellationToken cancellationToken)
+    {
+        var query = dbContext.ForumReports.AsNoTracking().Include(r => r.Reporter).AsQueryable();
+        if (status is ReportStatus value) query = query.Where(r => r.Status == value);
+        var rows = await query.OrderByDescending(r => r.CreatedAtUtc).ToListAsync(cancellationToken);
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("ReportId,Reporter,DiscussionId,ReplyId,Reason,Status,CreatedAt,ReviewedAt,Notes");
+        foreach (var r in rows)
+        {
+            sb.AppendLine(string.Join(",",
+                r.Id,
+                Csv(r.Reporter != null ? r.Reporter.FirstName + " " + r.Reporter.LastName : r.ReporterUserId.ToString()),
+                r.DiscussionId?.ToString() ?? "",
+                r.ReplyId?.ToString() ?? "",
+                r.Reason,
+                r.Status,
+                r.CreatedAtUtc.ToString("o"),
+                r.ReviewedAtUtc?.ToString("o") ?? "",
+                Csv(r.ResolutionNotes ?? "")));
+        }
+        return System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+    }
+
+    private static string Csv(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+
     private void RecordAction(Guid moderatorId, Guid? targetUserId, Guid? discussionId, Guid? replyId, ModerationActionType action, string reason)
     {
         dbContext.ForumModerationActions.Add(new ForumModerationAction
@@ -247,3 +326,16 @@ public sealed record ForumHistoryItem(
 public sealed record ForumHistoryPage(IReadOnlyList<ForumHistoryItem> Items, int Page, int PageSize, int TotalCount);
 
 public sealed record ForumSuspensionView(Guid Id, string Reason, DateTimeOffset SuspendedUntilUtc, DateTimeOffset CreatedAtUtc);
+
+public sealed record ForumModerationSummary(int PendingReports, int UnderReview, int ResolvedReports, int RemovedContent, int HiddenContent, int FlaggedContent);
+
+public sealed record ForumModerationAnalytics(
+    IReadOnlyList<ForumTrendPoint> ReportTrends,
+    IReadOnlyList<ForumTrendPoint> ResolvedTrends,
+    IReadOnlyDictionary<string, int> ContentTypeBreakdown,
+    IReadOnlyDictionary<string, int> ReportReasonBreakdown,
+    IReadOnlyDictionary<string, int> ModerationOutcomes,
+    double AverageResolutionHours,
+    int OpenBacklog);
+
+public sealed record ForumTrendPoint(string Date, int Count);

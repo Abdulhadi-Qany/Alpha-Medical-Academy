@@ -20,6 +20,12 @@ public sealed class CourseCertificate
     // Secure, high-entropy code required for public verification. Null only for legacy rows.
     public string? VerificationCode { get; set; }
 
+    // Unguessable public verification token. Null only for legacy rows.
+    public string? VerificationToken { get; set; }
+
+    // Storage key for the persisted issued PDF, when available.
+    public string? PdfStorageKey { get; set; }
+
     public string RecipientName { get; set; } = string.Empty;
 
     public string CourseTitle { get; set; } = string.Empty;

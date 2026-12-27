@@ -1,4 +1,5 @@
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services.Storage;
 using AlphaMedicalAcademy.Server.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +17,8 @@ public sealed record IssuanceResult(bool Created, CourseCertificate Certificate)
 public sealed class CertificateIssuanceService(
     ApplicationDbContext dbContext,
     CertificateEligibilityService eligibilityService,
+    CertificatePdfService pdfService,
+    IStorageProvider storageProvider,
     IHubContext<DashboardHub>? dashboardHub = null)
 {
     public async Task<IssuanceResult> IssueAsync(Guid enrollmentId, Guid? templateId, bool requireEligibility, CancellationToken cancellationToken, Guid? approvedByUserId = null)
@@ -70,6 +73,7 @@ public sealed class CertificateIssuanceService(
             EnrollmentId = enrollmentId,
             CertificateNumber = CertificateCodes.NewNumber(),
             VerificationCode = CertificateCodes.NewVerificationCode(),
+            VerificationToken = CertificateCodes.NewVerificationCode(),
             RecipientName = $"{enrollment.Student.FirstName} {enrollment.Student.LastName}".Trim(),
             CourseTitle = enrollment.Course.Title,
             InstructorName = instructorName,
@@ -81,6 +85,19 @@ public sealed class CertificateIssuanceService(
             TemplateId = template?.Id
         };
         dbContext.CourseCertificates.Add(certificate);
+
+        try
+        {
+            var pdfBytes = pdfService.Generate(certificate, template);
+            using var pdfStream = new System.IO.MemoryStream(pdfBytes);
+            var upload = await storageProvider.UploadAsync(pdfStream, $"certificates/{certificate.Id}.pdf", "application/pdf", $"certificate-{certificate.CertificateNumber}.pdf", cancellationToken);
+            certificate.PdfStorageKey = upload.StorageKey;
+        }
+        catch
+        {
+            // Leave PdfStorageKey null; download will regenerate.
+        }
+
         dbContext.InAppNotifications.Add(new InAppNotification
         {
             Id = Guid.NewGuid(),
@@ -125,6 +142,7 @@ public sealed class CertificateIssuanceService(
         var originalId = certificate.Id; // Save original ID before any changes
         certificate.CertificateNumber = CertificateCodes.NewNumber();
         certificate.VerificationCode = CertificateCodes.NewVerificationCode();
+        certificate.VerificationToken = CertificateCodes.NewVerificationCode();
         certificate.IssuedAtUtc = DateTimeOffset.UtcNow;
         certificate.CompletionDateUtc ??= DateTimeOffset.UtcNow;
         certificate.Status = CertificateStatus.Issued;

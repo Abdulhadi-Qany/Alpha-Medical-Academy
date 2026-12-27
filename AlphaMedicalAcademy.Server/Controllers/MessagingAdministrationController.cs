@@ -12,6 +12,14 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [Authorize(Policy = "messaging.manage")]
 public sealed class MessagingAdministrationController(MessagingAdministrationService administration) : ControllerBase
 {
+    [HttpGet("summary")]
+    public async Task<IActionResult> Summary(CancellationToken cancellationToken)
+    {
+        var result = await administration.GetSummaryAsync(cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(result);
+    }
+
     [HttpGet("conversations")]
     public async Task<IActionResult> Conversations([FromQuery] string? search, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
@@ -21,6 +29,25 @@ public sealed class MessagingAdministrationController(MessagingAdministrationSer
         var result = await administration.ListConversationsAsync(search, page, pageSize, cancellationToken);
         Response.Headers.CacheControl = "no-store";
         return Ok(result);
+    }
+
+    [HttpGet("analytics")]
+    public async Task<IActionResult> Analytics(CancellationToken cancellationToken)
+    {
+        var result = await administration.GetAnalyticsAsync(cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(result);
+    }
+
+    [HttpGet("export")]
+    public async Task<IActionResult> Export([FromQuery] string? status, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out _))
+            return Unauthorized();
+        MessageReportStatus? parsed = null;
+        if (!string.IsNullOrWhiteSpace(status) && Enum.TryParse<MessageReportStatus>(status, ignoreCase: true, out var value)) parsed = value;
+        var data = await administration.ExportReportsAsync(parsed, cancellationToken);
+        return File(data, "text/csv", $"messaging-reports-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}.csv");
     }
 
     [HttpGet("reports")]

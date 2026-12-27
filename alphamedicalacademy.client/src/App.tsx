@@ -34,6 +34,7 @@ import { RefundsPage } from './features/financial/RefundsPage';
 import { ReportsPage } from './features/financial/ReportsPage';
 import { StudentRefundsPage } from './features/financial/StudentRefundsPage';
 import { InstructorDashboardPage } from './features/instructor/InstructorDashboardPage';
+import { InstructorNotificationsPage } from './features/instructor/InstructorNotificationsPage';
 import { CourseManagementPage } from './features/instructor/CourseManagementPage';
 import { StudentManagementPage } from './features/instructor/StudentManagementPage';
 import { TeachingToolsPage } from './features/instructor/TeachingToolsPage';
@@ -302,7 +303,7 @@ function App() {
           <Route element={<InstructorExamManagementPage />} path="instructor/exams" />
           <Route element={<InstructorDiscussionPage />} path="instructor/discussions" />
           <Route element={<CoInstructorManagementPage />} path="instructor/co-instructors" />
-          <Route element={<NotificationsPage />} path="instructor/notifications" />
+          <Route element={<InstructorNotificationsPage />} path="instructor/notifications" />
         </Route>
         <Route element={<ErrorBoundary><ProtectedRoute roles={["Instructor"]}><SettingsLayout /></ProtectedRoute></ErrorBoundary>}>
           <Route element={<SettingsOverviewPage />} path="instructor/settings" />

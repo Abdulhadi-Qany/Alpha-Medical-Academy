@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using AlphaMedicalAcademy.Server.Services.Storage;
 
 namespace AlphaMedicalAcademy.Server.Tests;
 
@@ -22,6 +23,12 @@ public sealed class CertificateManagementTests
         return new ApplicationDbContext(options);
     }
 
+    private static CertificatePdfService NewPdfService() =>
+        new(Options.Create(new ApplicationFoundationOptions { ClientBaseUrl = "https://localhost:48840" }));
+
+    private static IStorageProvider NewStorageProvider() =>
+        new LocalStorageProvider(Options.Create(new StorageOptions()));
+
     private static async Task<(Guid EnrollmentId, Guid StudentId, CourseCertificate Certificate)> SeedIssuedAsync(ApplicationDbContext db)
     {
         var studentId = Guid.NewGuid();
@@ -33,14 +40,14 @@ public sealed class CertificateManagementTests
         db.CertificateTemplates.Add(new CertificateTemplate { Id = Guid.NewGuid(), Name = "Default", IsDefault = true, Heading = "Certificate of Completion" });
         await db.SaveChangesAsync();
 
-        var service = new CertificateIssuanceService(db, new CertificateEligibilityService(db));
+        var service = new CertificateIssuanceService(db, new CertificateEligibilityService(db), NewPdfService(), NewStorageProvider());
         var result = await service.IssueAsync(enrollmentId, null, requireEligibility: false, CancellationToken.None);
         return (enrollmentId, studentId, result.Certificate);
     }
 
     private static CertificatesController BuildController(ApplicationDbContext db)
     {
-        var controller = new CertificatesController(db, new CertificateEligibilityService(db), new CertificateIssuanceService(db, new CertificateEligibilityService(db)))
+        var controller = new CertificatesController(db, new CertificateEligibilityService(db), new CertificateIssuanceService(db, new CertificateEligibilityService(db), NewPdfService(), NewStorageProvider()))
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -52,7 +59,7 @@ public sealed class CertificateManagementTests
     {
         using var db = NewContext();
         var (enrollmentId, _, first) = await SeedIssuedAsync(db);
-        var service = new CertificateIssuanceService(db, new CertificateEligibilityService(db));
+        var service = new CertificateIssuanceService(db, new CertificateEligibilityService(db), NewPdfService(), NewStorageProvider());
 
         var second = await service.IssueAsync(enrollmentId, null, requireEligibility: false, CancellationToken.None);
 
@@ -142,7 +149,7 @@ public sealed class CertificateManagementTests
         var (_, _, certificate) = await SeedIssuedAsync(db);
         var oldNumber = certificate.CertificateNumber;
         var oldCode = certificate.VerificationCode;
-        var service = new CertificateIssuanceService(db, new CertificateEligibilityService(db));
+        var service = new CertificateIssuanceService(db, new CertificateEligibilityService(db), NewPdfService(), NewStorageProvider());
 
         await service.ReissueAsync(certificate.Id, CancellationToken.None);
 

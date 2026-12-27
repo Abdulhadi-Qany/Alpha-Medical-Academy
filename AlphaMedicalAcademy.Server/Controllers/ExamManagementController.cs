@@ -11,6 +11,19 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [Authorize(Roles = "SuperAdministrator")]
 public sealed class ExamManagementController(ApplicationDbContext dbContext) : ControllerBase
 {
+    [HttpGet("statistics")]
+    public async Task<IActionResult> Statistics(CancellationToken cancellationToken)
+    {
+        var total = await dbContext.Exams.AsNoTracking().CountAsync(cancellationToken);
+        var draft = await dbContext.Exams.AsNoTracking().CountAsync(e => e.Status == ExamStatus.Draft, cancellationToken);
+        var scheduled = await dbContext.Exams.AsNoTracking().CountAsync(e => e.Status == ExamStatus.Scheduled, cancellationToken);
+        var active = await dbContext.Exams.AsNoTracking().CountAsync(e => e.Status == ExamStatus.Active, cancellationToken);
+        var completed = await dbContext.Exams.AsNoTracking().CountAsync(e => e.Status == ExamStatus.Completed, cancellationToken);
+        var archived = await dbContext.Exams.AsNoTracking().CountAsync(e => e.Status == ExamStatus.Archived, cancellationToken);
+        var attempts = await dbContext.ExamAttempts.AsNoTracking().CountAsync(cancellationToken);
+        return Ok(new { total, draft, scheduled, active, completed, archived, attempts });
+    }
+
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] string? search,

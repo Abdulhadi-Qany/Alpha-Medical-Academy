@@ -22,6 +22,7 @@ public sealed class CourseTypeEntityController(
     public async Task<IActionResult> GetCourseTypes(
         [FromQuery] bool includeInactive = false,
         [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50,
         CancellationToken cancellationToken = default)
@@ -29,8 +30,13 @@ public sealed class CourseTypeEntityController(
         if (page < 1 || pageSize < 1 || pageSize > 200) return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid pagination parameters" });
 
         var query = dbContext.CourseTypes.AsNoTracking();
-        if (!includeInactive) query = query.Where(t => t.IsActive);
-        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(t => t.Name.Contains(search) || t.Slug.Contains(search));
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (status == "active") query = query.Where(t => t.IsActive);
+            else if (status == "inactive") query = query.Where(t => !t.IsActive);
+        }
+        else if (!includeInactive) query = query.Where(t => t.IsActive);
+        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(t => t.Name.Contains(search) || t.Slug.Contains(search) || (t.Description != null && t.Description.Contains(search)));
 
         var total = await query.CountAsync(cancellationToken);
         var types = await query

@@ -12,6 +12,14 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 public sealed class CommunityModerationController(
     ForumModerationService moderation) : ControllerBase
 {
+    [HttpGet("summary")]
+    public async Task<IActionResult> Summary(CancellationToken cancellationToken)
+    {
+        var result = await moderation.GetSummaryAsync(cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(result);
+    }
+
     [HttpGet("reports")]
     public async Task<IActionResult> Reports([FromQuery] string? status, [FromQuery] int page = 1, [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
@@ -116,6 +124,24 @@ public sealed class CommunityModerationController(
         {
             return ForumControllerHelpers.MapException(exception);
         }
+    }
+
+    [HttpGet("analytics")]
+    public async Task<IActionResult> Analytics(CancellationToken cancellationToken)
+    {
+        var result = await moderation.GetAnalyticsAsync(cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(result);
+    }
+
+    [HttpGet("export")]
+    public async Task<IActionResult> Export([FromQuery] string? status, CancellationToken cancellationToken)
+    {
+        if (!ForumControllerHelpers.TryGetUserId(User, out _)) return Unauthorized();
+        ReportStatus? parsed = null;
+        if (!string.IsNullOrWhiteSpace(status) && ForumControllerHelpers.TryParseEnum<ReportStatus>(status, out var value)) parsed = value;
+        var data = await moderation.ExportReportsAsync(parsed, cancellationToken);
+        return File(data, "text/csv", $"community-moderation-{DateTimeOffset.UtcNow:yyyyMMddHHmmss}.csv");
     }
 
     [HttpGet("history")]

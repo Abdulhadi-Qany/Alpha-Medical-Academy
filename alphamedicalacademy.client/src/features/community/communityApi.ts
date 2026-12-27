@@ -1,4 +1,4 @@
-import { apiRequest } from '../../services/api';
+import { apiRequest, apiRequestRaw } from '../../services/api';
 
 export type DiscussionCategory =
   | 'General'
@@ -338,4 +338,42 @@ export async function reinstateUser(userId: string): Promise<void> {
 
 export async function listHistory(page: number, pageSize: number): Promise<HistoryPage> {
   return apiRequest<HistoryPage>(`/admin/community/moderation/history${query({ page, pageSize })}`);
+}
+
+export interface ModerationSummary {
+  pendingReports: number;
+  underReview: number;
+  resolvedReports: number;
+  removedContent: number;
+  hiddenContent: number;
+  flaggedContent: number;
+}
+
+export async function getModerationSummary(): Promise<ModerationSummary> {
+  return apiRequest<ModerationSummary>('/admin/community/moderation/summary');
+}
+export interface ModerationAnalytics {
+  reportTrends: { date: string; count: number }[];
+  resolvedTrends: { date: string; count: number }[];
+  contentTypeBreakdown: Record<string, number>;
+  reportReasonBreakdown: Record<string, number>;
+  moderationOutcomes: Record<string, number>;
+  averageResolutionHours: number;
+  openBacklog: number;
+}
+
+export async function getModerationAnalytics(): Promise<ModerationAnalytics> {
+  return apiRequest<ModerationAnalytics>('/admin/community/moderation/analytics');
+}
+
+export async function exportModerationCsv(status?: string): Promise<void> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+  const res = await apiRequestRaw(`/admin/community/moderation/export${qs}`);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `community-moderation-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }

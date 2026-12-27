@@ -2690,6 +2690,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<decimal>("LearningHours")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("PdfStorageKey")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("RecipientName")
                         .IsRequired()
                         .HasMaxLength(201)
@@ -2723,6 +2726,9 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Property<int>("VerificationCount")
                         .HasColumnType("int");
+
+                    b.Property<string>("VerificationToken")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 

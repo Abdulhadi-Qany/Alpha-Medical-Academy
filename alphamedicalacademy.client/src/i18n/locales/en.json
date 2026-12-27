@@ -1619,5 +1619,110 @@
       "specializationFallback": "Instructor"
     },
     "asideAria": "Instructor teaching context"
+  },
+  "instructorNotifications": {
+    "page": {
+      "title": "Notifications",
+      "subtitle": "Stay updated on your courses, students and teaching activities."
+    },
+    "hero": {
+      "inboxTitle": "Instructor inbox",
+      "inboxSubtitle": "Course and teaching updates"
+    },
+    "kpi": {
+      "total": "Total notifications",
+      "unread": "Unread",
+      "requiresAction": "High priority",
+      "archivedView": "Archived view"
+    },
+    "search": {
+      "placeholder": "Search notifications..."
+    },
+    "filters": {
+      "readStatus": "Read status",
+      "all": "All",
+      "unread": "Unread",
+      "read": "Read",
+      "priority": "Priority",
+      "allPriorities": "All priorities",
+      "dateRange": "Date range",
+      "allTime": "All time",
+      "today": "Today",
+      "last7": "Last 7 days",
+      "last30": "Last 30 days",
+      "last90": "Last 90 days",
+      "category": "Category",
+      "allCategories": "All categories",
+      "clear": "Clear filters"
+    },
+    "bulk": {
+      "selected": "{{count}} selected",
+      "markRead": "Mark as read",
+      "markUnread": "Mark as unread",
+      "archive": "Archive",
+      "delete": "Delete",
+      "clear": "Clear selection"
+    },
+    "loading": "Loading notifications…",
+    "empty": {
+      "caughtUpTitle": "You're all caught up",
+      "caughtUpBody": "Important course and account updates will appear here.",
+      "noResultsTitle": "No notifications found",
+      "noResultsBody": "Try another search term or adjust your filters.",
+      "clearFilters": "Clear filters"
+    },
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {{page}} of {{total}}"
+    },
+    "details": {
+      "title": "Notification details",
+      "close": "Close",
+      "category": "Category",
+      "priority": "Priority",
+      "created": "Created",
+      "status": "Status",
+      "read": "Read",
+      "unread": "Unread",
+      "openRelated": "Open related page"
+    },
+    "preferences": {
+      "title": "Delivery preferences",
+      "save": "Save preferences",
+      "cancel": "Cancel",
+      "loading": "Loading preferences…"
+    },
+    "time": {
+      "justNow": "Just now",
+      "minutesAgo": "{{count}}m ago",
+      "hoursAgo": "{{count}}h ago",
+      "daysAgo": "{{count}}d ago"
+    },
+    "categories": {
+      "Registration": "Registration",
+      "EmailVerification": "Email verification",
+      "Enrollment": "Enrollment",
+      "CourseUpdate": "Course update",
+      "NewLesson": "New lesson",
+      "AssignmentDeadline": "Assignment deadline",
+      "Grading": "Grading",
+      "ExamReminder": "Exam reminder",
+      "Result": "Result",
+      "Certificate": "Certificate",
+      "Payment": "Payment",
+      "SubscriptionExpiration": "Subscription expiration",
+      "LiveClass": "Live class",
+      "Message": "Message",
+      "Announcement": "Announcement",
+      "Account": "Account",
+      "Other": "Other"
+    },
+    "priority": {
+      "critical": "Critical",
+      "high": "High",
+      "normal": "Normal",
+      "low": "Low"
+    }
   }
 }

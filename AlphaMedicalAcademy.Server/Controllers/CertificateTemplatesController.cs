@@ -11,6 +11,14 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [Authorize(Policy = PermissionCatalog.CertificatesManage)]
 public sealed class CertificateTemplatesController(ApplicationDbContext dbContext) : ControllerBase
 {
+    [HttpGet("statistics")]
+    public async Task<IActionResult> Statistics(CancellationToken cancellationToken)
+    {
+        var total = await dbContext.CertificateTemplates.AsNoTracking().CountAsync(cancellationToken);
+        var defaults = await dbContext.CertificateTemplates.AsNoTracking().CountAsync(t => t.IsDefault, cancellationToken);
+        return Ok(new { total, defaults, active = total });
+    }
+
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken cancellationToken)
     {

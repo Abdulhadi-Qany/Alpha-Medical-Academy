@@ -129,6 +129,39 @@ public sealed class CertificatesController(
             certificate.RevokedAtUtc));
     }
 
+    [AllowAnonymous]
+    [HttpGet("verify-token/{token}")]
+    public async Task<IActionResult> VerifyByToken(string token, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return NotFound();
+        }
+
+        var certificate = await dbContext.CourseCertificates
+            .FirstOrDefaultAsync(item => item.VerificationToken == token, cancellationToken);
+        if (certificate is null)
+        {
+            return NotFound();
+        }
+
+        var result = certificate.Status == CertificateStatus.Revoked
+            ? CertificateVerificationResult.Revoked
+            : CertificateVerificationResult.Valid;
+        certificate.VerificationCount += 1;
+        certificate.LastVerifiedAtUtc = DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new VerificationResponse(
+            certificate.CertificateNumber,
+            certificate.RecipientName,
+            certificate.CourseTitle,
+            certificate.IssuedAtUtc,
+            certificate.Status == CertificateStatus.Issued,
+            certificate.Status.ToString(),
+            certificate.RevokedAtUtc));
+    }
+
     private async Task LogAsync(Guid? certificateId, string certificateNumber, CertificateVerificationResult result,
         CertificateVerificationMethod method, CancellationToken cancellationToken)
     {

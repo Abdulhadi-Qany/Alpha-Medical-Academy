@@ -1603,5 +1603,110 @@
       "specializationFallback": "مدرس"
     },
     "asideAria": "زمینه تدریس مدرس"
+  },
+  "instructorNotifications": {
+    "page": {
+      "title": "اعلان‌ها",
+      "subtitle": "از دوره‌ها، دانشجویان و فعالیت‌های تدریس خود باخبر بمانید."
+    },
+    "hero": {
+      "inboxTitle": "صندوق مدرس",
+      "inboxSubtitle": "به‌روزرسانی‌های دوره و تدریس"
+    },
+    "kpi": {
+      "total": "کل اعلان‌ها",
+      "unread": "خوانده‌نشده",
+      "requiresAction": "اولویت بالا",
+      "archivedView": "نمای بایگانی"
+    },
+    "search": {
+      "placeholder": "جستجوی اعلان‌ها..."
+    },
+    "filters": {
+      "readStatus": "وضعیت خواندن",
+      "all": "همه",
+      "unread": "خوانده‌نشده",
+      "read": "خوانده‌شده",
+      "priority": "اولویت",
+      "allPriorities": "همه اولویت‌ها",
+      "dateRange": "بازه زمانی",
+      "allTime": "همه زمان‌ها",
+      "today": "امروز",
+      "last7": "۷ روز گذشته",
+      "last30": "۳۰ روز گذشته",
+      "last90": "۹۰ روز گذشته",
+      "category": "دسته",
+      "allCategories": "همه دسته‌ها",
+      "clear": "پاک کردن فیلترها"
+    },
+    "bulk": {
+      "selected": "{{count}} انتخاب شده",
+      "markRead": "علامت‌گذاری به‌عنوان خوانده‌شده",
+      "markUnread": "علامت‌گذاری به‌عنوان خوانده‌نشده",
+      "archive": "بایگانی",
+      "delete": "حذف",
+      "clear": "پاک کردن انتخاب"
+    },
+    "loading": "در حال بارگذاری اعلان‌ها…",
+    "empty": {
+      "caughtUpTitle": "همه انجام شد",
+      "caughtUpBody": "به‌روزرسانی‌های مهم دوره و حساب اینجا نمایش داده می‌شوند.",
+      "noResultsTitle": "اعلانی یافت نشد",
+      "noResultsBody": "عبارت دیگری را امتحان کنید یا فیلترها را تغییر دهید.",
+      "clearFilters": "پاک کردن فیلترها"
+    },
+    "pagination": {
+      "previous": "قبلی",
+      "next": "بعدی",
+      "pageOf": "صفحه {{page}} از {{total}}"
+    },
+    "details": {
+      "title": "جزئیات اعلان",
+      "close": "بستن",
+      "category": "دسته",
+      "priority": "اولویت",
+      "created": "ایجاد شده",
+      "status": "وضعیت",
+      "read": "خوانده‌شده",
+      "unread": "خوانده‌نشده",
+      "openRelated": "باز کردن صفحه مرتبط"
+    },
+    "preferences": {
+      "title": "ترجیحات تحویل",
+      "save": "ذخیره ترجیحات",
+      "cancel": "انصراف",
+      "loading": "در حال بارگذاری ترجیحات…"
+    },
+    "time": {
+      "justNow": "همین الان",
+      "minutesAgo": "{{count}} دقیقه پیش",
+      "hoursAgo": "{{count}} ساعت پیش",
+      "daysAgo": "{{count}} روز پیش"
+    },
+    "categories": {
+      "Registration": "Registration",
+      "EmailVerification": "Email verification",
+      "Enrollment": "Enrollment",
+      "CourseUpdate": "Course update",
+      "NewLesson": "New lesson",
+      "AssignmentDeadline": "Assignment deadline",
+      "Grading": "Grading",
+      "ExamReminder": "Exam reminder",
+      "Result": "Result",
+      "Certificate": "Certificate",
+      "Payment": "Payment",
+      "SubscriptionExpiration": "Subscription expiration",
+      "LiveClass": "Live class",
+      "Message": "Message",
+      "Announcement": "Announcement",
+      "Account": "Account",
+      "Other": "Other"
+    },
+    "priority": {
+      "critical": "Critical",
+      "high": "High",
+      "normal": "Normal",
+      "low": "Low"
+    }
   }
 }

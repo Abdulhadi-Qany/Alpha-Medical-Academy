@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError, apiRequest } from '../../services/api';
 import { AdminOperationalPage } from './AdminOperationalPage';
+import '../dashboard/dashboard.css';
+import '../admin/AdminUsersPage.css';
 
 interface AuditRow { id: string; action: string; actorEmail: string | null; entityType: string | null; entityId: string | null; detail: string | null; createdAtUtc: string }
 interface Setting { key: string; value: string; isSecret: boolean; updatedAtUtc: string }
@@ -15,6 +17,7 @@ export function AdminSystemPage() {
   const [page, setPage] = useState(1);
   const [settings, setSettings] = useState<Setting[]>([]);
   const [maintenance, setMaintenance] = useState<{ enabled: boolean; message: string }>({ enabled: false, message: '' });
+  const [systemHealth, setSystemHealth] = useState<{ overallHealthy: boolean | null; checks: { checkName: string; isHealthy: boolean; category: string }[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [testTo, setTestTo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,6 +30,7 @@ export function AdminSystemPage() {
   const loadSettings = () => {
     apiRequest<Setting[]>('/admin/system/settings').then(setSettings).catch((e: unknown) => setError(messageFor(e)));
     apiRequest<{ enabled: boolean; message: string }>('/admin/system/maintenance').then(setMaintenance).catch(() => undefined);
+    apiRequest<{ overallHealthy: boolean; checks: { checkName: string; isHealthy: boolean; category: string }[] }>('/admin/system/health').then(setSystemHealth).catch(() => setSystemHealth(null));
   };
 
   useEffect(() => { loadAudit(); }, [page]);
@@ -69,11 +73,48 @@ export function AdminSystemPage() {
     { key: 'operational', label: 'Operational Tools' },
   ];
 
+  const healthyCount = systemHealth?.checks.filter((c) => c.isHealthy).length ?? 0;
+  const unhealthyCount = systemHealth?.checks.filter((c) => !c.isHealthy).length ?? 0;
+
   return (
     <section className="dashboard-page admin-system-page">
-      <div className="eyebrow">Administration</div>
-      <h1>System administration</h1>
-      {error && <p className="catalog-error" role="alert">{error}</p>}
+      <header className="admin-page-header">
+        <div>
+          <div className="eyebrow">Super Administrator</div>
+          <h1>System Management</h1>
+          <p>Monitor platform health, inspect application services, manage supported system configurations, and maintain the reliability of Alpha Medical Academy.</p>
+        </div>
+        <div className="dashboard-hero-actions">
+          <button className="button button-outline" type="button" onClick={() => void loadSettings()}>Refresh System Status</button>
+        </div>
+      </header>
+
+      {error && <div className="admin-error" role="alert"><strong>{error}</strong></div>}
+
+      {systemHealth && (
+        <section className="dashboard-kpi-grid" aria-label="System health metrics">
+          <div className="dashboard-kpi-card">
+            <span className="dashboard-kpi-value">{systemHealth.checks.length === 0 || systemHealth.overallHealthy === null ? 'Unknown' : systemHealth.overallHealthy ? 'Healthy' : 'Unhealthy'}</span>
+            <span className="dashboard-kpi-label">Application Status</span>
+            <span className="dashboard-kpi-supporting">Overall health</span>
+          </div>
+          <div className="dashboard-kpi-card">
+            <span className="dashboard-kpi-value">{systemHealth.checks.length}</span>
+            <span className="dashboard-kpi-label">Health Checks</span>
+            <span className="dashboard-kpi-supporting">Registered checks</span>
+          </div>
+          <div className="dashboard-kpi-card">
+            <span className="dashboard-kpi-value">{healthyCount}</span>
+            <span className="dashboard-kpi-label">Healthy Services</span>
+            <span className="dashboard-kpi-supporting">Passing</span>
+          </div>
+          <div className="dashboard-kpi-card">
+            <span className="dashboard-kpi-value">{unhealthyCount}</span>
+            <span className="dashboard-kpi-label">Unhealthy Services</span>
+            <span className="dashboard-kpi-supporting">Failing</span>
+          </div>
+        </section>
+      )}
 
       <div className="admin-tabs">
         {tabs.map((t) => (

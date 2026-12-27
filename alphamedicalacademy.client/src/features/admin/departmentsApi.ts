@@ -167,10 +167,11 @@ export interface DepartmentTreeNode {
   publishedCourseCount: number;
 }
 
-export async function getDepartments(params?: { includeInactive?: boolean; search?: string; page?: number; pageSize?: number }): Promise<{ items: DepartmentDto[]; page: number; pageSize: number; totalCount: number }> {
+export async function getDepartments(params?: { includeInactive?: boolean; search?: string; status?: string; page?: number; pageSize?: number }): Promise<{ items: DepartmentDto[]; page: number; pageSize: number; totalCount: number }> {
   const params2 = new URLSearchParams();
   if (params?.includeInactive) params2.set('includeInactive', 'true');
   if (params?.search) params2.set('search', params.search);
+  if (params?.status) params2.set('status', params.status);
   if (params?.page) params2.set('page', params.page.toString());
   if (params?.pageSize) params2.set('pageSize', params.pageSize.toString());
   return apiRequest(`/admin/departments?${params2.toString()}`);

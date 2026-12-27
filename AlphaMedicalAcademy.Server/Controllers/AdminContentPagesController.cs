@@ -11,6 +11,16 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [Authorize(Policy = PermissionCatalog.ContentManage)]
 public sealed class AdminContentPagesController(ApplicationDbContext dbContext) : ControllerBase
 {
+    [HttpGet("statistics")]
+    public async Task<IActionResult> GetStatistics(CancellationToken cancellationToken)
+    {
+        var total = await dbContext.AdminContentPages.AsNoTracking().CountAsync(cancellationToken);
+        var published = await dbContext.AdminContentPages.AsNoTracking().CountAsync(p => p.Status == AdminContentPageStatus.Published, cancellationToken);
+        var drafts = await dbContext.AdminContentPages.AsNoTracking().CountAsync(p => p.Status == AdminContentPageStatus.Draft, cancellationToken);
+        var archived = await dbContext.AdminContentPages.AsNoTracking().CountAsync(p => p.Status == AdminContentPageStatus.Archived, cancellationToken);
+        return Ok(new { total, published, drafts, archived });
+    }
+
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? status = null,

@@ -17,6 +17,8 @@ public sealed class NotificationsController(
     [HttpGet]
     public async Task<IActionResult> GetMine([FromQuery] int page = 1, [FromQuery] int pageSize = 20,
         [FromQuery] string? category = null, [FromQuery] bool includeArchived = false,
+        [FromQuery] string? search = null, [FromQuery] string? priority = null,
+        [FromQuery] string? readStatus = null, [FromQuery] DateTimeOffset? fromUtc = null,
         CancellationToken cancellationToken = default)
     {
         if (page < 1 || pageSize is < 1 or > 50 || page > int.MaxValue / pageSize)
@@ -32,6 +34,20 @@ public sealed class NotificationsController(
         if (!includeArchived) query = query.Where(notification => !notification.IsArchived);
         if (!string.IsNullOrWhiteSpace(category))
             query = query.Where(notification => notification.Category == category);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(notification =>
+                notification.Title.Contains(term) || notification.Message.Contains(term));
+        }
+        if (!string.IsNullOrWhiteSpace(priority))
+            query = query.Where(notification => notification.Priority == priority);
+        if (string.Equals(readStatus, "unread", StringComparison.OrdinalIgnoreCase))
+            query = query.Where(notification => notification.ReadAtUtc == null);
+        else if (string.Equals(readStatus, "read", StringComparison.OrdinalIgnoreCase))
+            query = query.Where(notification => notification.ReadAtUtc != null);
+        if (fromUtc.HasValue)
+            query = query.Where(notification => notification.CreatedAtUtc >= fromUtc.Value);
 
         var stats = await query.GroupBy(_ => 1)
             .Select(group => new
@@ -215,6 +231,49 @@ public sealed class NotificationsController(
         return NoContent();
     }
 
+    [HttpPut("{notificationId:guid}/unread")]
+    public async Task<IActionResult> MarkUnread(Guid notificationId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var notification = await dbContext.InAppNotifications.SingleOrDefaultAsync(
+            item => item.Id == notificationId && item.RecipientUserId == userId, cancellationToken);
+        if (notification is null) return NotFound();
+        notification.ReadAtUtc = null;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("bulk")]
+    public async Task<IActionResult> Bulk([FromBody] BulkNotificationRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        if (request is null || request.NotificationIds is null || request.NotificationIds.Count == 0)
+            return BadRequest(new ProblemDetails { Status = 400, Title = "At least one notification is required." });
+        var action = request.Action?.Trim().ToLowerInvariant();
+        if (action is not ("read" or "unread" or "archive" or "delete"))
+            return BadRequest(new ProblemDetails { Status = 400, Title = "Unsupported bulk action." });
+
+        var ids = request.NotificationIds.Distinct().ToList();
+        var notifications = await dbContext.InAppNotifications
+            .Where(item => item.RecipientUserId == userId && ids.Contains(item.Id))
+            .ToListAsync(cancellationToken);
+        if (notifications.Count != ids.Count) return NotFound();
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var notification in notifications)
+        {
+            switch (action)
+            {
+                case "read": notification.ReadAtUtc ??= now; break;
+                case "unread": notification.ReadAtUtc = null; break;
+                case "archive": notification.IsArchived = true; notification.ArchivedAtUtc ??= now; break;
+                case "delete": dbContext.InAppNotifications.Remove(notification); break;
+            }
+        }
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
     private bool TryGetUserId(out Guid userId) =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out userId);
 
@@ -226,6 +285,7 @@ public sealed class NotificationsController(
         int Page, int PageSize, int TotalCount, int UnreadCount);
 
     public sealed record UnreadCountResponse(int Count);
+    public sealed record BulkNotificationRequest(string Action, IReadOnlyList<Guid> NotificationIds);
     public sealed record NotificationPreviewResponse(Guid StudentUserId, int UnreadCount, int TotalCount,
         DateTimeOffset? LatestUnreadAtUtc, DateTimeOffset LatestAtUtc);
 

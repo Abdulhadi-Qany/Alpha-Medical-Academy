@@ -49,3 +49,4 @@ TestResults/
 *.temp
 local.settings.json
 secrets.json
+config.bat

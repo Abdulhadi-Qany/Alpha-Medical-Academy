@@ -21,6 +21,7 @@ public sealed class CategoryController(
         [FromQuery] bool includeInactive = false,
         [FromQuery] Guid? parentId = null,
         [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50,
         CancellationToken cancellationToken = default)
@@ -28,9 +29,14 @@ public sealed class CategoryController(
         if (page < 1 || pageSize < 1 || pageSize > 200) return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid pagination parameters" });
 
         var query = dbContext.CourseCategories.AsNoTracking();
-        if (!includeInactive) query = query.Where(c => c.IsActive);
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (status == "active") query = query.Where(c => c.IsActive);
+            else if (status == "inactive") query = query.Where(c => !c.IsActive);
+        }
+        else if (!includeInactive) query = query.Where(c => c.IsActive);
         if (parentId.HasValue) query = query.Where(c => c.ParentCategoryId == parentId.Value);
-        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(c => c.Name.Contains(search) || c.Slug.Contains(search));
+        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(c => c.Name.Contains(search) || c.Slug.Contains(search) || (c.Description != null && c.Description.Contains(search)));
 
         var total = await query.CountAsync(cancellationToken);
         var categories = await query

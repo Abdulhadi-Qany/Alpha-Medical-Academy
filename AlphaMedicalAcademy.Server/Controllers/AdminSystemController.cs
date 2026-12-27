@@ -2,6 +2,7 @@ using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Services;
+using AlphaMedicalAcademy.Server.Services.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,8 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 public sealed class AdminSystemController(
     ApplicationDbContext dbContext,
     IAuditService audit,
-    IEmailSender emailSender) : ControllerBase
+    IEmailSender emailSender,
+    IStorageProvider storageProvider) : ControllerBase
 {
     private const string MaintenanceKey = "system.maintenance";
     private const string MaintenanceMessageKey = "system.maintenance.message";
@@ -297,17 +299,89 @@ public sealed class AdminSystemController(
     public async Task<IActionResult> GetSystemHealth(CancellationToken cancellationToken)
     {
         if (!IsSuperAdmin()) return Forbid();
+        await RunAndPersistHealthChecksAsync(cancellationToken);
         var checks = await dbContext.SystemHealthChecks.AsNoTracking()
             .OrderByDescending(h => h.CheckedAtUtc)
             .GroupBy(h => h.CheckName)
             .Select(g => g.First())
             .ToListAsync(cancellationToken);
 
-        var overallHealthy = checks.All(c => c.IsHealthy);
+        var overallHealthy = checks.Count == 0 ? (bool?)null : checks.All(c => c.IsHealthy);
         var byCategory = checks.GroupBy(c => c.Category)
             .ToDictionary(g => g.Key, g => g.All(c => c.IsHealthy));
 
         return Ok(new SystemHealthResponse(overallHealthy, byCategory, checks.Select(c => new HealthCheckResponse(c.CheckName, c.Category, c.IsHealthy, c.Description, c.DetailsJson, c.CheckedAtUtc, c.Duration)).ToList()));
+    }
+
+    private async Task RunAndPersistHealthChecksAsync(CancellationToken cancellationToken)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var results = new List<(string Name, string Category, bool Healthy, string Description, string? Details)>();
+
+        // Database connectivity (real check)
+        var dbStart = DateTimeOffset.UtcNow;
+        bool dbHealthy;
+        string dbDetails;
+        try
+        {
+            dbHealthy = await dbContext.Database.CanConnectAsync(cancellationToken);
+            dbDetails = dbHealthy ? "Database connection is available." : "Database connection is unavailable.";
+        }
+        catch (Exception ex)
+        {
+            dbHealthy = false;
+            dbDetails = $"Database health check failed: {ex.Message}";
+        }
+        results.Add(("database", "Database", dbHealthy, "Database connectivity", dbDetails));
+
+        // Storage connectivity (real check)
+        var storageStart = DateTimeOffset.UtcNow;
+        bool storageHealthy;
+        string storageDetails;
+        try
+        {
+            var keys = await storageProvider.ListKeysAsync(string.Empty, cancellationToken);
+            storageHealthy = true;
+            storageDetails = $"Storage provider reachable ({keys.Count()} keys).";
+        }
+        catch (Exception ex)
+        {
+            storageHealthy = false;
+            storageDetails = $"Storage health check failed: {ex.Message}";
+        }
+        results.Add(("storage", "Storage", storageHealthy, "Storage provider connectivity", storageDetails));
+
+        // Application (process is running)
+        results.Add(("application", "Application", true, "Application process", "Application is running."));
+
+        foreach (var (name, category, healthy, description, details) in results)
+        {
+            var existing = await dbContext.SystemHealthChecks.FirstOrDefaultAsync(h => h.CheckName == name, cancellationToken);
+            if (existing is null)
+            {
+                dbContext.SystemHealthChecks.Add(new SystemHealthCheck
+                {
+                    Id = Guid.NewGuid(),
+                    CheckName = name,
+                    Category = category,
+                    IsHealthy = healthy,
+                    Description = description,
+                    DetailsJson = details,
+                    CheckedAtUtc = now,
+                    Duration = DateTimeOffset.UtcNow - now
+                });
+            }
+            else
+            {
+                existing.Category = category;
+                existing.IsHealthy = healthy;
+                existing.Description = description;
+                existing.DetailsJson = details;
+                existing.CheckedAtUtc = now;
+                existing.Duration = DateTimeOffset.UtcNow - now;
+            }
+        }
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     [HttpPost("health/run")]
@@ -406,7 +480,7 @@ public sealed class AdminSystemController(
     public sealed record WebhookEventResponse(Guid Id, string Provider, string EventType, string EventId, string Status, string? ErrorMessage, int Attempts, DateTimeOffset ReceivedAtUtc, DateTimeOffset? ProcessedAtUtc, DateTimeOffset? NextRetryAtUtc);
     public sealed record FailedJobResponse(Guid Id, string JobType, string JobId, string JobName, string Status, string ErrorMessage, int Attempts, int MaxAttempts, DateTimeOffset CreatedAtUtc, DateTimeOffset? LastAttemptAtUtc, DateTimeOffset? NextRetryAtUtc, DateTimeOffset? ResolvedAtUtc, string? ResolvedByUserId);
     public sealed record ContentFailureResponse(Guid Id, string ProcessingType, string ResourceId, string ResourceType, string Status, string ErrorMessage, int Attempts, int MaxAttempts, DateTimeOffset CreatedAtUtc, DateTimeOffset? LastAttemptAtUtc, DateTimeOffset? NextRetryAtUtc, DateTimeOffset? ResolvedAtUtc, string? ResolvedByUserId);
-    public sealed record SystemHealthResponse(bool OverallHealthy, IReadOnlyDictionary<string, bool> ByCategory, IReadOnlyList<HealthCheckResponse> Checks);
+    public sealed record SystemHealthResponse(bool? OverallHealthy, IReadOnlyDictionary<string, bool> ByCategory, IReadOnlyList<HealthCheckResponse> Checks);
     public sealed record HealthCheckResponse(string CheckName, string Category, bool IsHealthy, string? Description, string? DetailsJson, DateTimeOffset CheckedAtUtc, TimeSpan Duration);
     public sealed record PlatformSettingResponse(Guid Id, string Key, string Value, string Category, string Description, bool IsSecret, bool IsReadOnly, string? ValidationRegex, DateTimeOffset UpdatedAtUtc);
     public sealed record PlatformSettingUpdateRequest(string? Value);

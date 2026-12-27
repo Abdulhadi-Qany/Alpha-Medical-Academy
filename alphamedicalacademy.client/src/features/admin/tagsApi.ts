@@ -98,11 +98,12 @@ export interface MergeTagRequest {
   targetTagId: string;
 }
 
-export async function getTags(params?: { type?: TagType; includeInactive?: boolean; search?: string; page?: number; pageSize?: number }): Promise<{ items: any[]; page: number; pageSize: number; totalCount: number }> {
+export async function getTags(params?: { type?: TagType; includeInactive?: boolean; search?: string; status?: string; page?: number; pageSize?: number }): Promise<{ items: any[]; page: number; pageSize: number; totalCount: number }> {
   const params2 = new URLSearchParams();
   if (params?.type) params2.set('type', params.type);
   if (params?.includeInactive) params2.set('includeInactive', 'true');
   if (params?.search) params2.set('search', params.search);
+  if (params?.status) params2.set('status', params.status);
   if (params?.page) params2.set('page', params.page.toString());
   if (params?.pageSize) params2.set('pageSize', params.pageSize.toString());
   return apiRequest(`/admin/tags?${params2.toString()}`);

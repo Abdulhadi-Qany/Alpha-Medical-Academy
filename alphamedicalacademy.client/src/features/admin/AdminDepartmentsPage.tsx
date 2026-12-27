@@ -1,85 +1,83 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError, apiRequest } from '../../services/api';
+import { ApiError } from '../../services/api';
+import { Building2, CheckCircle2, XCircle, BookOpen, GitBranch, Plus } from 'lucide-react';
 import {
-  createDepartment,
-  updateDepartment,
-  deleteDepartment,
-  archiveDepartment,
-  activateDepartment,
-  mergeDepartment,
+  getDepartments, getDepartmentTree, createDepartment, updateDepartment, deleteDepartment, activateDepartment, archiveDepartment,
+  type DepartmentDto, type DepartmentTreeDto,
 } from './departmentsApi';
+import '../dashboard/dashboard.css';
+import './AdminUsersPage.css';
+import './AdminDepartmentsPage.css';
+
+function messageFor(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  return error instanceof Error ? error.message : 'Department operation failed.';
+}
+function fmtDate(s: string): string { try { return new Date(s).toLocaleDateString(undefined, { dateStyle: 'medium' }); } catch { return s; } }
+
+const PAGE_SIZES = [10, 20, 50, 100];
 
 export function AdminDepartmentsPage() {
-  const [departments, setDepartments] = useState<any[]>([]);
-  const [tree, setTree] = useState<any[]>([]);
-  const [selectedId, setSelectedId] = useState('');
-  const [departmentSearch, setDepartmentSearch] = useState('');
-  const [showTree, setShowTree] = useState(true);
-  const [activeTab, setActiveTab] = useState<'list' | 'tree' | 'detail' | 'audit'>('list');
-  const [auditPage, setAuditPage] = useState(1);
-  const [auditLogs, setAuditLogs] = useState<{ items: any[]; page: number; pageSize: number; totalCount: number } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('active');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [data, setData] = useState<{ items: DepartmentDto[]; page: number; pageSize: number; totalCount: number } | null>(null);
+  const [tree, setTree] = useState<DepartmentTreeDto[]>([]);
+  const [showTree, setShowTree] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
 
-  const [newDept, setNewDept] = useState<{ name: string; nameFa: string; namePs: string; slug: string; description: string; descriptionFa: string; descriptionPs: string; imageUrl: string; displayOrder: number; isActive: boolean }>({
-    name: '', nameFa: '', namePs: '', slug: '', description: '', descriptionFa: '', descriptionPs: '', imageUrl: '', displayOrder: 0, isActive: true
-  });
-  const [editDept, setEditDept] = useState<{ id: string; name: string; nameFa: string; namePs: string; slug: string; description: string; descriptionFa: string; descriptionPs: string; imageUrl: string; displayOrder: number; isActive: boolean } | null>(null);
-  const [mergeTarget, setMergeTarget] = useState<string>('');
-  const [showMergeModal, setShowMergeModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [newDept, setNewDept] = useState({ name: '', nameFa: '', namePs: '', slug: '', description: '', displayOrder: 0, isActive: true });
+  const [showCreate, setShowCreate] = useState(false);
+  const [editDept, setEditDept] = useState<DepartmentDto | null>(null);
+
+  useEffect(() => {
+    const h = setTimeout(() => { setDebouncedSearch(search.trim()); setPage(1); }, 400);
+    return () => clearTimeout(h);
+  }, [search]);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     Promise.all([
-      apiRequest<{ items: any[]; page: number; pageSize: number; totalCount: number }>(`/admin/departments?page=1&pageSize=100&includeInactive=true`),
-      apiRequest<any[]>('/admin/departments/tree')
-    ])
-      .then(([list, treeData]) => {
-        if (!active) return;
-        setDepartments(list.items);
-        setTree(treeData);
-        setError(null);
-      })
-      .catch((err: unknown) => { if (active) setError(messageFor(err)); })
+      getDepartments({ search: debouncedSearch || undefined, status: statusFilter, page, pageSize }),
+      getDepartmentTree().catch(() => [] as DepartmentTreeDto[]),
+    ]).then(([list, treeData]) => {
+      if (!active) return;
+      setData(list); setTree(treeData); setError(null);
+    }).catch((e) => { if (active) setError(messageFor(e)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [refresh]);
+  }, [page, pageSize, debouncedSearch, statusFilter, refresh]);
 
-  useEffect(() => {
-    if (!selectedId) return;
-    let active = true;
-    if (activeTab === 'audit') {
-      apiRequest<any>(`/admin/departments/${selectedId}/audit?page=${auditPage}&pageSize=25`)
-        .then((a) => { if (active) setAuditLogs(a); })
-        .catch((err: unknown) => { if (active) setError(messageFor(err)); });
-    }
-    return () => { active = false; };
-  }, [selectedId, activeTab, auditPage, refresh]);
+  const total = data?.totalCount ?? 0;
+  const activeCount = data?.items.filter((d) => d.isActive).length ?? 0;
+  const inactiveCount = (data?.items.length ?? 0) - activeCount;
+  const withCourses = data?.items.filter((d) => d.courseCount > 0).length ?? 0;
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     setSaving(true); setError(null); setNotice(null);
     try {
-      const payload: any = {
+      const created = await createDepartment({
         name: newDept.name.trim(),
         nameFa: newDept.nameFa?.trim() || undefined,
         namePs: newDept.namePs?.trim() || undefined,
         slug: newDept.slug.trim() || undefined,
         description: newDept.description.trim() || undefined,
-        descriptionFa: newDept.descriptionFa?.trim() || undefined,
-        descriptionPs: newDept.descriptionPs?.trim() || undefined,
-        imageUrl: newDept.imageUrl.trim() || undefined,
         displayOrder: newDept.displayOrder,
         isActive: newDept.isActive,
-      };
-      const created = await createDepartment(payload) as any;
-      setNewDept({ name: '', nameFa: '', namePs: '', slug: '', description: '', descriptionFa: '', descriptionPs: '', imageUrl: '', displayOrder: 0, isActive: true });
+      });
+      setNewDept({ name: '', nameFa: '', namePs: '', slug: '', description: '', displayOrder: 0, isActive: true });
+      setShowCreate(false);
       setNotice(`Department "${created.name}" created.`);
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
     finally { setSaving(false); }
   }
 
@@ -88,223 +86,222 @@ export function AdminDepartmentsPage() {
     if (!editDept) return;
     setSaving(true); setError(null); setNotice(null);
     try {
-      const payload: any = {
+      await updateDepartment(editDept.id, {
         name: editDept.name.trim(),
         nameFa: editDept.nameFa?.trim() || undefined,
         namePs: editDept.namePs?.trim() || undefined,
         slug: editDept.slug?.trim() || undefined,
-        description: editDept.description.trim() || undefined,
-        descriptionFa: editDept.descriptionFa?.trim() || undefined,
-        descriptionPs: editDept.descriptionPs?.trim() || undefined,
-        imageUrl: editDept.imageUrl?.trim() || undefined,
+        description: editDept.description?.trim() || undefined,
         displayOrder: editDept.displayOrder,
         isActive: editDept.isActive,
-      };
-      await updateDepartment(editDept.id, payload);
+      });
       setEditDept(null);
       setNotice('Department updated.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
     finally { setSaving(false); }
   }
 
-  async function handleDelete(id: string) {
-    if (!window.confirm('Delete this department? This cannot be undone.')) return;
+  async function handleActivate(id: string, active: boolean) {
     setSaving(true); setError(null); setNotice(null);
     try {
-      await deleteDepartment(id);
-      if (selectedId === id) setSelectedId('');
+      if (active) await activateDepartment(id); else await archiveDepartment(id);
+      setNotice(active ? 'Department activated.' : 'Department deactivated.');
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
+    finally { setSaving(false); }
+  }
+
+  async function handleDelete(d: DepartmentDto) {
+    if (d.courseCount > 0 || d.programCount > 0) {
+      if (!window.confirm(`This department has ${d.courseCount} course(s) and ${d.programCount} program(s). Soft-delete instead?`)) return;
+      setSaving(true); setError(null); setNotice(null);
+      try {
+        await deleteDepartment(d.id, true);
+        setNotice('Department soft-deleted.');
+        setRefresh((r) => r + 1);
+      } catch (e) { setError(messageFor(e)); }
+      finally { setSaving(false); }
+      return;
+    }
+    if (!window.confirm(`Delete department "${d.name}"? This cannot be undone.`)) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      await deleteDepartment(d.id, false);
       setNotice('Department deleted.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
     finally { setSaving(false); }
   }
 
-  async function handleArchive(id: string) {
-    if (!window.confirm('Archive this department?')) return;
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await archiveDepartment(id);
-      setNotice('Department archived.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  async function handleActivate(id: string) {
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await activateDepartment(id);
-      setNotice('Department activated.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  async function handleMerge(id: string) {
-    if (!mergeTarget) return;
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await mergeDepartment(id, mergeTarget);
-      setShowMergeModal(false);
-      setMergeTarget('');
-      setNotice('Departments merged.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  function startMerge(d: any) {
-    setMergeTarget('');
-    setShowMergeModal(true);
-    setSelectedId(d.id);
-  }
-
-  function renderTree(nodes: any[], level = 0): React.ReactNode {
-    return nodes.map((node) => (
-      <div key={node.id} style={{ marginLeft: level * 20 }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', cursor: 'pointer' }}>
-          <input type="radio" name="dept-tree" checked={selectedId === node.id} onChange={() => { setSelectedId(node.id); }} />
-          <span style={{ color: node.isActive ? 'inherit' : '#999' }}>
-            {node.name} {node.nameFa && `(${node.nameFa})`} {node.namePs && `(${node.namePs})`}
-            <small style={{ marginLeft: 8, color: '#666' }}>({node.publishedCourseCount} courses)</small>
-          </span>
-        </label>
-        {node.academicPrograms?.length && (
-          <div style={{ marginLeft: 20, marginTop: 4, borderLeft: '1px solid #ddd', paddingLeft: 8 }}>
-            {node.academicPrograms.map((p: any) => (
-              <div key={p.id} style={{ color: p.isActive ? 'inherit' : '#999' }}>
-                {p.name} {p.nameFa && `(${p.nameFa})`}
-              </div>
-            ))}
-          </div>
-        )}
-        {node.children?.length && renderTree(node.children as any, level + 1)}
-      </div>
-    ));
-  }
-
-  if (loading) return <div className="admin-loading">Loading departments…</div>;
+  const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.pageSize)) : 1;
 
   return (
-    <section className="admin-departments-page">
+    <section className="dashboard-page admin-departments-page">
       <header className="admin-page-header">
-        <h1>Departments</h1>
-        <p>Manage academic departments, programs, and hierarchy.</p>
+        <div>
+          <div className="eyebrow">Super Administrator</div>
+          <h1>Departments Management</h1>
+          <p>Create, organize, and manage the academic departments of Alpha Medical Academy.</p>
+        </div>
+        <div className="dashboard-hero-actions">
+          <button className="button button-outline" type="button" onClick={() => setShowTree((v) => !v)}>
+            <GitBranch size={14} aria-hidden="true" /> {showTree ? 'Hide Tree' : 'Show Tree'}
+          </button>
+          <button className="button button-primary" type="button" onClick={() => setShowCreate(true)}>
+            <Plus size={14} aria-hidden="true" /> Add Department
+          </button>
+          <button className="button button-outline" type="button" onClick={() => setRefresh((r) => r + 1)}>Refresh</button>
+        </div>
       </header>
-      {error && <div className="admin-error" role="alert">{error}</div>}
+
+      {error && <div className="admin-error" role="alert"><strong>{error}</strong></div>}
       {notice && <div className="admin-notice" role="status">{notice}</div>}
 
-      <div className="admin-departments-toolbar">
-        <label className="form-field"><span>Search</span><input value={departmentSearch} onChange={(e) => setDepartmentSearch(e.target.value)} placeholder="Search departments…" /></label>
-        <form onSubmit={handleCreate} className="admin-create-form">
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <label className="form-field"><span>Name (EN)</span><input required value={newDept.name} onChange={(e) => setNewDept({...newDept, name: e.target.value})} placeholder="e.g., Anatomy" /></label>
-            <label className="form-field"><span>Name (FA)</span><input value={newDept.nameFa} onChange={(e) => setNewDept({...newDept, nameFa: e.target.value})} placeholder="فارسی" /></label>
-            <label className="form-field"><span>Name (PS)</span><input value={newDept.namePs} onChange={(e) => setNewDept({...newDept, namePs: e.target.value})} placeholder="پښتو" /></label>
-            <label className="form-field"><span>Slug</span><input value={newDept.slug} onChange={(e) => setNewDept({...newDept, slug: e.target.value})} placeholder="anatomy" /></label>
-            <label className="form-field"><span>Order</span><input type="number" value={newDept.displayOrder} onChange={(e) => setNewDept({...newDept, displayOrder: parseInt(e.target.value) || 0})} /></label>
-            <label className="form-field checkbox"><input type="checkbox" checked={newDept.isActive} onChange={(e) => setNewDept({...newDept, isActive: e.target.checked})} /> Active</label>
-            <button className="btn btn-primary" type="submit" disabled={saving || !newDept.name.trim()}>{saving ? 'Creating…' : 'Create'}</button>
-          </div>
-        </form>
-      </div>
+      <section className="dashboard-kpi-grid" aria-label="Department metrics">
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><Building2 size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{total}</span>
+          <span className="dashboard-kpi-label">Total Departments</span>
+          <span className="dashboard-kpi-supporting">All departments</span>
+        </div>
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><CheckCircle2 size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{activeCount}</span>
+          <span className="dashboard-kpi-label">Active</span>
+          <span className="dashboard-kpi-supporting">On this page</span>
+        </div>
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><XCircle size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{inactiveCount}</span>
+          <span className="dashboard-kpi-label">Inactive</span>
+          <span className="dashboard-kpi-supporting">On this page</span>
+        </div>
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><BookOpen size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{withCourses}</span>
+          <span className="dashboard-kpi-label">With Courses</span>
+          <span className="dashboard-kpi-supporting">On this page</span>
+        </div>
+      </section>
 
-      <div className="admin-departments-layout">
-        <aside className="admin-departments-sidebar" style={{ display: showTree ? 'block' : 'none' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3>Department Tree</h3>
-            <label className="checkbox-label"><input type="checkbox" checked={showTree} onChange={(e) => setShowTree(e.target.checked)} /> Show Tree</label>
-          </div>
-          <div className="admin-tree">{renderTree(tree)}</div>
-        </aside>
-
-        <main className="admin-departments-main">
-          {selectedId ? (
-            <div className="admin-department-detail">
-              <div className="admin-detail-header">
-                <h2>{departments.find(d => d.id === selectedId)?.name || 'Loading…'}</h2>
-                <div className="admin-detail-actions">
-                  <button className="btn btn-secondary" onClick={() => {
-                    const d = departments.find(d => d.id === selectedId);
-                    if (d) setEditDept({
-                      id: d.id,
-                      name: d.name,
-                      nameFa: d.nameFa || '',
-                      namePs: d.namePs || '',
-                      slug: d.slug,
-                      description: d.description || '',
-                      descriptionFa: d.descriptionFa || '',
-                      descriptionPs: d.descriptionPs || '',
-                      imageUrl: d.imageUrl || '',
-                      displayOrder: d.displayOrder,
-                      isActive: d.isActive,
-                    });
-                  }}>Edit</button>
-                  {!selectedId && <button className="btn btn-warning" onClick={() => handleArchive(selectedId!)}>Archive</button>}
-                  {!selectedId && <button className="btn btn-success" onClick={() => handleActivate(selectedId!)}>Activate</button>}
-                  {!selectedId && <button className="btn btn-danger" onClick={() => handleDelete(selectedId!)}>Delete Permanently</button>}
-                  {!selectedId && departments.length > 1 && <button className="btn btn-secondary" onClick={() => startMerge(departments.find(d => d.id === selectedId)!)}>Merge</button>}
+      <div style={{ display: 'grid', gridTemplateColumns: showTree ? '260px 1fr' : '1fr', gap: 16, marginTop: 16 }}>
+        {showTree && (
+          <aside className="admin-departments-sidebar">
+            <h3 style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--blue-deep)' }}>Department Tree</h3>
+            <div className="admin-tree">
+              {tree.map((n) => (
+                <div key={n.id} style={{ padding: '4px 0' }}>
+                  <span style={{ color: n.isActive ? 'inherit' : 'var(--muted)' }}>{n.name}</span>
+                  <small style={{ marginLeft: 6, color: 'var(--muted)' }}>({n.publishedCourseCount})</small>
                 </div>
+              ))}
+            </div>
+          </aside>
+        )}
+
+        <section className="dashboard-section" aria-labelledby="depts-title" style={{ marginTop: 0 }}>
+          <div className="dashboard-section-head">
+            <h2 id="depts-title">All Departments</h2>
+            {data && <span className="dashboard-section-count">{data.totalCount} accounts</span>}
+          </div>
+
+          <div className="admin-user-toolbar">
+            <input className="admin-search-input" placeholder="Search by name or slug..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <select className="admin-filter-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+              <option value="all">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            <select className="admin-filter-select" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>
+              {PAGE_SIZES.map((s) => <option key={s} value={s}>{s} / page</option>)}
+            </select>
+          </div>
+
+          {loading && !data ? (
+            <div className="catalog-loading" role="status">Loading departments…</div>
+          ) : data && data.items.length === 0 ? (
+            <div className="dashboard-empty-inline">
+              <h3>No departments found</h3>
+              <p>Try changing your search or filters.</p>
+            </div>
+          ) : data ? (
+            <>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Department</th>
+                      <th>Slug</th>
+                      <th>Status</th>
+                      <th>Courses</th>
+                      <th>Programs</th>
+                      <th>Created</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.items.map((d) => (
+                      <tr key={d.id}>
+                        <td>
+                          <div>
+                            <strong>{d.name}</strong>
+                            {d.nameFa && <small style={{ color: 'var(--muted)', display: 'block' }}>{d.nameFa}</small>}
+                          </div>
+                        </td>
+                        <td><code>{d.slug}</code></td>
+                        <td>
+                          <span className={`admin-status-badge ${d.isActive ? 'is-active' : 'is-locked'}`}>
+                            {d.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td>{d.courseCount}</td>
+                        <td>{d.programCount}</td>
+                        <td>{fmtDate(d.createdAtUtc)}</td>
+                        <td>
+                          <div className="admin-row-actions">
+                            <button className="text-link" type="button" onClick={() => setEditDept(d)}>Edit</button>
+                            <button className="text-link" type="button" onClick={() => void handleActivate(d.id, !d.isActive)}>
+                              {d.isActive ? 'Deactivate' : 'Activate'}
+                            </button>
+                            <button className="text-link" type="button" onClick={() => void handleDelete(d)}>Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
 
-              <div className="admin-detail-tabs">
-                <button className={activeTab === 'audit' ? 'active' : ''} onClick={() => setActiveTab('audit')}>Audit Log</button>
-              </div>
-
-              {activeTab === 'audit' && auditLogs && (
-                <div className="admin-audit">
-                  <h3>Audit Log</h3>
-                  <table className="audit-table">
-                    <thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Details</th></tr></thead>
-                    <tbody>
-                      {auditLogs.items.map((log: any) => (
-                        <tr key={log.id}>
-                          <td>{new Date(log.createdAtUtc).toLocaleString()}</td>
-                          <td><code>{log.action}</code></td>
-                          <td>{log.changedByUserName}</td>
-                          <td>{log.newValueJson || log.oldValueJson || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {auditLogs.totalCount > 25 && (
-                    <nav className="audit-pagination">
-                      <button onClick={() => setAuditPage(p => p - 1)} disabled={auditPage <= 1}>Previous</button>
-                      <span>Page {auditPage} of {Math.ceil(auditLogs.totalCount / 25)}</span>
-                      <button onClick={() => setAuditPage(p => p + 1)} disabled={auditPage * 25 >= auditLogs.totalCount}>Next</button>
-                    </nav>
-                  )}
-                </div>
+              {data.totalCount > data.pageSize && (
+                <nav className="admin-user-pagination" aria-label="Department pages">
+                  <button className="button button-outline" disabled={page <= 1} onClick={() => setPage((v) => v - 1)} type="button">Previous</button>
+                  <span>Page {page} of {totalPages}</span>
+                  <button className="button button-outline" disabled={page * data.pageSize >= data.totalCount} onClick={() => setPage((v) => v + 1)} type="button">Next</button>
+                </nav>
               )}
-            </div>
-          ) : (
-            <div className="admin-empty-state">
-              <h3>Select a department</h3>
-              <p>Choose a department from the list or tree to view details, edit, or manage hierarchy.</p>
-            </div>
-          )}
-        </main>
+            </>
+          ) : null}
+        </section>
       </div>
 
-      {showMergeModal && (
-        <div className="modal-overlay" onClick={() => setShowMergeModal(false)}>
+      {showCreate && (
+        <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Merge Department</h3>
-            <p>Select target department to merge <strong>{departments.find(d => d.id === selectedId)?.name}</strong> into:</p>
-            <label className="form-field" style={{ marginTop: 16 }}>
-              <span>Target Department</span>
-              <select value={mergeTarget} onChange={(e) => setMergeTarget(e.target.value)}>
-                <option value="">— Select —</option>
-                {departments.filter(d => d.id !== selectedId && !d.isDeleted).map(d => (
-                  <option key={d.id} value={d.id}>{d.name} ({d.slug})</option>
-                ))}
-              </select>
-            </label>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
-              <button className="btn btn-secondary" onClick={() => setShowMergeModal(false)}>Cancel</button>
-              <button className="btn btn-danger" onClick={() => handleMerge(selectedId!)} disabled={!mergeTarget || saving}>Merge</button>
-            </div>
+            <h3>Add Department</h3>
+            <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label className="form-field"><span>Name (EN)</span><input required value={newDept.name} onChange={(e) => setNewDept({ ...newDept, name: e.target.value })} /></label>
+              <label className="form-field"><span>Name (FA)</span><input value={newDept.nameFa} onChange={(e) => setNewDept({ ...newDept, nameFa: e.target.value })} /></label>
+              <label className="form-field"><span>Name (PS)</span><input value={newDept.namePs} onChange={(e) => setNewDept({ ...newDept, namePs: e.target.value })} /></label>
+              <label className="form-field"><span>Slug</span><input value={newDept.slug} onChange={(e) => setNewDept({ ...newDept, slug: e.target.value })} /></label>
+              <label className="form-field"><span>Description</span><textarea value={newDept.description} onChange={(e) => setNewDept({ ...newDept, description: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Display Order</span><input type="number" value={newDept.displayOrder} onChange={(e) => setNewDept({ ...newDept, displayOrder: parseInt(e.target.value) || 0 })} /></label>
+              <label className="form-field checkbox"><input type="checkbox" checked={newDept.isActive} onChange={(e) => setNewDept({ ...newDept, isActive: e.target.checked })} /> Active</label>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="button button-outline" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
+                <button className="button button-primary" type="submit" disabled={saving || !newDept.name.trim()}>{saving ? 'Creating…' : 'Create'}</button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -313,20 +310,17 @@ export function AdminDepartmentsPage() {
         <div className="modal-overlay" onClick={() => setEditDept(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3>Edit Department</h3>
-            <form onSubmit={handleUpdate} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <label className="form-field"><span>Name (EN)</span><input required value={editDept.name} onChange={(e) => setEditDept({...editDept, name: e.target.value})} /></label>
-              <label className="form-field"><span>Name (FA)</span><input value={editDept.nameFa} onChange={(e) => setEditDept({...editDept, nameFa: e.target.value})} /></label>
-              <label className="form-field"><span>Name (PS)</span><input value={editDept.namePs} onChange={(e) => setEditDept({...editDept, namePs: e.target.value})} /></label>
-              <label className="form-field"><span>Slug</span><input required value={editDept.slug} onChange={(e) => setEditDept({...editDept, slug: e.target.value})} /></label>
-              <label className="form-field"><span>Description</span><textarea value={editDept.description} onChange={(e) => setEditDept({...editDept, description: e.target.value})} rows={3} /></label>
-              <label className="form-field"><span>Description (FA)</span><textarea value={editDept.descriptionFa} onChange={(e) => setEditDept({...editDept, descriptionFa: e.target.value})} rows={3} /></label>
-              <label className="form-field"><span>Description (PS)</span><textarea value={editDept.descriptionPs} onChange={(e) => setEditDept({...editDept, descriptionPs: e.target.value})} rows={3} /></label>
-              <label className="form-field"><span>Image URL</span><input value={editDept.imageUrl} onChange={(e) => setEditDept({...editDept, imageUrl: e.target.value})} /></label>
-              <label className="form-field"><span>Order</span><input type="number" value={editDept.displayOrder} onChange={(e) => setEditDept({...editDept, displayOrder: parseInt(e.target.value) || 0})} /></label>
-              <label className="form-field checkbox"><input type="checkbox" checked={editDept.isActive} onChange={(e) => setEditDept({...editDept, isActive: e.target.checked})} /> Active</label>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setEditDept(null)}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+            <form onSubmit={handleUpdate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label className="form-field"><span>Name (EN)</span><input required value={editDept.name} onChange={(e) => setEditDept({ ...editDept, name: e.target.value })} /></label>
+              <label className="form-field"><span>Name (FA)</span><input value={editDept.nameFa} onChange={(e) => setEditDept({ ...editDept, nameFa: e.target.value })} /></label>
+              <label className="form-field"><span>Name (PS)</span><input value={editDept.namePs} onChange={(e) => setEditDept({ ...editDept, namePs: e.target.value })} /></label>
+              <label className="form-field"><span>Slug</span><input value={editDept.slug} onChange={(e) => setEditDept({ ...editDept, slug: e.target.value })} /></label>
+              <label className="form-field"><span>Description</span><textarea value={editDept.description} onChange={(e) => setEditDept({ ...editDept, description: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Display Order</span><input type="number" value={editDept.displayOrder} onChange={(e) => setEditDept({ ...editDept, displayOrder: parseInt(e.target.value) || 0 })} /></label>
+              <label className="form-field checkbox"><input type="checkbox" checked={editDept.isActive} onChange={(e) => setEditDept({ ...editDept, isActive: e.target.checked })} /> Active</label>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="button button-outline" type="button" onClick={() => setEditDept(null)}>Cancel</button>
+                <button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
               </div>
             </form>
           </div>
@@ -334,9 +328,4 @@ export function AdminDepartmentsPage() {
       )}
     </section>
   );
-}
-
-function messageFor(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  return error instanceof Error ? error.message : 'An error occurred.';
 }

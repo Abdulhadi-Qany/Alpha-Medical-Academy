@@ -1,5 +1,5 @@
 import { HubConnectionBuilder, HubConnection, LogLevel } from '@microsoft/signalr';
-import { apiRequest, getAccessToken } from '../../services/api';
+import { apiRequest, apiRequestRaw, getAccessToken } from '../../services/api';
 
 export type ConversationKind = 'Direct' | 'Support';
 export type MessageStatus = 'Sent' | 'Edited' | 'Retracted';
@@ -191,6 +191,19 @@ export async function adminReviewReport(reportId: string, status: string, notes?
   return apiRequest<void>(`/admin/messaging/reports/${encodeURIComponent(reportId)}/review`, { method: 'POST', body: JSON.stringify({ status, notes }) });
 }
 
+export interface MessagingSummary {
+  totalMessages: number;
+  activeConversations: number;
+  messagesToday: number;
+  unreadMessages: number;
+  failedDeliveries: number;
+  reportedMessages: number;
+}
+
+export async function adminSummary(): Promise<MessagingSummary> {
+  return apiRequest<MessagingSummary>('/admin/messaging/summary');
+}
+
 export function createMessagingConnection(): HubConnection {
   return new HubConnectionBuilder()
     .withUrl('/hubs/messaging', {
@@ -199,4 +212,30 @@ export function createMessagingConnection(): HubConnection {
     .withAutomaticReconnect()
     .configureLogging(LogLevel.Warning)
     .build();
+}
+export interface MessagingAnalytics {
+  messageTrends: { date: string; count: number }[];
+  conversationTrends: { date: string; count: number }[];
+  totalMessages: number;
+  totalConversations: number;
+  unreadMessages: number;
+  reportReasonBreakdown: Record<string, number>;
+  reportStatusBreakdown: Record<string, number>;
+  averageMessagesPerConversation: number;
+}
+
+export async function adminAnalytics(): Promise<MessagingAnalytics> {
+  return apiRequest<MessagingAnalytics>('/admin/messaging/analytics');
+}
+
+export async function exportMessagingCsv(status?: string): Promise<void> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+  const res = await apiRequestRaw(`/admin/messaging/export${qs}`);
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `messaging-reports-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }

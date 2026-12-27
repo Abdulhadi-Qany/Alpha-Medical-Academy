@@ -2,6 +2,7 @@ using System.Security.Claims;
 using AlphaMedicalAcademy.Server.Auth;
 using AlphaMedicalAcademy.Server.Data;
 using AlphaMedicalAcademy.Server.Services;
+using AlphaMedicalAcademy.Server.Services.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -16,8 +17,21 @@ public sealed class CertificateAdministrationController(
     CertificateIssuanceService issuanceService,
     CertificateEligibilityService eligibilityService,
     CertificatePdfService pdfService,
-    AutomaticCertificateIssuanceService autoIssuance) : ControllerBase
+    AutomaticCertificateIssuanceService autoIssuance,
+    IStorageProvider storageProvider) : ControllerBase
 {
+    [HttpGet("statistics")]
+    public async Task<IActionResult> Statistics(CancellationToken cancellationToken)
+    {
+        var total = await dbContext.CourseCertificates.AsNoTracking().CountAsync(cancellationToken);
+        var issued = await dbContext.CourseCertificates.AsNoTracking().CountAsync(c => c.Status == CertificateStatus.Issued, cancellationToken);
+        var revoked = await dbContext.CourseCertificates.AsNoTracking().CountAsync(c => c.Status == CertificateStatus.Revoked, cancellationToken);
+        var templates = await dbContext.CertificateTemplates.AsNoTracking().CountAsync(cancellationToken);
+        var now = DateTimeOffset.UtcNow;
+        var thisMonth = await dbContext.CourseCertificates.AsNoTracking().CountAsync(c => c.IssuedAtUtc >= now.AddDays(-30), cancellationToken);
+        return Ok(new { total, issued, revoked, templates, thisMonth });
+    }
+
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] string? search,
@@ -203,12 +217,25 @@ public sealed class CertificateAdministrationController(
     [HttpGet("{id:guid}/download")]
     public async Task<IActionResult> Download(Guid id, CancellationToken cancellationToken)
     {
-        var certificate = await dbContext.CourseCertificates.AsNoTracking()
+        var certificate = await dbContext.CourseCertificates
             .Include(c => c.Template)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         if (certificate is null) return NotFound();
 
         byte[] pdf;
+        if (!string.IsNullOrWhiteSpace(certificate.PdfStorageKey))
+        {
+            var info = await storageProvider.DownloadAsync(certificate.PdfStorageKey, cancellationToken);
+            if (info is not null)
+            {
+                using var ms = new System.IO.MemoryStream();
+                await info.Content.CopyToAsync(ms, cancellationToken);
+                pdf = ms.ToArray();
+                var fileNameStored = $"certificate-{certificate.CertificateNumber}.pdf";
+                return File(pdf, "application/pdf", fileNameStored);
+            }
+        }
+
         try
         {
             pdf = pdfService.Generate(certificate, certificate.Template);
@@ -217,6 +244,20 @@ public sealed class CertificateAdministrationController(
         {
             return StatusCode(500, new ProblemDetails { Status = 500, Title = "Certificate PDF could not be generated.", Detail = ex.Message });
         }
+
+        // Persist generated PDF for future downloads.
+        try
+        {
+            using var stream = new System.IO.MemoryStream(pdf);
+            var upload = await storageProvider.UploadAsync(stream, $"certificates/{certificate.Id}.pdf", "application/pdf", $"certificate-{certificate.CertificateNumber}.pdf", cancellationToken);
+            certificate.PdfStorageKey = upload.StorageKey;
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            // Ignore storage failures; return generated PDF.
+        }
+
         var fileName = $"certificate-{certificate.CertificateNumber}.pdf";
         return File(pdf, "application/pdf", fileName);
     }

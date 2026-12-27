@@ -1,79 +1,86 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError, apiRequest } from '../../services/api';
+import { ApiError } from '../../services/api';
+import { FolderOpen, CheckCircle2, XCircle, BookOpen, GitBranch, Plus } from 'lucide-react';
+import {
+  getCategories, getCategoryTree, createCategory, updateCategory, deleteCategory, activateCategory, archiveCategory,
+  type CategoryDto,
+} from './categoriesApi';
+import '../dashboard/dashboard.css';
+import './AdminUsersPage.css';
+import './AdminCategoriesPage.css';
+
+function messageFor(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  return error instanceof Error ? error.message : 'Category operation failed.';
+}
+function fmtDate(s: string): string { try { return new Date(s).toLocaleDateString(undefined, { dateStyle: 'medium' }); } catch { return s; } }
+
+const PAGE_SIZES = [10, 20, 50, 100];
 
 export function AdminCategoriesPage() {
-  const [categories, setCategories] = useState<any[]>([]);
-  const [tree, setTree] = useState<any[]>([]);
-  const [selectedId, setSelectedId] = useState('');
   const [search, setSearch] = useState('');
-  const [showTree, setShowTree] = useState(true);
-  const [activeTab, setActiveTab] = useState<'list' | 'tree' | 'detail' | 'audit'>('list');
-  const [auditPage, setAuditPage] = useState(1);
-  const [auditLogs, setAuditLogs] = useState<{ items: any[]; page: number; pageSize: number; totalCount: number } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('active');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [data, setData] = useState<{ items: CategoryDto[]; page: number; pageSize: number; totalCount: number } | null>(null);
+  const [tree, setTree] = useState<any[]>([]);
+  const [showTree, setShowTree] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
 
-  const [newCat, setNewCat] = useState({ name: '', nameFa: '', namePs: '', slug: '', description: '', descriptionFa: '', descriptionPs: '', parentCategoryId: '', categoryImageUrl: '', metaTitle: '', metaDescription: '', metaKeywords: '', displayOrder: 0, isActive: true });
-  const [editCat, setEditCat] = useState<any>(null);
-  const [mergeTarget, setMergeTarget] = useState('');
-  const [showMergeModal, setShowMergeModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [newCat, setNewCat] = useState({ name: '', nameFa: '', namePs: '', slug: '', description: '', displayOrder: 0, isActive: true, parentCategoryId: '' });
+  const [showCreate, setShowCreate] = useState(false);
+  const [editCat, setEditCat] = useState<CategoryDto | null>(null);
+  const [detailCat, setDetailCat] = useState<any | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  useEffect(() => {
+    const h = setTimeout(() => { setDebouncedSearch(search.trim()); setPage(1); }, 400);
+    return () => clearTimeout(h);
+  }, [search]);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     Promise.all([
-      apiRequest<any>(`/admin/categories?page=1&pageSize=100&includeInactive=true`),
-      apiRequest<any[]>('/admin/categories/tree?includeInactive=true')
-    ])
-      .then(([list, treeData]) => {
-        if (!active) return;
-        setCategories(list.items);
-        setTree(treeData);
-        setError(null);
-      })
-      .catch((err: unknown) => { if (active) setError(messageFor(err)); })
+      getCategories({ search: debouncedSearch || undefined, status: statusFilter, page, pageSize }),
+      getCategoryTree(false).catch(() => []),
+    ]).then(([list, treeData]) => {
+      if (!active) return;
+      setData(list); setTree(treeData); setError(null);
+    }).catch((e) => { if (active) setError(messageFor(e)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [refresh]);
+  }, [page, pageSize, debouncedSearch, statusFilter, refresh]);
 
-  useEffect(() => {
-    if (!selectedId) { return; }
-    let active = true;
-    if (activeTab === 'audit') {
-      apiRequest<any>(`/admin/categories/${selectedId}/audit?page=${auditPage}&pageSize=25`)
-        .then((a) => { if (active) setAuditLogs(a); })
-        .catch((err: unknown) => { if (active) setError(messageFor(err)); });
-    }
-    return () => { active = false; };
-  }, [selectedId, activeTab, auditPage, refresh]);
+  const total = data?.totalCount ?? 0;
+  const activeCount = data?.items.filter((c) => c.isActive).length ?? 0;
+  const inactiveCount = (data?.items.length ?? 0) - activeCount;
+  const withCourses = data?.items.filter((c) => c.courseCount > 0).length ?? 0;
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     setSaving(true); setError(null); setNotice(null);
     try {
-      const payload: any = {
+      await createCategory({
         name: newCat.name.trim(),
         nameFa: newCat.nameFa?.trim() || undefined,
         namePs: newCat.namePs?.trim() || undefined,
         slug: newCat.slug.trim() || undefined,
         description: newCat.description.trim() || undefined,
-        descriptionFa: newCat.descriptionFa?.trim() || undefined,
-        descriptionPs: newCat.descriptionPs?.trim() || undefined,
         parentCategoryId: newCat.parentCategoryId || undefined,
-        categoryImageUrl: newCat.categoryImageUrl?.trim() || undefined,
-        metaTitle: newCat.metaTitle?.trim() || undefined,
-        metaDescription: newCat.metaDescription?.trim() || undefined,
-        metaKeywords: newCat.metaKeywords?.trim() || undefined,
         displayOrder: newCat.displayOrder,
         isActive: newCat.isActive,
-      };
-      const created = await apiRequest('/admin/categories', { method: 'POST', body: JSON.stringify(payload) }) as any;
-      setNewCat({ name: '', nameFa: '', namePs: '', slug: '', description: '', descriptionFa: '', descriptionPs: '', parentCategoryId: '', categoryImageUrl: '', metaTitle: '', metaDescription: '', metaKeywords: '', displayOrder: 0, isActive: true });
-      setNotice(`Category "${created.name}" created.`);
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
+      });
+      setNewCat({ name: '', nameFa: '', namePs: '', slug: '', description: '', displayOrder: 0, isActive: true, parentCategoryId: '' });
+      setShowCreate(false);
+      setNotice('Category created.');
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
     finally { setSaving(false); }
   }
 
@@ -82,237 +89,227 @@ export function AdminCategoriesPage() {
     if (!editCat) return;
     setSaving(true); setError(null); setNotice(null);
     try {
-      const payload: any = {
+      await updateCategory(editCat.id, {
         name: editCat.name.trim(),
         nameFa: editCat.nameFa?.trim() || undefined,
         namePs: editCat.namePs?.trim() || undefined,
         slug: editCat.slug?.trim() || undefined,
         description: editCat.description?.trim() || undefined,
-        descriptionFa: editCat.descriptionFa?.trim() || undefined,
-        descriptionPs: editCat.descriptionPs?.trim() || undefined,
         parentCategoryId: editCat.parentCategoryId || undefined,
-        categoryImageUrl: editCat.categoryImageUrl?.trim() || undefined,
-        metaTitle: editCat.metaTitle?.trim() || undefined,
-        metaDescription: editCat.metaDescription?.trim() || undefined,
-        metaKeywords: editCat.metaKeywords?.trim() || undefined,
         displayOrder: editCat.displayOrder,
         isActive: editCat.isActive,
-      };
-      await apiRequest(`/admin/categories/${editCat.id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      });
       setEditCat(null);
       setNotice('Category updated.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
     finally { setSaving(false); }
   }
 
-  async function handleDelete(id: string) {
-    if (!window.confirm('Delete this category? This cannot be undone.')) return;
+  async function handleActivate(id: string, active: boolean) {
     setSaving(true); setError(null); setNotice(null);
     try {
-      await apiRequest(`/admin/categories/${id}`, { method: 'DELETE' });
-      if (selectedId === id) setSelectedId('');
+      if (active) await activateCategory(id); else await archiveCategory(id);
+      setNotice(active ? 'Category activated.' : 'Category deactivated.');
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
+    finally { setSaving(false); }
+  }
+
+  async function handleDelete(c: CategoryDto) {
+    if (c.courseCount > 0 || c.childCount > 0) {
+      if (!window.confirm(`This category has ${c.courseCount} course(s) and ${c.childCount} child category(ies). Soft-delete instead?`)) return;
+      setSaving(true); setError(null); setNotice(null);
+      try {
+        await deleteCategory(c.id, true);
+        setNotice('Category soft-deleted.');
+        setRefresh((r) => r + 1);
+      } catch (e) { setError(messageFor(e)); }
+      finally { setSaving(false); }
+      return;
+    }
+    if (!window.confirm(`Delete category "${c.name}"? This cannot be undone.`)) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      await deleteCategory(c.id, false);
       setNotice('Category deleted.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
     finally { setSaving(false); }
   }
 
-  async function handleArchive(id: string) {
-    if (!window.confirm('Archive this category?')) return;
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await apiRequest(`/admin/categories/${id}/archive`, { method: 'POST' });
-      setNotice('Category archived.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  async function handleActivate(id: string) {
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await apiRequest(`/admin/categories/${id}/activate`, { method: 'POST' });
-      setNotice('Category activated.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  async function handleMerge(id: string) {
-    if (!mergeTarget) return;
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await apiRequest(`/admin/categories/${id}/merge`, { method: 'POST', body: JSON.stringify({ targetCategoryId: mergeTarget }) });
-      setShowMergeModal(false);
-      setMergeTarget('');
-      setNotice('Categories merged.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  function startMerge(c: any) {
-    setMergeTarget('');
-    setShowMergeModal(true);
-    setSelectedId(c.id);
-  }
-
-  function renderTree(nodes: any[], level = 0): React.ReactNode {
-    return nodes.map((node) => (
-      <div key={node.id} style={{ marginLeft: level * 20 }}>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '4px 0', cursor: 'pointer' }}>
-          <input type="radio" name="cat-tree" checked={selectedId === node.id} onChange={() => { setSelectedId(node.id); }} />
-          <span style={{ color: node.isActive ? 'inherit' : '#999' }}>
-            {node.name} {node.nameFa && `(${node.nameFa})`} {node.namePs && `(${node.namePs})`}
-            <small style={{ marginLeft: 8, color: '#666' }}>({node.courseCount} courses)</small>
-          </span>
-        </label>
-        {node.subcategories?.length && (
-          <div style={{ marginLeft: 20, marginTop: 4, borderLeft: '1px solid #ddd', paddingLeft: 8 }}>
-            {node.subcategories.map((s: any) => (
-              <div key={s.id} style={{ color: '#666', fontSize: '0.9em' }}>
-                {s.name} {s.nameFa && `(${s.nameFa})`}
-              </div>
-            ))}
-          </div>
-        )}
-        {node.children?.length && renderTree(node.children as any, level + 1)}
-      </div>
-    ));
-  }
-
-  if (loading) return <div className="admin-loading">Loading categories…</div>;
+  const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.pageSize)) : 1;
 
   return (
-    <section className="admin-categories-page">
+    <section className="dashboard-page admin-categories-page">
       <header className="admin-page-header">
-        <h1>Categories</h1>
-        <p>Manage subject categories, hierarchy, and metadata.</p>
+        <div>
+          <div className="eyebrow">Super Administrator</div>
+          <h1>Categories Management</h1>
+          <p>Organize and manage the academic course categories available across Alpha Medical Academy.</p>
+        </div>
+        <div className="dashboard-hero-actions">
+          <button className="button button-outline" type="button" onClick={() => setShowTree((v) => !v)}>
+            <GitBranch size={14} aria-hidden="true" /> {showTree ? 'Hide Tree' : 'Show Tree'}
+          </button>
+          <button className="button button-primary" type="button" onClick={() => setShowCreate(true)}>
+            <Plus size={14} aria-hidden="true" /> Add Category
+          </button>
+          <button className="button button-outline" type="button" onClick={() => setRefresh((r) => r + 1)}>Refresh</button>
+        </div>
       </header>
-      {error && <div className="admin-error" role="alert">{error}</div>}
+
+      {error && <div className="admin-error" role="alert"><strong>{error}</strong></div>}
       {notice && <div className="admin-notice" role="status">{notice}</div>}
 
-      <div className="admin-categories-toolbar">
-        <label className="form-field"><span>Search</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search categories…" /></label>
-        <form onSubmit={handleCreate} className="admin-create-form">
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <label className="form-field"><span>Name (EN)</span><input required value={newCat.name} onChange={(e) => setNewCat({...newCat, name: e.target.value})} placeholder="e.g., Anatomy" /></label>
-            <label className="form-field"><span>Name (FA)</span><input value={newCat.nameFa} onChange={(e) => setNewCat({...newCat, nameFa: e.target.value})} placeholder="فارسی" /></label>
-            <label className="form-field"><span>Name (PS)</span><input value={newCat.namePs} onChange={(e) => setNewCat({...newCat, namePs: e.target.value})} placeholder="پښتو" /></label>
-            <label className="form-field"><span>Parent</span>
-              <select value={newCat.parentCategoryId} onChange={(e) => setNewCat({...newCat, parentCategoryId: e.target.value})}>
-                <option value="">— None (Root) —</option>
-                {categories.filter(c => c.isActive).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
-            <label className="form-field"><span>Slug</span><input value={newCat.slug} onChange={(e) => setNewCat({...newCat, slug: e.target.value})} placeholder="anatomy" /></label>
-            <label className="form_field"><span>Order</span><input type="number" value={newCat.displayOrder} onChange={(e) => setNewCat({...newCat, displayOrder: parseInt(e.target.value) || 0})} /></label>
-            <label className="form-field checkbox"><input type="checkbox" checked={newCat.isActive} onChange={(e) => setNewCat({...newCat, isActive: e.target.checked})} /> Active</label>
-            <button className="btn btn-primary" type="submit" disabled={saving || !newCat.name.trim()}>{saving ? 'Creating…' : 'Create'}</button>
-          </div>
-        </form>
-      </div>
+      <section className="dashboard-kpi-grid" aria-label="Category metrics">
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><FolderOpen size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{total}</span>
+          <span className="dashboard-kpi-label">Total Categories</span>
+          <span className="dashboard-kpi-supporting">All categories</span>
+        </div>
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><CheckCircle2 size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{activeCount}</span>
+          <span className="dashboard-kpi-label">Active</span>
+          <span className="dashboard-kpi-supporting">On this page</span>
+        </div>
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><XCircle size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{inactiveCount}</span>
+          <span className="dashboard-kpi-label">Inactive</span>
+          <span className="dashboard-kpi-supporting">On this page</span>
+        </div>
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><BookOpen size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{withCourses}</span>
+          <span className="dashboard-kpi-label">With Courses</span>
+          <span className="dashboard-kpi-supporting">On this page</span>
+        </div>
+      </section>
 
-      <div className="admin-categories-layout">
-        <aside className="admin-categories-sidebar" style={{ display: showTree ? 'block' : 'none' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <h3>Category Tree</h3>
-            <label className="checkbox_label"><input type="checkbox" checked={showTree} onChange={(e) => setShowTree(e.target.checked)} /> Show Tree</label>
-          </div>
-          <div className="admin-tree">{renderTree(tree)}</div>
-        </aside>
-
-        <main className="admin-categories-main">
-          {selectedId ? (
-            <div className="admin-category-detail">
-              <div className="admin-detail-header">
-                <h2>{categories.find(c => c.id === selectedId)?.name || 'Loading…'}</h2>
-                <div className="admin-detail-actions">
-                  <button className="btn btn-secondary" onClick={() => {
-                    const c = categories.find(c => c.id === selectedId);
-                    if (c) setEditCat({
-                      id: c.id,
-                      name: c.name,
-                      nameFa: c.nameFa || '',
-                      namePs: c.namePs || '',
-                      slug: c.slug,
-                      description: c.description || '',
-                      descriptionFa: c.descriptionFa || '',
-                      descriptionPs: c.descriptionPs || '',
-                      parentCategoryId: c.parentCategoryId || '',
-                      categoryImageUrl: c.categoryImageUrl || '',
-                      metaTitle: c.metaTitle || '',
-                      metaDescription: c.metaDescription || '',
-                      metaKeywords: c.metaKeywords || '',
-                      displayOrder: c.displayOrder,
-                      isActive: c.isActive,
-                    });
-                  }}>Edit</button>
-                  {!selectedId && <button className="btn btn-warning" onClick={() => handleArchive(selectedId!)}>Archive</button>}
-                  {!selectedId && <button className="btn btn-success" onClick={() => handleActivate(selectedId!)}>Activate</button>}
-                  {!selectedId && <button className="btn btn-danger" onClick={() => handleDelete(selectedId!)}>Delete Permanently</button>}
-                  {!selectedId && categories.length > 1 && <button className="btn btn-secondary" onClick={() => startMerge(categories.find(c => c.id === selectedId)!)}>Merge</button>}
+      <div style={{ display: 'grid', gridTemplateColumns: showTree ? '260px 1fr' : '1fr', gap: 16, marginTop: 16 }}>
+        {showTree && (
+          <aside className="admin-departments-sidebar">
+            <h3 style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--blue-deep)' }}>Category Tree</h3>
+            <div className="admin-tree">
+              {tree.map((n: any) => (
+                <div key={n.id} style={{ padding: '4px 0' }}>
+                  <span style={{ color: n.isActive ? 'inherit' : 'var(--muted)' }}>{n.name}</span>
+                  <small style={{ marginLeft: 6, color: 'var(--muted)' }}>({n.courseCount})</small>
                 </div>
+              ))}
+            </div>
+          </aside>
+        )}
+
+        <section className="dashboard-section" aria-labelledby="cats-title" style={{ marginTop: 0 }}>
+          <div className="dashboard-section-head">
+            <h2 id="cats-title">All Categories</h2>
+            {data && <span className="dashboard-section-count">{data.totalCount}</span>}
+          </div>
+
+          <div className="admin-user-toolbar">
+            <input className="admin-search-input" placeholder="Search by name or slug..." value={search} onChange={(e) => setSearch(e.target.value)} />
+            <select className="admin-filter-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+              <option value="all">All Statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+            <select className="admin-filter-select" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>
+              {PAGE_SIZES.map((s) => <option key={s} value={s}>{s} / page</option>)}
+            </select>
+          </div>
+
+          {loading && !data ? (
+            <div className="catalog-loading" role="status">Loading categories…</div>
+          ) : data && data.items.length === 0 ? (
+            <div className="dashboard-empty-inline">
+              <h3>No categories found</h3>
+              <p>Try changing your search or filters.</p>
+            </div>
+          ) : data ? (
+            <>
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Category</th>
+                      <th>Slug</th>
+                      <th>Parent</th>
+                      <th>Status</th>
+                      <th>Courses</th>
+                      <th>Children</th>
+                      <th>Created</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.items.map((c) => (
+                      <tr key={c.id}>
+                        <td>
+                          <div>
+                            <strong>{c.name}</strong>
+                            {c.nameFa && <small style={{ color: 'var(--muted)', display: 'block' }}>{c.nameFa}</small>}
+                          </div>
+                        </td>
+                        <td><code>{c.slug}</code></td>
+                        <td>{c.parentCategoryName || '—'}</td>
+                        <td>
+                          <span className={`admin-status-badge ${c.isActive ? 'is-active' : 'is-locked'}`}>
+                            {c.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td>{c.courseCount}</td>
+                        <td>{c.childCount}</td>
+                        <td>{fmtDate(c.createdAtUtc)}</td>
+                        <td>
+                          <div className="admin-row-actions">
+                            <button className="text-link" type="button" onClick={() => { setDetailLoading(true); setDetailCat(null); import('./categoriesApi').then((m) => m.getCategory(c.id)).then((d) => setDetailCat(d)).catch(() => setError('Failed to load details.')).finally(() => setDetailLoading(false)); }}>Details</button>
+                            <button className="text-link" type="button" onClick={() => setEditCat(c)}>Edit</button>
+                            <button className="text-link" type="button" onClick={() => void handleActivate(c.id, !c.isActive)}>
+                              {c.isActive ? 'Deactivate' : 'Activate'}
+                            </button>
+                            <button className="text-link" type="button" onClick={() => void handleDelete(c)}>Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
 
-              <div className="admin-detail-tabs">
-                <button className={activeTab === 'audit' ? 'active' : ''} onClick={() => setActiveTab('audit')}>Audit Log</button>
-              </div>
-
-              {activeTab === 'audit' && auditLogs && (
-                <div className="admin-audit">
-                  <h3>Audit Log</h3>
-                  <table className="audit-table">
-                    <thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Details</th></tr></thead>
-                    <tbody>
-                      {auditLogs.items.map((log: any) => (
-                        <tr key={log.id}>
-                          <td>{new Date(log.createdAtUtc).toLocaleString()}</td>
-                          <td><code>{log.action}</code></td>
-                          <td>{log.changedByUserName}</td>
-                          <td>{log.newValueJson || log.oldValueJson || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {auditLogs.totalCount > 25 && (
-                    <nav className="audit-pagination">
-                      <button onClick={() => setAuditPage(p => p - 1)} disabled={auditPage <= 1}>Previous</button>
-                      <span>Page {auditPage} of {Math.ceil(auditLogs.totalCount / 25)}</span>
-                      <button onClick={() => setAuditPage(p => p + 1)} disabled={auditPage * 25 >= auditLogs.totalCount}>Next</button>
-                    </nav>
-                  )}
-                </div>
+              {data.totalCount > data.pageSize && (
+                <nav className="admin-user-pagination" aria-label="Category pages">
+                  <button className="button button-outline" disabled={page <= 1} onClick={() => setPage((v) => v - 1)} type="button">Previous</button>
+                  <span>Page {page} of {totalPages}</span>
+                  <button className="button button-outline" disabled={page * data.pageSize >= data.totalCount} onClick={() => setPage((v) => v + 1)} type="button">Next</button>
+                </nav>
               )}
-            </div>
-          ) : (
-            <div className="admin-empty-state">
-              <h3>Select a category</h3>
-              <p>Choose a category from the list or tree to view details, edit, or manage hierarchy.</p>
-            </div>
-          )}
-        </main>
+            </>
+          ) : null}
+        </section>
       </div>
 
-      {showMergeModal && (
-        <div className="modal-overlay" onClick={() => setShowMergeModal(false)}>
+      {showCreate && (
+        <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Merge Category</h3>
-            <p>Select target category to merge <strong>{categories.find(c => c.id === selectedId)?.name}</strong> into:</p>
-            <label className="form-field" style={{ marginTop: 16 }}>
-              <span>Target Category</span>
-              <select value={mergeTarget} onChange={(e) => setMergeTarget(e.target.value)}>
-                <option value="">— Select —</option>
-                {categories.filter(c => c.id !== selectedId && !c.isDeleted).map(c => (
-                  <option key={c.id} value={c.id}>{c.name} ({c.slug})</option>
-                ))}
-              </select>
-            </label>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
-              <button className="btn btn-secondary" onClick={() => setShowMergeModal(false)}>Cancel</button>
-              <button className="btn btn-danger" onClick={() => handleMerge(selectedId!)} disabled={!mergeTarget || saving}>Merge</button>
-            </div>
+            <h3>Add Category</h3>
+            <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label className="form-field"><span>Name (EN)</span><input required value={newCat.name} onChange={(e) => setNewCat({ ...newCat, name: e.target.value })} /></label>
+              <label className="form-field"><span>Name (FA)</span><input value={newCat.nameFa} onChange={(e) => setNewCat({ ...newCat, nameFa: e.target.value })} /></label>
+              <label className="form-field"><span>Name (PS)</span><input value={newCat.namePs} onChange={(e) => setNewCat({ ...newCat, namePs: e.target.value })} /></label>
+              <label className="form-field"><span>Slug</span><input value={newCat.slug} onChange={(e) => setNewCat({ ...newCat, slug: e.target.value })} /></label>
+              <label className="form-field"><span>Description</span><textarea value={newCat.description} onChange={(e) => setNewCat({ ...newCat, description: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Parent Category ID (optional)</span><input value={newCat.parentCategoryId} onChange={(e) => setNewCat({ ...newCat, parentCategoryId: e.target.value })} /></label>
+              <label className="form-field"><span>Display Order</span><input type="number" value={newCat.displayOrder} onChange={(e) => setNewCat({ ...newCat, displayOrder: parseInt(e.target.value) || 0 })} /></label>
+              <label className="form-field checkbox"><input type="checkbox" checked={newCat.isActive} onChange={(e) => setNewCat({ ...newCat, isActive: e.target.checked })} /> Active</label>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="button button-outline" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
+                <button className="button button-primary" type="submit" disabled={saving || !newCat.name.trim()}>{saving ? 'Creating…' : 'Create'}</button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -321,39 +318,52 @@ export function AdminCategoriesPage() {
         <div className="modal-overlay" onClick={() => setEditCat(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3>Edit Category</h3>
-            <form onSubmit={handleUpdate} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <label className="form-field"><span>Name (EN)</span><input required value={editCat.name} onChange={(e) => setEditCat({...editCat, name: e.target.value})} /></label>
-              <label className="form-field"><span>Name (FA)</span><input value={editCat.nameFa} onChange={(e) => setEditCat({...editCat, nameFa: e.target.value})} /></label>
-              <label className="form-field"><span>Name (PS)</span><input value={editCat.namePs} onChange={(e) => setEditCat({...editCat, namePs: e.target.value})} /></label>
-              <label className="form-field"><span>Slug</span><input required value={editCat.slug} onChange={(e) => setEditCat({...editCat, slug: e.target.value})} /></label>
-              <label className="form-field"><span>Parent</span>
-                <select value={editCat.parentCategoryId} onChange={(e) => setEditCat({...editCat, parentCategoryId: e.target.value})}>
-                  <option value="">— None —</option>
-                  {categories.filter(c => c.id !== editCat.id && c.isActive).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
-              </label>
-              <label className="form-field"><span>Description</span><textarea value={editCat.description} onChange={(e) => setEditCat({...editCat, description: e.target.value})} rows={3} /></label>
-              <label className="form-field"><span>Description (FA)</span><textarea value={editCat.descriptionFa} onChange={(e) => setEditCat({...editCat, descriptionFa: e.target.value})} rows={3} /></label>
-              <label className="form-field"><span>Description (PS)</span><textarea value={editCat.descriptionPs} onChange={(e) => setEditCat({...editCat, descriptionPs: e.target.value})} rows={3} /></label>
-              <label className="form_field"><span>Image URL</span><input value={editCat.categoryImageUrl} onChange={(e) => setEditCat({...editCat, categoryImageUrl: e.target.value})} /></label>
-              <label className="form-field"><span>Meta Title</span><input value={editCat.metaTitle} onChange={(e) => setEditCat({...editCat, metaTitle: e.target.value})} /></label>
-              <label className="form-field"><span>Meta Description</span><textarea value={editCat.metaDescription} onChange={(e) => setEditCat({...editCat, metaDescription: e.target.value})} rows={2} /></label>
-              <label className="form-field"><span>Meta Keywords</span><input value={editCat.metaKeywords} onChange={(e) => setEditCat({...editCat, metaKeywords: e.target.value})} /></label>
-              <label className="form_field"><span>Order</span><input type="number" value={editCat.displayOrder} onChange={(e) => setEditCat({...editCat, displayOrder: parseInt(e.target.value) || 0})} /></label>
-              <label className="form_field checkbox"><input type="checkbox" checked={editCat.isActive} onChange={(e) => setEditCat({...editCat, isActive: e.target.checked})} /> Active</label>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setEditCat(null)}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+            <form onSubmit={handleUpdate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label className="form-field"><span>Name (EN)</span><input required value={editCat.name} onChange={(e) => setEditCat({ ...editCat, name: e.target.value })} /></label>
+              <label className="form-field"><span>Name (FA)</span><input value={editCat.nameFa} onChange={(e) => setEditCat({ ...editCat, nameFa: e.target.value })} /></label>
+              <label className="form-field"><span>Name (PS)</span><input value={editCat.namePs} onChange={(e) => setEditCat({ ...editCat, namePs: e.target.value })} /></label>
+              <label className="form-field"><span>Slug</span><input value={editCat.slug} onChange={(e) => setEditCat({ ...editCat, slug: e.target.value })} /></label>
+              <label className="form-field"><span>Description</span><textarea value={editCat.description} onChange={(e) => setEditCat({ ...editCat, description: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Display Order</span><input type="number" value={editCat.displayOrder} onChange={(e) => setEditCat({ ...editCat, displayOrder: parseInt(e.target.value) || 0 })} /></label>
+              <label className="form-field checkbox"><input type="checkbox" checked={editCat.isActive} onChange={(e) => setEditCat({ ...editCat, isActive: e.target.checked })} /> Active</label>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="button button-outline" type="button" onClick={() => setEditCat(null)}>Cancel</button>
+                <button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      {(detailLoading || detailCat) && (
+        <div className="modal-overlay" onClick={() => { setDetailCat(null); setDetailLoading(false); }}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Category Details</h3>
+            {detailLoading && <div className="catalog-loading" role="status">Loading…</div>}
+            {detailCat && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div><strong>{detailCat.name}</strong> <code>{detailCat.slug}</code></div>
+                <div style={{ color: 'var(--muted)', fontSize: 13 }}>{detailCat.description || '—'}</div>
+                <div>Status: {detailCat.isActive ? 'Active' : 'Inactive'}</div>
+                <div>Parent: {detailCat.parentCategoryName || '—'}</div>
+                <div>Courses: {detailCat.courseCount}</div>
+                <div>Children: {detailCat.childCategories?.length ?? 0}</div>
+                <h4 style={{ margin: '8px 0 4px' }}>Related Courses</h4>
+                {detailCat.courses?.length ? (
+                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                    {detailCat.courses.map((c: any) => (
+                      <li key={c.id}>{c.title} — {c.department} ({c.status})</li>
+                    ))}
+                  </ul>
+                ) : <div style={{ color: 'var(--muted)', fontSize: 13 }}>No courses.</div>}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                  <button className="button button-outline" type="button" onClick={() => { setDetailCat(null); setDetailLoading(false); }}>Close</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
-}
-
-function messageFor(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  return error instanceof Error ? error.message : 'An error occurred.';
 }

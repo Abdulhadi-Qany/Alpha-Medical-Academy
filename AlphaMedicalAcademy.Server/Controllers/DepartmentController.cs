@@ -20,6 +20,7 @@ public sealed class DepartmentController(
     public async Task<IActionResult> GetDepartments(
         [FromQuery] bool includeInactive = false,
         [FromQuery] string? search = null,
+        [FromQuery] string? status = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50,
         CancellationToken cancellationToken = default)
@@ -27,8 +28,13 @@ public sealed class DepartmentController(
         if (page < 1 || pageSize < 1 || pageSize > 200) return BadRequest(new ProblemDetails { Status = 400, Title = "Invalid pagination parameters" });
 
         var query = dbContext.Departments.AsNoTracking();
-        if (!includeInactive) query = query.Where(d => d.IsActive);
-        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(d => d.Name.Contains(search) || d.Slug.Contains(search));
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (status == "active") query = query.Where(d => d.IsActive);
+            else if (status == "inactive") query = query.Where(d => !d.IsActive);
+        }
+        else if (!includeInactive) query = query.Where(d => d.IsActive);
+        if (!string.IsNullOrWhiteSpace(search)) query = query.Where(d => d.Name.Contains(search) || d.Slug.Contains(search) || (d.Description != null && d.Description.Contains(search)));
 
         var total = await query.CountAsync(cancellationToken);
         var departments = await query

@@ -1603,5 +1603,110 @@
       "specializationFallback": "مدرس"
     },
     "asideAria": "د مدرس تدریس زمینه"
+  },
+  "instructorNotifications": {
+    "page": {
+      "title": "خبرتیاوې",
+      "subtitle": "د خپلو کورسونو، زده کوونکو او د تدریس فعالیتونو څخه خبر اوسئ."
+    },
+    "hero": {
+      "inboxTitle": "د مدرس صندوق",
+      "inboxSubtitle": "د کورس او تدریس به‌روزرسانۍ"
+    },
+    "kpi": {
+      "total": "ټولې خبرتیاوې",
+      "unread": "نالوستل شوې",
+      "requiresAction": "لوړ لومړیتوب",
+      "archivedView": "بایگانی لید"
+    },
+    "search": {
+      "placeholder": "خبرتیاوې ولټوئ..."
+    },
+    "filters": {
+      "readStatus": "د لوستلو حالت",
+      "all": "ټول",
+      "unread": "نالوستل شوې",
+      "read": "لوستل شوې",
+      "priority": "لومړیتوب",
+      "allPriorities": "ټول لومړیتونه",
+      "dateRange": "د نېټې حد",
+      "allTime": "ټول وخت",
+      "today": "نن",
+      "last7": "تېر ۷ ورځې",
+      "last30": "تېر ۳۰ ورځې",
+      "last90": "تېر ۹۰ ورځې",
+      "category": "دسته",
+      "allCategories": "ټولې دستې",
+      "clear": "فیلتر پاک کړئ"
+    },
+    "bulk": {
+      "selected": "{{count}} انتخاب شوي",
+      "markRead": "د لوستل شوي په توګه نښه کړئ",
+      "markUnread": "د نالوستل شوي په توګه نښه کړئ",
+      "archive": "بایگانی",
+      "delete": "حذف",
+      "clear": "انتخاب پاک کړئ"
+    },
+    "loading": "خبرتیاوې باریږي…",
+    "empty": {
+      "caughtUpTitle": "هر څه ترسره شول",
+      "caughtUpBody": "مهمې د کورس او حساب به‌روزرسانۍ دلته ښکاره کیږي.",
+      "noResultsTitle": "خبرتیا ونه موندل شوه",
+      "noResultsBody": "بله لټونه وکړئ یا فیلتر بدل کړئ.",
+      "clearFilters": "فیلتر پاک کړئ"
+    },
+    "pagination": {
+      "previous": "مخکینی",
+      "next": "راتلونکی",
+      "pageOf": "صفحه {{page}} د {{total}} څخه"
+    },
+    "details": {
+      "title": "د خبرتیا جزئیات",
+      "close": "وتل",
+      "category": "دسته",
+      "priority": "لومړیتوب",
+      "created": "جوړ شوی",
+      "status": "حالت",
+      "read": "لوستل شوی",
+      "unread": "نالوستل شوی",
+      "openRelated": "مرتبطه صفحه پرانیزئ"
+    },
+    "preferences": {
+      "title": "د تحویل خوښې",
+      "save": "خوښې وساتئ",
+      "cancel": "لغوه",
+      "loading": "خوښې باریږي…"
+    },
+    "time": {
+      "justNow": "همدا اوس",
+      "minutesAgo": "{{count}} دقیقې مخکې",
+      "hoursAgo": "{{count}} ساعتونه مخکې",
+      "daysAgo": "{{count}} ورځې مخکې"
+    },
+    "categories": {
+      "Registration": "Registration",
+      "EmailVerification": "Email verification",
+      "Enrollment": "Enrollment",
+      "CourseUpdate": "Course update",
+      "NewLesson": "New lesson",
+      "AssignmentDeadline": "Assignment deadline",
+      "Grading": "Grading",
+      "ExamReminder": "Exam reminder",
+      "Result": "Result",
+      "Certificate": "Certificate",
+      "Payment": "Payment",
+      "SubscriptionExpiration": "Subscription expiration",
+      "LiveClass": "Live class",
+      "Message": "Message",
+      "Announcement": "Announcement",
+      "Account": "Account",
+      "Other": "Other"
+    },
+    "priority": {
+      "critical": "Critical",
+      "high": "High",
+      "normal": "Normal",
+      "low": "Low"
+    }
   }
 }

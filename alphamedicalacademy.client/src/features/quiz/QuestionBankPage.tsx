@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { useAuth } from '../../features/auth/authContext';
 import { useSeo } from '../../features/public/useSeo';
+import { apiRequest } from '../../services/api';
 import {
   listQuestionBankQuestions,
   getQuestionBankQuestion,
@@ -17,6 +18,8 @@ import {
   getQuestionTags,
   createTag,
 } from './quizApi';
+import '../dashboard/dashboard.css';
+import '../admin/AdminUsersPage.css';
 import './QuestionBankPage.css';
 
 export function QuestionBankPage() {
@@ -35,35 +38,16 @@ export function QuestionBankPage() {
   const [tags, setTags] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [stats, setStats] = useState<{ total: number; approved: number; draft: number; categories: number } | null>(null);
 
   const [filters, setFilters] = useState({
-    search: '',
-    categoryId: '',
-    topicId: '',
-    type: '',
-    difficulty: '',
-    isApproved: '',
-    tag: '',
-    sort: 'recent',
-    page: 1,
-    pageSize: 20,
+    search: '', categoryId: '', topicId: '', type: '', difficulty: '', isApproved: '', tag: '', sort: 'recent', page: 1, pageSize: 20,
   });
 
   const [createQuestionModal, setCreateQuestionModal] = useState<{ open: boolean; editing?: any }>({ open: false });
   const [questionForm, setQuestionForm] = useState<any>({
-    categoryId: '',
-    topicId: '',
-    type: 'SingleChoice',
-    difficulty: 'Beginner',
-    prompt: '',
-    explanation: '',
-    reference: '',
-    imageUrl: '',
-    marks: 1,
-    negativeMarks: undefined,
-    estimatedTimeSeconds: 60,
-    options: [{ position: 1, text: '', isCorrect: false, explanation: '', imageUrl: '', matchText: '', orderIndex: undefined }],
-    tagIds: [],
+    categoryId: '', topicId: '', type: 'SingleChoice', difficulty: 'Beginner', prompt: '', explanation: '', reference: '', imageUrl: '', marks: 1, negativeMarks: undefined, estimatedTimeSeconds: 60,
+    options: [{ position: 1, text: '', isCorrect: false, explanation: '', imageUrl: '', matchText: '', orderIndex: undefined }], tagIds: [],
   });
   const [questionFormErrors, setQuestionFormErrors] = useState<Record<string, string>>({});
   const [questionSubmitting, setQuestionSubmitting] = useState(false);
@@ -78,10 +62,7 @@ export function QuestionBankPage() {
     setError(null);
     try {
       const [questionsResult, categoriesResult, tagsResult] = await Promise.all([
-        listQuestionBankQuestions({
-          ...filters,
-          isApproved: filters.isApproved === '' ? undefined : filters.isApproved === 'true',
-        }),
+        listQuestionBankQuestions({ ...filters, isApproved: filters.isApproved === '' ? undefined : filters.isApproved === 'true' }),
         listQuestionCategories(),
         getQuestionTags(),
       ]);
@@ -95,9 +76,15 @@ export function QuestionBankPage() {
     }
   }, [filters]);
 
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+  const fetchStats = useCallback(async () => {
+    try {
+      const s = await apiRequest<{ total: number; approved: number; draft: number; categories: number }>(`/admin/question-bank/statistics`);
+      setStats(s);
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => { fetchStats(); }, [fetchStats]);
 
   useEffect(() => {
     if (filters.categoryId) {
@@ -117,19 +104,8 @@ export function QuestionBankPage() {
 
   const openCreateQuestion = () => {
     setQuestionForm({
-      categoryId: '',
-      topicId: '',
-      type: 'SingleChoice',
-      difficulty: 'Beginner',
-      prompt: '',
-      explanation: '',
-      reference: '',
-      imageUrl: '',
-      marks: 1,
-      negativeMarks: undefined,
-      estimatedTimeSeconds: 60,
-      options: [{ position: 1, text: '', isCorrect: false, explanation: '', imageUrl: '', matchText: '', orderIndex: undefined }],
-      tagIds: [],
+      categoryId: '', topicId: '', type: 'SingleChoice', difficulty: 'Beginner', prompt: '', explanation: '', reference: '', imageUrl: '', marks: 1, negativeMarks: undefined, estimatedTimeSeconds: 60,
+      options: [{ position: 1, text: '', isCorrect: false, explanation: '', imageUrl: '', matchText: '', orderIndex: undefined }], tagIds: [],
     });
     setQuestionFormErrors({});
     setCreateQuestionModal({ open: true });
@@ -151,13 +127,7 @@ export function QuestionBankPage() {
         negativeMarks: data.negativeMarks,
         estimatedTimeSeconds: data.estimatedTimeSeconds,
         options: data.options.map((o: any) => ({
-          position: o.position,
-          text: o.text,
-          isCorrect: o.isCorrect,
-          explanation: o.explanation,
-          imageUrl: o.imageUrl,
-          matchText: o.matchText,
-          orderIndex: o.orderIndex,
+          position: o.position, text: o.text, isCorrect: o.isCorrect, explanation: o.explanation, imageUrl: o.imageUrl, matchText: o.matchText, orderIndex: o.orderIndex,
         })),
         tagIds: data.tags?.map((t: any) => t.id) || [],
       });
@@ -205,7 +175,6 @@ export function QuestionBankPage() {
       setQuestionFormErrors({ options: 'At least one correct option required' });
       return;
     }
-
     setQuestionSubmitting(true);
     try {
       if (createQuestionModal.editing) {
@@ -214,7 +183,7 @@ export function QuestionBankPage() {
         await createQuestionBankQuestion(questionForm);
       }
       setCreateQuestionModal({ open: false });
-      fetchData();
+      fetchData(); fetchStats();
     } catch (err) {
       setQuestionFormErrors({ submit: err instanceof Error ? err.message : 'Failed to save question' });
     } finally {
@@ -224,33 +193,20 @@ export function QuestionBankPage() {
 
   const handleDeleteQuestion = async (id: string) => {
     if (!window.confirm('Delete this question?')) return;
-    try {
-      await deleteQuestionBankQuestion(id);
-      fetchData();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete question');
-    }
+    try { await deleteQuestionBankQuestion(id); fetchData(); fetchStats(); }
+    catch (err) { alert(err instanceof Error ? err.message : 'Failed to delete question'); }
   };
 
   const handleApprove = async (id: string) => {
-    try {
-      await approveQuestion(id);
-      fetchData();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to approve');
-    }
+    try { await approveQuestion(id); fetchData(); fetchStats(); }
+    catch (err) { alert(err instanceof Error ? err.message : 'Failed to approve'); }
   };
 
   const handleDuplicate = async (id: string) => {
-    try {
-      await duplicateQuestion(id);
-      fetchData();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to duplicate');
-    }
+    try { await duplicateQuestion(id); fetchData(); fetchStats(); }
+    catch (err) { alert(err instanceof Error ? err.message : 'Failed to duplicate'); }
   };
 
-  // Category management
   const handleCategorySubmit = async (e: FormEvent) => {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
@@ -262,19 +218,15 @@ export function QuestionBankPage() {
       position: parseInt(formData.get('position') as string) || 0,
     };
     try {
-      if (categoryModal.editing) {
-        await updateCategory(categoryModal.editing.id, data);
-      } else {
-        await createCategory(data);
-      }
+      if (categoryModal.editing) await updateCategory(categoryModal.editing.id, data);
+      else await createCategory(data);
       setCategoryModal({ open: false });
-      fetchData();
+      fetchData(); fetchStats();
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to save category');
     }
   };
 
-  // Topic management
   const handleTopicSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const form = e.target as HTMLFormElement;
@@ -286,21 +238,14 @@ export function QuestionBankPage() {
       position: parseInt(formData.get('position') as string) || 0,
     };
     try {
-      if (topicModal.editing) {
-        // TODO: implement update topic
-      } else {
-        await createTopic(data);
-      }
+      if (topicModal.editing) { /* not implemented */ } else await createTopic(data);
       setTopicModal({ open: false });
-      if (filters.categoryId === topicModal.categoryId) {
-        getTopics(filters.categoryId).then(setTopics).catch(console.error);
-      }
+      if (filters.categoryId === topicModal.categoryId) getTopics(filters.categoryId).then(setTopics).catch(console.error);
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to save topic');
     }
   };
 
-  // Tag management
   const handleTagSubmit = async (e: FormEvent) => {
     e.preventDefault();
     try {
@@ -314,54 +259,75 @@ export function QuestionBankPage() {
   };
 
   if (!isAdmin) {
-    return (
-      <section className="admin-page">
-        <div className="access-denied">
-          <h1>Access Denied</h1>
-          <p>SuperAdministrator privileges required.</p>
-        </div>
-      </section>
-    );
+    return (<section className="dashboard-page"><div className="access-denied"><h1>Access Denied</h1><p>SuperAdministrator privileges required.</p></div></section>);
   }
 
+  const totalPages = questions ? Math.max(1, Math.ceil(questions.totalCount / questions.pageSize)) : 1;
+
   return (
-    <section className="admin-page question-bank-page">
-      <header className="page-header">
-        <h1>Question Bank</h1>
-        <p>Create, organize, and reuse questions across all your quizzes.</p>
-        <div className="header-actions">
-          <button className="button button-primary" onClick={openCreateQuestion}>Create Question</button>
-          <button className="button button-outline" onClick={() => setCategoryModal({ open: true })}>Manage Categories</button>
-          <button className="button button-outline" onClick={() => setTagModal({ open: true })}>Manage Tags</button>
+    <section className="dashboard-page admin-question-bank-page">
+      <header className="admin-page-header">
+        <div>
+          <div className="eyebrow">Super Administrator</div>
+          <h1>Question Bank</h1>
+          <p>Create, organize, and reuse questions across all your quizzes.</p>
+        </div>
+        <div className="dashboard-hero-actions">
+          <button className="button button-primary" type="button" onClick={openCreateQuestion}>Create Question</button>
+          <button className="button button-outline" type="button" onClick={() => setCategoryModal({ open: true })}>Manage Categories</button>
+          <button className="button button-outline" type="button" onClick={() => setTagModal({ open: true })}>Manage Tags</button>
+          <button className="button button-outline" type="button" onClick={() => { fetchData(); fetchStats(); }}>Refresh</button>
         </div>
       </header>
 
-      {error && <div className="admin-error" role="alert">{error}</div>}
+      {error && <div className="admin-error" role="alert"><strong>{error}</strong></div>}
 
-      <div className="admin-toolbar">
-        <div className="toolbar-tabs">
-          <button className="tab-btn" onClick={() => setFilters((p) => ({ ...p, search: '' }))}>Questions</button>
-          <button className="tab-btn" onClick={() => setCategoryModal({ open: true })}>Categories</button>
-          <button className="tab-btn" onClick={() => setTagModal({ open: true })}>Tags</button>
+      {stats && (
+        <section className="dashboard-kpi-grid" aria-label="Question bank metrics">
+          <div className="dashboard-kpi-card">
+            <span className="dashboard-kpi-icon"><span style={{ fontWeight: 700 }}>Q</span></span>
+            <span className="dashboard-kpi-value">{stats.total}</span>
+            <span className="dashboard-kpi-label">Total Questions</span>
+            <span className="dashboard-kpi-supporting">All questions</span>
+          </div>
+          <div className="dashboard-kpi-card">
+            <span className="dashboard-kpi-icon"><span style={{ fontWeight: 700 }}>✓</span></span>
+            <span className="dashboard-kpi-value">{stats.approved}</span>
+            <span className="dashboard-kpi-label">Approved</span>
+            <span className="dashboard-kpi-supporting">Ready to use</span>
+          </div>
+          <div className="dashboard-kpi-card">
+            <span className="dashboard-kpi-icon"><span style={{ fontWeight: 700 }}>D</span></span>
+            <span className="dashboard-kpi-value">{stats.draft}</span>
+            <span className="dashboard-kpi-label">Drafts</span>
+            <span className="dashboard-kpi-supporting">Not approved</span>
+          </div>
+          <div className="dashboard-kpi-card">
+            <span className="dashboard-kpi-icon"><span style={{ fontWeight: 700 }}>C</span></span>
+            <span className="dashboard-kpi-value">{stats.categories}</span>
+            <span className="dashboard-kpi-label">Categories</span>
+            <span className="dashboard-kpi-supporting">Organized</span>
+          </div>
+        </section>
+      )}
+
+      <section className="dashboard-section" aria-labelledby="qb-title" style={{ marginTop: 16 }}>
+        <div className="dashboard-section-head">
+          <h2 id="qb-title">All Questions</h2>
+          {questions && <span className="dashboard-section-count">{questions.totalCount}</span>}
         </div>
 
-        <div className="toolbar-filters">
-          <input
-            type="search"
-            placeholder="Search questions…"
-            value={filters.search}
-            onChange={(e) => handleFilterChange('search', e.target.value)}
-            className="filter-input"
-          />
-          <select value={filters.categoryId} onChange={(e) => handleFilterChange('categoryId', e.target.value)} className="filter-select">
+        <div className="admin-user-toolbar">
+          <input className="admin-search-input" placeholder="Search questions…" value={filters.search} onChange={(e) => handleFilterChange('search', e.target.value)} />
+          <select className="admin-filter-select" value={filters.categoryId} onChange={(e) => handleFilterChange('categoryId', e.target.value)}>
             <option value="">All Categories</option>
             {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <select value={filters.topicId} onChange={(e) => handleFilterChange('topicId', e.target.value)} className="filter-select">
+          <select className="admin-filter-select" value={filters.topicId} onChange={(e) => handleFilterChange('topicId', e.target.value)}>
             <option value="">All Topics</option>
             {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <select value={filters.type} onChange={(e) => handleFilterChange('type', e.target.value)} className="filter-select">
+          <select className="admin-filter-select" value={filters.type} onChange={(e) => handleFilterChange('type', e.target.value)}>
             <option value="">All Types</option>
             <option value="SingleChoice">Single Choice</option>
             <option value="MultipleSelect">Multiple Select</option>
@@ -373,89 +339,87 @@ export function QuestionBankPage() {
             <option value="ImageBased">Image Based</option>
             <option value="CaseBased">Case Based</option>
           </select>
-          <select value={filters.difficulty} onChange={(e) => handleFilterChange('difficulty', e.target.value)} className="filter-select">
+          <select className="admin-filter-select" value={filters.difficulty} onChange={(e) => handleFilterChange('difficulty', e.target.value)}>
             <option value="">All Difficulties</option>
             <option value="Beginner">Beginner</option>
             <option value="Intermediate">Intermediate</option>
             <option value="Advanced">Advanced</option>
             <option value="Expert">Expert</option>
           </select>
-          <select value={filters.isApproved} onChange={(e) => handleFilterChange('isApproved', e.target.value)} className="filter-select">
+          <select className="admin-filter-select" value={filters.isApproved} onChange={(e) => handleFilterChange('isApproved', e.target.value)}>
             <option value="">All</option>
             <option value="true">Approved</option>
             <option value="false">Draft</option>
           </select>
-          <select value={filters.sort} onChange={(e) => handleFilterChange('sort', e.target.value)} className="filter-select">
-            <option value="recent">Most Recent</option>
-            <option value="difficulty">Difficulty</option>
-            <option value="alphabetical">Alphabetical</option>
-          </select>
         </div>
-      </div>
 
-      {loading ? (
-        <div className="admin-loading" role="status">Loading questions…</div>
-      ) : questions ? (
-        <>
-          <div className="results-header">
-            <span>{questions.totalCount} {questions.totalCount === 1 ? 'question' : 'questions'}</span>
-            <span>Page {questions.page} of {Math.ceil(questions.totalCount / questions.pageSize)}</span>
-          </div>
-
-          <div className="table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Prompt</th>
-                  <th>Type</th>
-                  <th>Difficulty</th>
-                  <th>Category</th>
-                  <th>Topic</th>
-                  <th>Status</th>
-                  <th>Version</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {questions.items.map((question) => (
-                  <tr key={question.id}>
-                    <td>
-                      <div className="question-prompt-cell">
-                        <strong>{question.prompt.slice(0, 80)}{question.prompt.length > 80 ? '…' : ''}</strong>
-                        {question.explanation && <span className="cell-hint">Has explanation</span>}
-                      </div>
-                    </td>
-                    <td><TypeBadge type={question.type} /></td>
-                    <td><DifficultyBadge difficulty={question.difficulty} /></td>
-                    <td>{question.categoryName || '—'}</td>
-                    <td>{question.topicName || '—'}</td>
-                    <td><StatusBadge status={question.isApproved ? 'Approved' : 'Draft'} /></td>
-                    <td>v{question.version}</td>
-                    <td>
-                      <div className="action-btns">
-                        <button className="action-btn" onClick={() => openEditQuestion(question)}>Edit</button>
-                        {!question.isApproved && <button className="action-btn action-btn--success" onClick={() => handleApprove(question.id)}>Approve</button>}
-                        <button className="action-btn action-btn--secondary" onClick={() => handleDuplicate(question.id)}>Duplicate</button>
-                        <button className="action-btn action-btn--danger" onClick={() => handleDeleteQuestion(question.id)}>Delete</button>
-                      </div>
-                    </td>
+        {loading ? (
+          <div className="catalog-loading">Loading questions…</div>
+        ) : questions && questions.items.length > 0 ? (
+          <>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Prompt</th>
+                    <th>Type</th>
+                    <th>Difficulty</th>
+                    <th>Category</th>
+                    <th>Topic</th>
+                    <th>Status</th>
+                    <th>Version</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {questions.items.map((question) => (
+                    <tr key={question.id}>
+                      <td>
+                        <div>
+                          <strong>{question.prompt.slice(0, 80)}{question.prompt.length > 80 ? '…' : ''}</strong>
+                          {question.explanation && <small style={{ color: 'var(--muted)', display: 'block' }}>Has explanation</small>}
+                        </div>
+                      </td>
+                      <td>{question.type}</td>
+                      <td>{question.difficulty}</td>
+                      <td>{question.categoryName || '—'}</td>
+                      <td>{question.topicName || '—'}</td>
+                      <td>
+                        <span className={`admin-status-badge ${question.isApproved ? 'is-active' : 'is-pending'}`}>
+                          {question.isApproved ? 'Approved' : 'Draft'}
+                        </span>
+                      </td>
+                      <td>v{question.version}</td>
+                      <td>
+                        <div className="admin-row-actions">
+                          <button className="text-link" type="button" onClick={() => openEditQuestion(question)}>Edit</button>
+                          {!question.isApproved && <button className="text-link" type="button" onClick={() => handleApprove(question.id)}>Approve</button>}
+                          <button className="text-link" type="button" onClick={() => handleDuplicate(question.id)}>Duplicate</button>
+                          <button className="text-link is-danger" type="button" onClick={() => handleDeleteQuestion(question.id)}>Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-          <div className="pagination">
-            <button className="button button-outline" onClick={() => handlePageChange(questions.page - 1)} disabled={questions.page <= 1 || loading}>Previous</button>
-            <span>Page {questions.page} of {Math.ceil(questions.totalCount / questions.pageSize)}</span>
-            <button className="button button-outline" onClick={() => handlePageChange(questions.page + 1)} disabled={(questions.page * questions.pageSize) >= questions.totalCount || loading}>Next</button>
+            {questions.totalCount > questions.pageSize && (
+              <nav className="admin-user-pagination" aria-label="Questions">
+                <button className="button button-outline" disabled={questions.page <= 1 || loading} onClick={() => handlePageChange(questions.page - 1)} type="button">Previous</button>
+                <span>Page {questions.page} of {totalPages}</span>
+                <button className="button button-outline" disabled={(questions.page * questions.pageSize) >= questions.totalCount || loading} onClick={() => handlePageChange(questions.page + 1)} type="button">Next</button>
+              </nav>
+            )}
+          </>
+        ) : (
+          <div className="dashboard-empty-inline">
+            <h3>No questions found</h3>
+            <p>Try changing your search or filters.</p>
           </div>
-        </>
-      ) : (
-        <div className="admin-empty">No questions found.</div>
-      )}
+        )}
+      </section>
 
-      {/* Create/Edit Question Modal */}
       {createQuestionModal.open && (
         <QuestionFormModal
           open={createQuestionModal.open}
@@ -470,85 +434,28 @@ export function QuestionBankPage() {
           removeOption={removeOption}
           updateOption={updateOption}
           tags={tags}
+          categories={categories}
         />
       )}
 
-      {/* Category Modal */}
       {categoryModal.open && (
-        <CategoryModal
-          open={categoryModal.open}
-          onClose={() => setCategoryModal({ open: false })}
-          onSubmit={handleCategorySubmit}
-          editing={categoryModal.editing}
-          categories={categories}
-        />
+        <CategoryModal open={categoryModal.open} onClose={() => setCategoryModal({ open: false })} onSubmit={handleCategorySubmit} editing={categoryModal.editing} categories={categories} />
       )}
 
-      {/* Topic Modal */}
       {topicModal.open && (
-        <TopicModal
-          open={topicModal.open}
-          onClose={() => setTopicModal({ open: false })}
-          onSubmit={handleTopicSubmit}
-          editing={topicModal.editing}
-          categoryId={topicModal.categoryId}
-          categories={categories}
-        />
+        <TopicModal open={topicModal.open} onClose={() => setTopicModal({ open: false })} onSubmit={handleTopicSubmit} editing={topicModal.editing} categoryId={topicModal.categoryId} categories={categories} />
       )}
 
-      {/* Tag Modal */}
       {tagModal.open && (
-        <TagModal
-          open={tagModal.open}
-          onClose={() => setTagModal({ open: false })}
-          onSubmit={handleTagSubmit}
-          formData={tagForm}
-          onChange={setTagForm}
-        />
+        <TagModal open={tagModal.open} onClose={() => setTagModal({ open: false })} onSubmit={handleTagSubmit} formData={tagForm} onChange={setTagForm} />
       )}
     </section>
   );
 }
 
-function TypeBadge({ type }: { type: string }) {
-  const colors: Record<string, { bg: string; color: string }> = {
-    SingleChoice: { bg: '#e7f5ff', color: '#004085' },
-    MultipleSelect: { bg: '#fef3e2', color: '#c65700' },
-    TrueFalse: { bg: '#f0fff4', color: '#1e7e34' },
-    FillInTheBlank: { bg: '#fdf0ff', color: '#862e9c' },
-    ShortAnswer: { bg: '#e8f5e9', color: '#2e7d32' },
-    Matching: { bg: '#fce4ec', color: '#c62828' },
-    Ordering: { bg: '#f3e5f5', color: '#7b1fa2' },
-    ImageBased: { bg: '#fff3e0', color: '#e65100' },
-    CaseBased: { bg: '#e0f2f1', color: '#00695c' },
-  };
-  const style = colors[type] || { bg: '#f1f5f9', color: '#64748b' };
-  return <span className="type-badge" style={{ background: style.bg, color: style.color }}>{type}</span>;
-}
-
-function DifficultyBadge({ difficulty }: { difficulty: string }) {
-  const colors: Record<string, { bg: string; color: string }> = {
-    Beginner: { bg: '#e8f5e9', color: '#2e7d32' },
-    Intermediate: { bg: '#fff3e0', color: '#e65100' },
-    Advanced: { bg: '#fce4ec', color: '#c62828' },
-    Expert: { bg: '#f3e5f5', color: '#7b1fa2' },
-  };
-  const style = colors[difficulty] || { bg: '#f1f5f9', color: '#64748b' };
-  return <span className="difficulty-badge" style={{ background: style.bg, color: style.color }}>{difficulty}</span>;
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const colors: Record<string, { bg: string; color: string }> = {
-    Approved: { bg: '#d1fadf', color: '#067840' },
-    Draft: { bg: '#fff3cd', color: '#856404' },
-  };
-  const style = colors[status] || { bg: '#f1f5f9', color: '#64748b' };
-  return <span className="status-badge" style={{ background: style.bg, color: style.color }}>{status}</span>;
-}
-
-function QuestionFormModal({ open, onClose, onSubmit, formData, onChange, submitting, editing, addOption, removeOption, updateOption, tags }: any) {
+// Reuse the modal components from original file (kept minimal)
+function QuestionFormModal({ open, onClose, onSubmit, formData, formErrors, onChange, submitting, editing, addOption, removeOption, updateOption, tags, categories }: any) {
   if (!open) return null;
-
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal modal-xl" onClick={(e) => e.stopPropagation()}>
@@ -579,6 +486,7 @@ function QuestionFormModal({ open, onClose, onSubmit, formData, onChange, submit
                 <label htmlFor="categoryId">Category</label>
                 <select id="categoryId" value={formData.categoryId} onChange={(e) => onChange('categoryId', e.target.value)} className="form-select">
                   <option value="">Select category</option>
+                  {(categories || []).map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
               <div className="form-group">
@@ -610,11 +518,11 @@ function QuestionFormModal({ open, onClose, onSubmit, formData, onChange, submit
             </div>
             <div className="form-group">
               <label htmlFor="explanation">Explanation</label>
-              <textarea id="explanation" value={formData.explanation} onChange={(e) => onChange('explanation', e.target.value)} className="form-textarea" rows={3} placeholder="Explanation shown to students based on result visibility settings…" />
+              <textarea id="explanation" value={formData.explanation} onChange={(e) => onChange('explanation', e.target.value)} className="form-textarea" rows={3} placeholder="Explanation…" />
             </div>
             <div className="form-group">
               <label htmlFor="reference">Reference</label>
-              <input type="text" id="reference" value={formData.reference} onChange={(e) => onChange('reference', e.target.value)} className="form-input" placeholder="Reference (e.g., textbook page, DOI)" />
+              <input type="text" id="reference" value={formData.reference} onChange={(e) => onChange('reference', e.target.value)} className="form-input" placeholder="Reference" />
             </div>
             <div className="form-group">
               <label htmlFor="imageUrl">Image URL</label>
@@ -627,6 +535,7 @@ function QuestionFormModal({ open, onClose, onSubmit, formData, onChange, submit
               <h4>Options</h4>
               <button type="button" className="button button-outline button-sm" onClick={addOption}>+ Add Option</button>
             </div>
+            {formErrors?.options && <div className="admin-error" role="alert">{formErrors.options}</div>}
             {formData.options.map((_option: any, index: number) => (
               <div key={index} className="option-editor">
                 <div className="option-header">
@@ -663,29 +572,31 @@ function QuestionFormModal({ open, onClose, onSubmit, formData, onChange, submit
             ))}
           </div>
 
-        <div className="form-section">
-          <h4>Tags</h4>
-          <div className="tag-selector">
-            {tags.map((tag: any) => (
-              <label key={tag.id} className="tag-checkbox">
-                <input type="checkbox" checked={formData.tagIds?.includes(tag.id)} onChange={(e) => {
-                  const ids = formData.tagIds || [];
-                  if (e.target.checked) onChange('tagIds', [...ids, tag.id]);
-                  else onChange('tagIds', ids.filter((id: string) => id !== tag.id));
-                }} />
-                <span style={{ background: tag.color }}>{tag.name}</span>
-              </label>
-            ))}
+          <div className="form-section">
+            <h4>Tags</h4>
+            <div className="tag-selector">
+              {tags.map((tag: any) => (
+                <label key={tag.id} className="tag-checkbox">
+                  <input type="checkbox" checked={formData.tagIds?.includes(tag.id)} onChange={(e) => {
+                    const ids = formData.tagIds || [];
+                    if (e.target.checked) onChange('tagIds', [...ids, tag.id]);
+                    else onChange('tagIds', ids.filter((id: string) => id !== tag.id));
+                  }} />
+                  <span style={{ background: tag.color }}>{tag.name}</span>
+                </label>
+              ))}
+            </div>
           </div>
-        </div>
 
-        <div className="modal-actions">
-          <button type="button" className="button button-outline" onClick={onClose}>Cancel</button>
-          <button type="submit" className="button button-primary" disabled={submitting}>{submitting ? 'Saving…' : 'Save Question'}</button>
-        </div>
-      </form>
+          {formErrors?.submit && <div className="admin-error" role="alert">{formErrors.submit}</div>}
+
+          <div className="modal-actions">
+            <button type="button" className="button button-outline" onClick={onClose}>Cancel</button>
+            <button type="submit" className="button button-primary" disabled={submitting}>{submitting ? 'Saving…' : 'Save Question'}</button>
+          </div>
+        </form>
+      </div>
     </div>
-  </div>
   );
 }
 

@@ -183,8 +183,11 @@ public sealed class CertificatePdfService(IOptions<ApplicationFoundationOptions>
             ? "https://localhost:48840"
             : _foundation.ClientBaseUrl!.TrimEnd('/');
         var url = $"{baseUrl}/certificates/verify/{certificate.CertificateNumber}";
-        if (!string.IsNullOrWhiteSpace(certificate.VerificationCode))
-            url += $"?code={Uri.EscapeDataString(certificate.VerificationCode)}";
+        var token = !string.IsNullOrWhiteSpace(certificate.VerificationToken)
+            ? certificate.VerificationToken
+            : certificate.VerificationCode;
+        if (!string.IsNullOrWhiteSpace(token))
+            url += $"?token={Uri.EscapeDataString(token!)}";
         return url;
     }
 

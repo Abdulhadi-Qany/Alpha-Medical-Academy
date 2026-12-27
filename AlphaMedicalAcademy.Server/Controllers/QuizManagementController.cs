@@ -11,6 +11,21 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 [Authorize(Roles = "SuperAdministrator")]
 public sealed class QuizManagementController(ApplicationDbContext dbContext) : ControllerBase
 {
+    [HttpGet("statistics")]
+    public async Task<IActionResult> Statistics(CancellationToken cancellationToken)
+    {
+        var total = await dbContext.Quizzes.AsNoTracking().CountAsync(cancellationToken);
+        var totalAttempts = await dbContext.QuizAttempts.AsNoTracking().CountAsync(cancellationToken);
+        var graded = await dbContext.QuizAttempts.AsNoTracking()
+            .Where(a => a.Status == QuizAttemptStatus.Graded || a.Status == QuizAttemptStatus.Submitted)
+            .ToListAsync(cancellationToken);
+        var avgScore = graded.Count > 0 ? graded.Average(a => a.ScorePercent) : 0;
+        var now = DateTimeOffset.UtcNow;
+        var available = await dbContext.Quizzes.AsNoTracking()
+            .CountAsync(q => (q.AvailableFromUtc == null || q.AvailableFromUtc <= now) && (q.AvailableUntilUtc == null || q.AvailableUntilUtc >= now), cancellationToken);
+        return Ok(new { total, available, totalAttempts, averageScore = Math.Round(avgScore, 1) });
+    }
+
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] string? search,

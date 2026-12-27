@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using AlphaMedicalAcademy.Server.Services.Storage;
 
 namespace AlphaMedicalAcademy.Server.Tests;
 
@@ -20,6 +21,12 @@ public sealed class CertificateEndToEndTests
             .Options;
         return new ApplicationDbContext(options);
     }
+
+    private static CertificatePdfService NewPdfService() =>
+        new(Options.Create(new ApplicationFoundationOptions { ClientBaseUrl = "https://localhost:48840" }));
+
+    private static IStorageProvider NewStorageProvider() =>
+        new LocalStorageProvider(Options.Create(new StorageOptions()));
 
     private static (Guid StudentId, Guid CourseId, Guid EnrollmentId) SeedEnrollment(ApplicationDbContext db)
     {
@@ -36,7 +43,7 @@ public sealed class CertificateEndToEndTests
     private static CertificatesController BuildVerifyController(ApplicationDbContext db)
     {
         var eligibility = new CertificateEligibilityService(db);
-        var issuance = new CertificateIssuanceService(db, eligibility);
+        var issuance = new CertificateIssuanceService(db, eligibility, NewPdfService(), NewStorageProvider());
         return new CertificatesController(db, eligibility, issuance)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
@@ -46,10 +53,10 @@ public sealed class CertificateEndToEndTests
     private static CertificateAdministrationController BuildAdminController(ApplicationDbContext db)
     {
         var eligibility = new CertificateEligibilityService(db);
-        var issuance = new CertificateIssuanceService(db, eligibility);
+        var issuance = new CertificateIssuanceService(db, eligibility, NewPdfService(), NewStorageProvider());
         var auto = new AutomaticCertificateIssuanceService(db, eligibility, issuance);
         var pdf = new CertificatePdfService(Options.Create(new ApplicationFoundationOptions { ClientBaseUrl = "https://localhost:48840" }));
-        return new CertificateAdministrationController(db, issuance, eligibility, pdf, auto)
+        return new CertificateAdministrationController(db, issuance, eligibility, pdf, auto, NewStorageProvider())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -63,7 +70,7 @@ public sealed class CertificateEndToEndTests
         await db.SaveChangesAsync();
 
         var eligibility = new CertificateEligibilityService(db);
-        var issuance = new CertificateIssuanceService(db, eligibility);
+        var issuance = new CertificateIssuanceService(db, eligibility, NewPdfService(), NewStorageProvider());
         var auto = new AutomaticCertificateIssuanceService(db, eligibility, issuance);
 
         var first = await auto.EvaluateAndIssueAsync(studentId, courseId, CancellationToken.None);

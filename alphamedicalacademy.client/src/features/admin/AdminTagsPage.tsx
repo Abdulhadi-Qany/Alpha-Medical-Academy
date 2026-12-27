@@ -1,68 +1,67 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ApiError, apiRequest } from '../../services/api';
+import { ApiError } from '../../services/api';
+import { Tag, CheckCircle2, XCircle, BookOpen, Plus } from 'lucide-react';
+import {
+  getTags, getTag, createTag, updateTag, deleteTag, activateTag, archiveTag,
+} from './tagsApi';
+import '../dashboard/dashboard.css';
+import './AdminUsersPage.css';
+import './AdminTagsPage.css';
+
+function messageFor(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  return error instanceof Error ? error.message : 'Tag operation failed.';
+}
+function fmtDate(s: string): string { try { return new Date(s).toLocaleDateString(undefined, { dateStyle: 'medium' }); } catch { return s; } }
+
+const PAGE_SIZES = [10, 20, 50, 100];
+const TAG_TYPES = ['Topic', 'Level', 'Language', 'Audience', 'LearningFormat', 'Specialty'];
 
 export function AdminTagsPage() {
-  const [tags, setTags] = useState<any[]>([]);
-  const [selectedId, setSelectedId] = useState('');
   const [search, setSearch] = useState('');
-  const [typeFilter, setTypeFilter] = useState<'Topic' | 'Level' | 'Language' | 'Audience' | 'LearningFormat' | 'Specialty' | ''>('');
-  const [page] = useState(1);
-  const [, setTotalCount] = useState(0);
-  const [selectedItem, setSelectedItem] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState<'list' | 'detail' | 'usage' | 'audit'>('list');
-  const [usage, setUsage] = useState<any>(null);
-  const [auditPage, setAuditPage] = useState(1);
-  const [auditLogs, setAuditLogs] = useState<{ items: any[]; page: number; pageSize: number; totalCount: number } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('active');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [data, setData] = useState<{ items: any[]; page: number; pageSize: number; totalCount: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
 
-  const [newTag, setNewTag] = useState({ name: '', nameFa: '', namePs: '', slug: '', description: '', descriptionFa: '', descriptionPs: '', type: 'Topic' as const, color: '#3B82F6', isActive: true, displayOrder: 0 });
-  const [editTag, setEditTag] = useState<any>(null);
-  const [mergeTarget, setMergeTarget] = useState('');
-  const [showMergeModal, setShowMergeModal] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [newTag, setNewTag] = useState({ name: '', nameFa: '', namePs: '', slug: '', description: '', descriptionFa: '', descriptionPs: '', type: 'Topic', color: '#3B82F6', isActive: true, displayOrder: 0 });
+  const [showCreate, setShowCreate] = useState(false);
+  const [editTag, setEditTag] = useState<any | null>(null);
+  const [detailTag, setDetailTag] = useState<any | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+
+  useEffect(() => {
+    const h = setTimeout(() => { setDebouncedSearch(search.trim()); setPage(1); }, 400);
+    return () => clearTimeout(h);
+  }, [search]);
 
   useEffect(() => {
     let active = true;
-    const params = new URLSearchParams();
-    params.set('page', page.toString());
-    params.set('pageSize', '100');
-    params.set('includeInactive', 'true');
-    if (search) params.set('search', search);
-    if (typeFilter) params.set('type', typeFilter);
-    apiRequest<any>(`/admin/tags?${params.toString()}`)
-      .then((list) => { if (active) { setTags(list.items); setTotalCount(list.totalCount); setError(null); } })
-      .catch((err: unknown) => { if (active) setError(messageFor(err)); })
+    setLoading(true);
+    getTags({ search: debouncedSearch || undefined, status: statusFilter, type: (typeFilter || undefined) as any, page, pageSize, includeInactive: statusFilter !== 'active' })
+      .then((list) => { if (active) { setData(list); setError(null); } })
+      .catch((e) => { if (active) setError(messageFor(e)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [page, search, typeFilter, refresh]);
+  }, [page, pageSize, debouncedSearch, statusFilter, typeFilter, refresh]);
 
-  useEffect(() => {
-    if (!selectedId) { setSelectedItem(null); return; }
-    let active = true;
-    if (activeTab === 'detail') {
-      apiRequest<any>(`/admin/tags/${selectedId}`)
-        .then((d) => { if (active) setSelectedItem(d); })
-        .catch((err: unknown) => { if (active) setError(messageFor(err)); });
-    } else if (activeTab === 'usage') {
-      apiRequest<any>(`/admin/tags/${selectedId}/usage`)
-        .then((u) => { if (active) setUsage(u); })
-        .catch((err: unknown) => { if (active) setError(messageFor(err)); });
-    } else if (activeTab === 'audit') {
-      apiRequest<any>(`/admin/tags/${selectedId}/audit?page=${auditPage}&pageSize=25`)
-        .then((a) => { if (active) setAuditLogs(a); })
-        .catch((err: unknown) => { if (active) setError(messageFor(err)); });
-    }
-    return () => { active = false; };
-  }, [selectedId, activeTab, auditPage, refresh]);
+  const total = data?.totalCount ?? 0;
+  const activeCount = data?.items.filter((t: any) => t.isActive).length ?? 0;
+  const inactiveCount = (data?.items.length ?? 0) - activeCount;
+  const withCourses = data?.items.filter((t: any) => (t.courseCount ?? 0) > 0).length ?? 0;
 
   async function handleCreate(e: FormEvent) {
     e.preventDefault();
     setSaving(true); setError(null); setNotice(null);
     try {
-      const payload: any = {
+      await createTag({
         name: newTag.name.trim(),
         nameFa: newTag.nameFa?.trim() || undefined,
         namePs: newTag.namePs?.trim() || undefined,
@@ -74,12 +73,12 @@ export function AdminTagsPage() {
         color: newTag.color || '#3B82F6',
         isActive: newTag.isActive,
         displayOrder: newTag.displayOrder,
-      };
-      const created = await apiRequest('/admin/tags', { method: 'POST', body: JSON.stringify(payload) }) as any;
-      setNewTag({ name: '', nameFa: '', namePs: '', slug: '', description: '', descriptionFa: '', descriptionPs: '', type: 'Topic' as const, color: '#3B82F6', isActive: true, displayOrder: 0 });
-      setNotice(`Tag "${created.name}" created.`);
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
+      });
+      setNewTag({ name: '', nameFa: '', namePs: '', slug: '', description: '', descriptionFa: '', descriptionPs: '', type: 'Topic', color: '#3B82F6', isActive: true, displayOrder: 0 });
+      setShowCreate(false);
+      setNotice('Tag created.');
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
     finally { setSaving(false); }
   }
 
@@ -88,7 +87,7 @@ export function AdminTagsPage() {
     if (!editTag) return;
     setSaving(true); setError(null); setNotice(null);
     try {
-      const payload: any = {
+      await updateTag(editTag.id, {
         name: editTag.name.trim(),
         nameFa: editTag.nameFa?.trim() || undefined,
         namePs: editTag.namePs?.trim() || undefined,
@@ -100,233 +99,211 @@ export function AdminTagsPage() {
         color: editTag.color,
         isActive: editTag.isActive,
         displayOrder: editTag.displayOrder,
-      };
-      await apiRequest(`/admin/tags/${editTag.id}`, { method: 'PUT', body: JSON.stringify(payload) });
+      });
       setEditTag(null);
       setNotice('Tag updated.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
     finally { setSaving(false); }
   }
 
-  async function handleDelete(id: string) {
-    if (!window.confirm('Delete this tag? This cannot be undone.')) return;
+  async function handleActivate(id: string, active: boolean) {
     setSaving(true); setError(null); setNotice(null);
     try {
-      await apiRequest(`/admin/tags/${id}`, { method: 'DELETE' });
-      if (selectedId === id) setSelectedId('');
+      if (active) await activateTag(id); else await archiveTag(id);
+      setNotice(active ? 'Tag activated.' : 'Tag deactivated.');
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
+    finally { setSaving(false); }
+  }
+
+  async function handleDelete(t: any) {
+    if ((t.courseCount ?? 0) > 0) {
+      if (!window.confirm(`This tag is assigned to ${t.courseCount} course(s). Soft-delete instead?`)) return;
+      setSaving(true); setError(null); setNotice(null);
+      try {
+        await deleteTag(t.id, true);
+        setNotice('Tag soft-deleted.');
+        setRefresh((r) => r + 1);
+      } catch (e) { setError(messageFor(e)); }
+      finally { setSaving(false); }
+      return;
+    }
+    if (!window.confirm(`Delete tag "${t.name}"? This cannot be undone.`)) return;
+    setSaving(true); setError(null); setNotice(null);
+    try {
+      await deleteTag(t.id, false);
       setNotice('Tag deleted.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
+      setRefresh((r) => r + 1);
+    } catch (e) { setError(messageFor(e)); }
     finally { setSaving(false); }
   }
 
-  async function handleArchive(id: string) {
-    if (!window.confirm('Archive this tag?')) return;
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await apiRequest(`/admin/tags/${id}/archive`, { method: 'POST' });
-      setNotice('Tag archived.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  async function handleActivate(id: string) {
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await apiRequest(`/admin/tags/${id}/activate`, { method: 'POST' });
-      setNotice('Tag activated.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  async function handleMerge(id: string) {
-    if (!mergeTarget) return;
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      await apiRequest(`/admin/tags/${id}/merge`, { method: 'POST', body: JSON.stringify({ targetTagId: mergeTarget }) });
-      setShowMergeModal(false);
-      setMergeTarget('');
-      setNotice('Tags merged.');
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  async function handleSeedSystemTags() {
-    setSaving(true); setError(null); setNotice(null);
-    try {
-      const result = await apiRequest('/admin/tags/seed-system-tags', { method: 'POST' }) as any;
-      setNotice(`Seeded ${result.created} system tags.`);
-      setRefresh(r => r + 1);
-    } catch (err: unknown) { setError(messageFor(err)); }
-    finally { setSaving(false); }
-  }
-
-  function startMerge(t: any) {
-    setMergeTarget('');
-    setShowMergeModal(true);
-    setSelectedId(t.id);
-  }
-
-  if (loading) return <div className="admin-loading">Loading tags…</div>;
+  const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.pageSize)) : 1;
 
   return (
-    <section className="admin-tags-page">
+    <section className="dashboard-page admin-tags-page">
       <header className="admin-page-header">
-        <h1>Tags & Controlled Vocabularies</h1>
-        <p>Manage tags for topics, levels, languages, audiences, and learning formats.</p>
+        <div>
+          <div className="eyebrow">Super Administrator</div>
+          <h1>Tags Management</h1>
+          <p>Create, organize, and manage reusable tags to improve course classification, search, and discovery.</p>
+        </div>
+        <div className="dashboard-hero-actions">
+          <button className="button button-primary" type="button" onClick={() => setShowCreate(true)}>
+            <Plus size={14} aria-hidden="true" /> Add Tag
+          </button>
+          <button className="button button-outline" type="button" onClick={() => setRefresh((r) => r + 1)}>Refresh</button>
+        </div>
       </header>
-      {error && <div className="admin-error" role="alert">{error}</div>}
+
+      {error && <div className="admin-error" role="alert"><strong>{error}</strong></div>}
       {notice && <div className="admin-notice" role="status">{notice}</div>}
 
-      <div className="admin-tags-toolbar">
-        <label className="form-field"><span>Search</span><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search tags…" /></label>
-        <label className="form-field"><span>Type</span>
-          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as any)}>
+      <section className="dashboard-kpi-grid" aria-label="Tag metrics">
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><Tag size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{total}</span>
+          <span className="dashboard-kpi-label">Total Tags</span>
+          <span className="dashboard-kpi-supporting">All tags</span>
+        </div>
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><CheckCircle2 size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{activeCount}</span>
+          <span className="dashboard-kpi-label">Active</span>
+          <span className="dashboard-kpi-supporting">On this page</span>
+        </div>
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><XCircle size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{inactiveCount}</span>
+          <span className="dashboard-kpi-label">Inactive</span>
+          <span className="dashboard-kpi-supporting">On this page</span>
+        </div>
+        <div className="dashboard-kpi-card">
+          <span className="dashboard-kpi-icon"><BookOpen size={18} aria-hidden="true" /></span>
+          <span className="dashboard-kpi-value">{withCourses}</span>
+          <span className="dashboard-kpi-label">In Use</span>
+          <span className="dashboard-kpi-supporting">On this page</span>
+        </div>
+      </section>
+
+      <section className="dashboard-section" aria-labelledby="tags-title" style={{ marginTop: 16 }}>
+        <div className="dashboard-section-head">
+          <h2 id="tags-title">All Tags</h2>
+          {data && <span className="dashboard-section-count">{data.totalCount}</span>}
+        </div>
+
+        <div className="admin-user-toolbar">
+          <input className="admin-search-input" placeholder="Search tags by name, slug, or description..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <select className="admin-filter-select" value={typeFilter} onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}>
             <option value="">All Types</option>
-            <option value="Topic">Topic</option>
-            <option value="Level">Level</option>
-            <option value="Language">Language</option>
-            <option value="Audience">Audience</option>
-            <option value="LearningFormat">LearningFormat</option>
-            <option value="Specialty">Specialty</option>
+            {TAG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
-        </label>
-        <button className="btn btn-outline" onClick={handleSeedSystemTags} disabled={saving}>Seed System Tags</button>
-        <form onSubmit={handleCreate} className="admin-create-form">
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-            <label className="form-field"><span>Name (EN)</span><input required value={newTag.name} onChange={(e) => setNewTag({...newTag, name: e.target.value})} placeholder="e.g., Anatomy" /></label>
-            <label className="form-field"><span>Name (FA)</span><input value={newTag.nameFa} onChange={(e) => setNewTag({...newTag, nameFa: e.target.value})} placeholder="فارسی" /></label>
-            <label className="form-field"><span>Name (PS)</span><input value={newTag.namePs} onChange={(e) => setNewTag({...newTag, namePs: e.target.value})} placeholder="پښتو" /></label>
-            <label className="form-field"><span>Type</span>
-              <select required value={newTag.type} onChange={(e) => setNewTag({...newTag, type: e.target.value as any})}>
-                <option value="Topic">Topic</option>
-                <option value="Level">Level</option>
-                <option value="Language">Language</option>
-                <option value="Audience">Audience</option>
-                <option value="LearningFormat">LearningFormat</option>
-                <option value="Specialty">Specialty</option>
-              </select>
-            </label>
-            <label className="form-field"><span>Color</span><input type="color" value={newTag.color} onChange={(e) => setNewTag({...newTag, color: e.target.value})} /></label>
-            <label className="form-field"><span>Slug</span><input value={newTag.slug} onChange={(e) => setNewTag({...newTag, slug: e.target.value})} placeholder="anatomy" /></label>
-            <label className="form-field"><span>Order</span><input type="number" value={newTag.displayOrder} onChange={(e) => setNewTag({...newTag, displayOrder: parseInt(e.target.value) || 0})} /></label>
-            <label className="form-field checkbox"><input type="checkbox" checked={newTag.isActive} onChange={(e) => setNewTag({...newTag, isActive: e.target.checked})} /> Active</label>
-            <button className="btn btn-primary" type="submit" disabled={saving || !newTag.name.trim()}>{saving ? 'Creating…' : 'Create'}</button>
+          <select className="admin-filter-select" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}>
+            <option value="all">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          <select className="admin-filter-select" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}>
+            {PAGE_SIZES.map((s) => <option key={s} value={s}>{s} / page</option>)}
+          </select>
+        </div>
+
+        {loading && !data ? (
+          <div className="catalog-loading" role="status">Loading tags…</div>
+        ) : data && data.items.length === 0 ? (
+          <div className="dashboard-empty-inline">
+            <h3>No tags found</h3>
+            <p>Try changing your search or filters.</p>
           </div>
-        </form>
-      </div>
-
-      <div className="admin-tags-layout">
-        <main className="admin-tags-main">
-          {selectedId ? (
-            <div className="admin-tag-detail">
-              <div className="admin-detail-header">
-                <h2 style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{selectedItem?.name || 'Loading…'} <span style={{ background: selectedItem?.color, color: '#fff', padding: '2px 8px', borderRadius: 4, fontSize: '0.8em' }}>{selectedItem?.type}</span></h2>
-                <div className="admin-detail-actions">
-                  <button className="btn btn-secondary" onClick={() => setEditTag({ id: selectedId!, name: selectedItem!.name, nameFa: selectedItem!.nameFa || '', namePs: selectedItem!.namePs || '', slug: selectedItem!.slug, description: selectedItem!.description || '', descriptionFa: selectedItem!.descriptionFa || '', descriptionPs: selectedItem!.descriptionPs || '', type: selectedItem!.type, color: selectedItem!.color, isActive: selectedItem!.isActive, displayOrder: selectedItem!.displayOrder })}>Edit</button>
-                  {!selectedItem?.isSystem && !selectedItem?.isDeleted && selectedItem?.isActive && <button className="btn btn-warning" onClick={() => handleArchive(selectedId!)}>Archive</button>}
-                  {!selectedItem?.isSystem && !selectedItem?.isDeleted && !selectedItem?.isActive && <button className="btn btn-success" onClick={() => handleActivate(selectedId!)}>Activate</button>}
-                  {!selectedItem?.isSystem && selectedItem?.isDeleted && <button className="btn btn-danger" onClick={() => handleDelete(selectedId!)}>Delete Permanently</button>}
-                  {!selectedItem?.isSystem && tags.length > 1 && <button className="btn btn-secondary" onClick={() => startMerge(selectedItem!)}>Merge</button>}
-                </div>
-              </div>
-
-              <div className="admin-detail-tabs">
-                <button className={activeTab === 'detail' ? 'active' : ''} onClick={() => setActiveTab('detail')}>Details</button>
-                <button className={activeTab === 'usage' ? 'active' : ''} onClick={() => { setActiveTab('usage'); setUsage(null); }}>Usage</button>
-                <button className={activeTab === 'audit' ? 'active' : ''} onClick={() => { setActiveTab('audit'); setAuditPage(1); }}>Audit Log</button>
-              </div>
-
-              {activeTab === 'detail' && selectedItem && (
-                <div className="admin-detail-content">
-                  <dl className="detail-grid">
-                    <dt>Name (EN)</dt><dd>{selectedItem.name}</dd>
-                    <dt>Name (FA)</dt><dd>{selectedItem.nameFa || '—'}</dd>
-                    <dt>Name (PS)</dt><dd>{selectedItem.namePs || '—'}</dd>
-                    <dt>Type</dt><dd><span style={{ background: selectedItem.color, color: '#fff', padding: '2px 8px', borderRadius: 4 }}>{selectedItem.type}</span></dd>
-                    <dt>Slug</dt><dd><code>{selectedItem.slug}</code></dd>
-                    <dt>Color</dt><dd><span style={{ display: 'inline-block', width: 24, height: 24, background: selectedItem.color, border: '1px solid #ddd', borderRadius: 4, verticalAlign: 'middle' }}></span> {selectedItem.color}</dd>
-                    <dt>Description</dt><dd>{selectedItem.description || '—'}</dd>
-                    <dt>Description (FA)</dt><dd>{selectedItem.descriptionFa || '—'}</dd>
-                    <dt>Description (PS)</dt><dd>{selectedItem.descriptionPs || '—'}</dd>
-                    <dt>Order</dt><dd>{selectedItem.displayOrder}</dd>
-                    <dt>Active</dt><dd>{selectedItem.isActive ? 'Yes' : 'No'}</dd>
-                    <dt>System Tag</dt><dd>{selectedItem.isSystem ? 'Yes' : 'No'}</dd>
-                    <dt>Deleted</dt><dd>{selectedItem.isDeleted ? 'Yes' : 'No'}</dd>
-                    <dt>Courses</dt><dd>{selectedItem.courseCount}</dd>
-                    <dt>Created</dt><dd>{new Date(selectedItem.createdAtUtc).toLocaleString()}</dd>
-                    <dt>Updated</dt><dd>{new Date(selectedItem.updatedAtUtc).toLocaleString()}</dd>
-                  </dl>
-                </div>
-              )}
-
-              {activeTab === 'usage' && usage && (
-                <div className="admin-usage">
-                  <h3>Usage Statistics</h3>
-                  <dl className="detail-grid">
-                    <dt>Total Courses</dt><dd>{usage.courseCount}</dd>
-                    <dt>Published Courses</dt><dd>{usage.publishedCourseCount}</dd>
-                  </dl>
-                </div>
-              )}
-
-              {activeTab === 'audit' && auditLogs && (
-                <div className="admin-audit">
-                  <h3>Audit Log</h3>
-                  <table className="audit-table">
-                    <thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Details</th></tr></thead>
-                    <tbody>
-                      {auditLogs.items.map((log: any) => (
-                        <tr key={log.id}>
-                          <td>{new Date(log.createdAtUtc).toLocaleString()}</td>
-                          <td><code>{log.action}</code></td>
-                          <td>{log.changedByUserName}</td>
-                          <td>{log.newValueJson || log.oldValueJson || '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {auditLogs.totalCount > 25 && (
-                    <nav className="audit-pagination">
-                      <button onClick={() => setAuditPage(p => p - 1)} disabled={auditPage <= 1}>Previous</button>
-                      <span>Page {auditPage} of {Math.ceil(auditLogs.totalCount / 25)}</span>
-                      <button onClick={() => setAuditPage(p => p + 1)} disabled={auditPage * 25 >= auditLogs.totalCount}>Next</button>
-                    </nav>
-                  )}
-                </div>
-              )}
+        ) : data ? (
+          <>
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Tag</th>
+                    <th>Type</th>
+                    <th>Slug</th>
+                    <th>Status</th>
+                    <th>Courses</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.items.map((t: any) => (
+                    <tr key={t.id}>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: t.color || '#3B82F6' }} />
+                          <div>
+                            <strong>{t.name}</strong>
+                            {t.nameFa && <small style={{ color: 'var(--muted)', display: 'block' }}>{t.nameFa}</small>}
+                          </div>
+                        </div>
+                      </td>
+                      <td>{t.type}</td>
+                      <td><code>{t.slug}</code></td>
+                      <td>
+                        <span className={`admin-status-badge ${t.isActive ? 'is-active' : 'is-locked'}`}>
+                          {t.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td>{t.courseCount ?? 0}</td>
+                      <td>{fmtDate(t.createdAtUtc)}</td>
+                      <td>
+                        <div className="admin-row-actions">
+                          <button className="text-link" type="button" onClick={() => { setDetailLoading(true); setDetailTag(null); getTag(t.id).then((d) => setDetailTag(d)).catch(() => setError('Failed to load details.')).finally(() => setDetailLoading(false)); }}>Details</button>
+                          <button className="text-link" type="button" onClick={() => setEditTag({ id: t.id, name: t.name, nameFa: t.nameFa || '', namePs: t.namePs || '', slug: t.slug, description: t.description || '', descriptionFa: t.descriptionFa || '', descriptionPs: t.descriptionPs || '', type: t.type, color: t.color, isActive: t.isActive, displayOrder: t.displayOrder })}>Edit</button>
+                          <button className="text-link" type="button" onClick={() => void handleActivate(t.id, !t.isActive)}>
+                            {t.isActive ? 'Deactivate' : 'Activate'}
+                          </button>
+                          <button className="text-link" type="button" onClick={() => void handleDelete(t)}>Delete</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          ) : (
-            <div className="admin-empty-state">
-              <h3>Select a tag</h3>
-              <p>Choose a tag from the list to view details, edit, or manage.</p>
-            </div>
-          )}
-        </main>
-      </div>
 
-      {showMergeModal && (
-        <div className="modal-overlay" onClick={() => setShowMergeModal(false)}>
+            {data.totalCount > data.pageSize && (
+              <nav className="admin-user-pagination" aria-label="Tag pages">
+                <button className="button button-outline" disabled={page <= 1} onClick={() => setPage((v) => v - 1)} type="button">Previous</button>
+                <span>Page {page} of {totalPages}</span>
+                <button className="button button-outline" disabled={page * data.pageSize >= data.totalCount} onClick={() => setPage((v) => v + 1)} type="button">Next</button>
+              </nav>
+            )}
+          </>
+        ) : null}
+      </section>
+
+      {showCreate && (
+        <div className="modal-overlay" onClick={() => setShowCreate(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Merge Tag</h3>
-            <p>Select target tag to merge <strong>{selectedItem?.name}</strong> into:</p>
-            <label className="form-field" style={{ marginTop: 16 }}>
-              <span>Target Tag</span>
-              <select value={mergeTarget} onChange={(e) => setMergeTarget(e.target.value)}>
-                <option value="">— Select —</option>
-                {tags.filter(t => t.id !== selectedId && !t.isDeleted && t.type === selectedItem?.type).map(t => (
-                  <option key={t.id} value={t.id}>{t.name} ({t.type})</option>
-                ))}
-              </select>
-            </label>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 16 }}>
-              <button className="btn btn-secondary" onClick={() => setShowMergeModal(false)}>Cancel</button>
-              <button className="btn btn-danger" onClick={() => handleMerge(selectedId!)} disabled={!mergeTarget || saving}>Merge</button>
-            </div>
+            <h3>Add Tag</h3>
+            <form onSubmit={handleCreate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label className="form-field"><span>Name (EN)</span><input required value={newTag.name} onChange={(e) => setNewTag({ ...newTag, name: e.target.value })} /></label>
+              <label className="form-field"><span>Name (FA)</span><input value={newTag.nameFa} onChange={(e) => setNewTag({ ...newTag, nameFa: e.target.value })} /></label>
+              <label className="form-field"><span>Name (PS)</span><input value={newTag.namePs} onChange={(e) => setNewTag({ ...newTag, namePs: e.target.value })} /></label>
+              <label className="form-field"><span>Type</span>
+                <select value={newTag.type} onChange={(e) => setNewTag({ ...newTag, type: e.target.value })}>
+                  {TAG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </label>
+              <label className="form-field"><span>Color</span><input type="color" value={newTag.color} onChange={(e) => setNewTag({ ...newTag, color: e.target.value })} /></label>
+              <label className="form-field"><span>Slug</span><input value={newTag.slug} onChange={(e) => setNewTag({ ...newTag, slug: e.target.value })} /></label>
+              <label className="form-field"><span>Description</span><textarea value={newTag.description} onChange={(e) => setNewTag({ ...newTag, description: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Description (FA)</span><textarea value={newTag.descriptionFa} onChange={(e) => setNewTag({ ...newTag, descriptionFa: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Description (PS)</span><textarea value={newTag.descriptionPs} onChange={(e) => setNewTag({ ...newTag, descriptionPs: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Display Order</span><input type="number" value={newTag.displayOrder} onChange={(e) => setNewTag({ ...newTag, displayOrder: parseInt(e.target.value) || 0 })} /></label>
+              <label className="form-field checkbox"><input type="checkbox" checked={newTag.isActive} onChange={(e) => setNewTag({ ...newTag, isActive: e.target.checked })} /> Active</label>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="button button-outline" type="button" onClick={() => setShowCreate(false)}>Cancel</button>
+                <button className="button button-primary" type="submit" disabled={saving || !newTag.name.trim()}>{saving ? 'Creating…' : 'Create'}</button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -335,40 +312,62 @@ export function AdminTagsPage() {
         <div className="modal-overlay" onClick={() => setEditTag(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <h3>Edit Tag</h3>
-            <form onSubmit={handleUpdate} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <label className="form-field"><span>Name (EN)</span><input required value={editTag.name} onChange={(e) => setEditTag({...editTag, name: e.target.value})} /></label>
-              <label className="form-field"><span>Name (FA)</span><input value={editTag.nameFa} onChange={(e) => setEditTag({...editTag, nameFa: e.target.value})} /></label>
-              <label className="form-field"><span>Name (PS)</span><input value={editTag.namePs} onChange={(e) => setEditTag({...editTag, namePs: e.target.value})} /></label>
+            <form onSubmit={handleUpdate} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label className="form-field"><span>Name (EN)</span><input required value={editTag.name} onChange={(e) => setEditTag({ ...editTag, name: e.target.value })} /></label>
+              <label className="form-field"><span>Name (FA)</span><input value={editTag.nameFa} onChange={(e) => setEditTag({ ...editTag, nameFa: e.target.value })} /></label>
+              <label className="form-field"><span>Name (PS)</span><input value={editTag.namePs} onChange={(e) => setEditTag({ ...editTag, namePs: e.target.value })} /></label>
               <label className="form-field"><span>Type</span>
-                <select value={editTag.type} onChange={(e) => setEditTag({...editTag, type: e.target.value as any})}>
-                  <option value="Topic">Topic</option>
-                  <option value="Level">Level</option>
-                  <option value="Language">Language</option>
-                  <option value="Audience">Audience</option>
-                  <option value="LearningFormat">LearningFormat</option>
-                  <option value="Specialty">Specialty</option>
+                <select value={editTag.type} onChange={(e) => setEditTag({ ...editTag, type: e.target.value })}>
+                  {TAG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
               </label>
-              <label className="form-field"><span>Color</span><input type="color" value={editTag.color} onChange={(e) => setEditTag({...editTag, color: e.target.value})} /></label>
-              <label className="form-field"><span>Slug</span><input required value={editTag.slug} onChange={(e) => setEditTag({...editTag, slug: e.target.value})} /></label>
-              <label className="form-field"><span>Description</span><textarea value={editTag.description} onChange={(e) => setEditTag({...editTag, description: e.target.value})} rows={3} /></label>
-              <label className="form-field"><span>Description (FA)</span><textarea value={editTag.descriptionFa} onChange={(e) => setEditTag({...editTag, descriptionFa: e.target.value})} rows={3} /></label>
-              <label className="form-field"><span>Description (PS)</span><textarea value={editTag.descriptionPs} onChange={(e) => setEditTag({...editTag, descriptionPs: e.target.value})} rows={3} /></label>
-              <label className="form-field"><span>Order</span><input type="number" value={editTag.displayOrder} onChange={(e) => setEditTag({...editTag, displayOrder: parseInt(e.target.value) || 0})} /></label>
-              <label className="form-field checkbox"><input type="checkbox" checked={editTag.isActive} onChange={(e) => setEditTag({...editTag, isActive: e.target.checked})} /> Active</label>
-              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 8 }}>
-                <button type="button" className="btn btn-secondary" onClick={() => setEditTag(null)}>Cancel</button>
-                <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+              <label className="form-field"><span>Color</span><input type="color" value={editTag.color} onChange={(e) => setEditTag({ ...editTag, color: e.target.value })} /></label>
+              <label className="form-field"><span>Slug</span><input value={editTag.slug} onChange={(e) => setEditTag({ ...editTag, slug: e.target.value })} /></label>
+              <label className="form-field"><span>Description</span><textarea value={editTag.description} onChange={(e) => setEditTag({ ...editTag, description: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Description (FA)</span><textarea value={editTag.descriptionFa} onChange={(e) => setEditTag({ ...editTag, descriptionFa: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Description (PS)</span><textarea value={editTag.descriptionPs} onChange={(e) => setEditTag({ ...editTag, descriptionPs: e.target.value })} rows={3} /></label>
+              <label className="form-field"><span>Display Order</span><input type="number" value={editTag.displayOrder} onChange={(e) => setEditTag({ ...editTag, displayOrder: parseInt(e.target.value) || 0 })} /></label>
+              <label className="form-field checkbox"><input type="checkbox" checked={editTag.isActive} onChange={(e) => setEditTag({ ...editTag, isActive: e.target.checked })} /> Active</label>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <button className="button button-outline" type="button" onClick={() => setEditTag(null)}>Cancel</button>
+                <button className="button button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      {(detailLoading || detailTag) && (
+        <div className="modal-overlay" onClick={() => { setDetailTag(null); setDetailLoading(false); }}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Tag Details</h3>
+            {detailLoading && <div className="catalog-loading" role="status">Loading…</div>}
+            {detailTag && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 3, background: detailTag.color || '#3B82F6' }} />
+                  <strong>{detailTag.name}</strong> <code>{detailTag.slug}</code>
+                </div>
+                <div style={{ color: 'var(--muted)', fontSize: 13 }}>{detailTag.description || '—'}</div>
+                <div>Type: {detailTag.type}</div>
+                <div>Status: {detailTag.isActive ? 'Active' : 'Inactive'}</div>
+                <div>Courses: {detailTag.courseCount ?? 0}</div>
+                <h4 style={{ margin: '8px 0 4px' }}>Related Courses</h4>
+                {detailTag.courses?.length ? (
+                  <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                    {detailTag.courses.map((c: any) => (
+                      <li key={c.id}>{c.title}</li>
+                    ))}
+                  </ul>
+                ) : <div style={{ color: 'var(--muted)', fontSize: 13 }}>No courses.</div>}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+                  <button className="button button-outline" type="button" onClick={() => { setDetailTag(null); setDetailLoading(false); }}>Close</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
-}
-
-function messageFor(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  return error instanceof Error ? error.message : 'An error occurred.';
 }
