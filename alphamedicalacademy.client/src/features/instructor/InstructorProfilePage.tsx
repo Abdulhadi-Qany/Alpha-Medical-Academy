@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { PublicProfileView } from './PublicInstructorProfilePage';
 import { useToastHelpers } from '../../components/ui/ToastProvider';
 import {
   getInstructorProfile,
@@ -16,6 +17,7 @@ import {
   getInstructorProfileVisibility,
   updateInstructorProfileVisibility,
   getMyCourses,
+  type PublicInstructorProfile,
 } from './instructorApi';
 import type { InstructorProfile, InstructorProfileCompletion, InstructorProfileVerification } from './instructorApi';
 import './InstructorProfilePage.css';
@@ -172,6 +174,58 @@ function fromProfile(p: InstructorProfile): FormState {
   };
 }
 
+function formToPublicProfile(form: FormState, profile: InstructorProfile): PublicInstructorProfile {
+  return {
+    slug: profile.slug,
+    name: form.name,
+    professionalDesignation: form.professionalDesignation || null,
+    headline: form.headline,
+    shortIntroduction: form.shortIntroduction || null,
+    bio: form.bio,
+    avatarUrl: form.avatarUrl || null,
+    coverImageUrl: profile.coverImageUrl || null,
+    department: form.department,
+    primarySpecialization: form.primarySpecialization || null,
+    professionalMission: form.professionalMission || null,
+    careerOverview: form.careerOverview || null,
+    teachingPhilosophy: form.teachingPhilosophy || null,
+    isVerified: profile.isVerified === true,
+    verifiedAtUtc: null,
+    specialtiesJson: JSON.stringify(form.specialties),
+    educationJson: JSON.stringify(form.education),
+    experienceJson: JSON.stringify(form.experience),
+    languages: form.languages.map((l) => ({ name: l, proficiency: 'Native', isTeachingLanguage: false, isVerified: false })),
+    publicationCount: 0,
+    publications: [],
+    achievements: [],
+    courses: [],
+  };
+}
+
+async function resizeImageFile(file: File, maxWidth: number, maxHeight: number): Promise<File> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      let { width, height } = img;
+      const ratio = Math.min(maxWidth / width, maxHeight / height, 1);
+      width = Math.round(width * ratio);
+      height = Math.round(height * ratio);
+      const canvas = document.createElement('canvas');
+      canvas.width = width; canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(img, 0, 0, width, height);
+      canvas.toBlob((blob) => {
+        URL.revokeObjectURL(url);
+        if (!blob) { resolve(file); return; }
+        resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
+      }, 'image/jpeg', 0.9);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
 export function InstructorProfilePage() {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -184,10 +238,19 @@ export function InstructorProfilePage() {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm());
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      try { localStorage.setItem('instructorProfileDraft', JSON.stringify(form)); } catch { /* ignore */ }
+    }, 800);
+    return () => window.clearTimeout(id);
+  }, [form]);
   const [completion, setCompletion] = useState<InstructorProfileCompletion | null>(null);
   const [verifications, setVerifications] = useState<InstructorProfileVerification[]>([]);
   const [visibilityJson, setVisibilityJson] = useState<string>('');
   const [courseTitleById, setCourseTitleById] = useState<Record<string, string>>({});
+  const [draftAvailable, setDraftAvailable] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const toast = useToastHelpers();
 
   const load = useCallback(async () => {
@@ -207,6 +270,13 @@ export function InstructorProfilePage() {
       setVerifications(v);
       setVisibilityJson(vis?.publicVisibilityJson || '');
       const map: Record<string, string> = {};
+      try {
+        const draft = localStorage.getItem('instructorProfileDraft');
+        if (draft) {
+          const parsed = JSON.parse(draft);
+          if (JSON.stringify(parsed) !== JSON.stringify(fromProfile(p))) setDraftAvailable(true);
+        }
+      } catch { /* ignore */ }
       (courses || []).forEach((c: any) => { map[String(c.id)] = String(c.title); });
       setCourseTitleById(map);
     } catch (err) {
@@ -274,6 +344,8 @@ export function InstructorProfilePage() {
       setProfile(updated);
       setForm(fromProfile(updated));
       setEditing(false);
+      localStorage.removeItem('instructorProfileDraft');
+      setDraftAvailable(false);
       toast.success('Profile updated');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to update profile');
@@ -292,7 +364,8 @@ export function InstructorProfilePage() {
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) { toast.error('Image must be 10 MB or less'); return; }
     try {
-      const res = await uploadInstructorProfileImage(file);
+      const resized = await resizeImageFile(file, 512, 512);
+      const res = await uploadInstructorProfileImage(resized);
       setForm((f) => ({ ...f, avatarUrl: res.avatarUrl }));
       if (profile) setProfile({ ...profile, avatarUrl: res.avatarUrl });
       toast.success('Image uploaded');
@@ -306,7 +379,8 @@ export function InstructorProfilePage() {
     if (!file) return;
     if (file.size > 15 * 1024 * 1024) { toast.error('Cover must be 15 MB or less'); return; }
     try {
-      const res = await uploadInstructorProfileCover(file);
+      const resized = await resizeImageFile(file, 1600, 600);
+      const res = await uploadInstructorProfileCover(resized);
       if (!res?.coverImageUrl) throw new Error('Upload response missing cover URL');
       if (profile) setProfile({ ...profile, coverImageUrl: res.coverImageUrl });
       toast.success('Cover uploaded');
@@ -359,6 +433,13 @@ export function InstructorProfilePage() {
 
   return (
     <div className="profile-page">
+      {draftAvailable && (
+        <div className="profile-banner" role="status">
+          <span>A saved draft is available.</span>
+          <button type="button" className="button button-outline button-sm" onClick={() => { const d = localStorage.getItem('instructorProfileDraft'); if (d) { setForm(JSON.parse(d)); setDraftAvailable(false); } }}>Restore draft</button>
+          <button type="button" className="button button-quiet button-sm" onClick={() => { localStorage.removeItem('instructorProfileDraft'); setDraftAvailable(false); }}>Discard</button>
+        </div>
+      )}
       <div className="profile-breadcrumb">Instructor / Profile</div>
 
       <header className="profile-hero-card">
@@ -416,6 +497,7 @@ export function InstructorProfilePage() {
                   <a className="button button-outline" href={`/instructors/${profile.slug}`} target="_blank" rel="noreferrer">View public profile</a>
                 )}
                 <button className="button button-outline" type="button" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/instructors/${profile.slug}`); toast.success('Link copied'); }}>Copy link</button>
+                <button className="button button-outline" type="button" onClick={() => setPreviewOpen(true)}>Preview</button>
                 <button className="button button-outline" type="button" onClick={handleSubmitForReview} disabled={suspended}>Submit for review</button>
               </>
             )}
@@ -506,6 +588,7 @@ export function InstructorProfilePage() {
                 <label className="field"><span>Dari short introduction</span><input dir="rtl" value={form.shortIntroductionFa} onChange={(e) => setForm({ ...form, shortIntroductionFa: e.target.value })} disabled={!editing} /></label>
                 <label className="field"><span>Pashto short introduction</span><input dir="rtl" value={form.shortIntroductionPs} onChange={(e) => setForm({ ...form, shortIntroductionPs: e.target.value })} disabled={!editing} /></label>
                 <label className="field"><span>Dari biography</span><textarea dir="rtl" value={form.bioFa} onChange={(e) => setForm({ ...form, bioFa: e.target.value })} disabled={!editing} rows={4} /></label>
+                {form.bioFa.trim() && form.bioFa.trim() !== form.bio.trim() && <p className="muted">Dari text differs from English. Review before publishing.</p>}
                 <label className="field"><span>Pashto biography</span><textarea dir="rtl" value={form.bioPs} onChange={(e) => setForm({ ...form, bioPs: e.target.value })} disabled={!editing} rows={4} /></label>
               </section>
               <section className="profile-card">
@@ -649,6 +732,14 @@ export function InstructorProfilePage() {
         </aside>
       </div>
 
+      {previewOpen && (
+        <div className="profile-modal-backdrop" onClick={() => setPreviewOpen(false)}>
+          <div className="profile-modal" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="button button-quiet button-sm" onClick={() => setPreviewOpen(false)}>Close preview</button>
+            <PublicProfileView profile={formToPublicProfile(form, profile)} />
+          </div>
+        </div>
+      )}
       {error && <div className="profile-error" role="alert">{error}</div>}
     </div>
   );

@@ -9,29 +9,32 @@ function safeParse(value: string | null): any[] {
   try { const p = JSON.parse(value); return Array.isArray(p) ? p : []; } catch { return []; }
 }
 
-export function PublicInstructorProfilePage() {
-  const { slug } = useParams();
-  const [profile, setProfile] = useState<PublicInstructorProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!slug) return;
-    setLoading(true);
-    setError(null);
-    getPublicInstructorProfile(slug)
-      .then(setProfile)
-      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load profile'))
-      .finally(() => setLoading(false));
-  }, [slug]);
-
-  if (loading) return <div className="profile-page"><div className="profile-loading">Loading…</div></div>;
-  if (error) return <div className="profile-page"><div className="profile-error" role="alert">{error}</div></div>;
-  if (!profile) return <div className="profile-page"><div className="profile-empty">Profile not found.</div></div>;
-
+export function PublicProfileView({ profile }: { profile: PublicInstructorProfile }) {
   const specialties = safeParse(profile.specialtiesJson);
   const education = safeParse(profile.educationJson);
   const experience = safeParse(profile.experienceJson);
+
+  useEffect(() => {
+    document.title = `${profile.name} - Instructor Profile`;
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute('content', profile.headline || profile.bio || '');
+    let script = document.getElementById('profile-jsonld') as HTMLScriptElement | null;
+    if (!script) {
+      script = document.createElement('script');
+      script.id = 'profile-jsonld';
+      script.type = 'application/ld+json';
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: profile.name,
+      jobTitle: profile.professionalDesignation || profile.headline,
+      description: profile.bio,
+      url: window.location.href,
+    });
+    return () => { /* keep */ };
+  }, [profile]);
 
   return (
     <div className="profile-page">
@@ -129,4 +132,27 @@ export function PublicInstructorProfilePage() {
       )}
     </div>
   );
+}
+
+export function PublicInstructorProfilePage() {
+  const { slug } = useParams();
+  const [profile, setProfile] = useState<PublicInstructorProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!slug) return;
+    setLoading(true);
+    setError(null);
+    getPublicInstructorProfile(slug)
+      .then(setProfile)
+      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load profile'))
+      .finally(() => setLoading(false));
+  }, [slug]);
+
+  if (loading) return <div className="profile-page"><div className="profile-loading">Loading…</div></div>;
+  if (error) return <div className="profile-page"><div className="profile-error" role="alert">{error}</div></div>;
+  if (!profile) return <div className="profile-page"><div className="profile-empty">Profile not found.</div></div>;
+
+  return <PublicProfileView profile={profile} />;
 }
