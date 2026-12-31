@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useToastHelpers } from '../../components/ui/ToastProvider';
 import {
   getInstructorProfile,
@@ -14,6 +15,7 @@ import {
   submitInstructorProfileForReview,
   getInstructorProfileVisibility,
   updateInstructorProfileVisibility,
+  getMyCourses,
 } from './instructorApi';
 import type { InstructorProfile, InstructorProfileCompletion, InstructorProfileVerification } from './instructorApi';
 import './InstructorProfilePage.css';
@@ -171,6 +173,7 @@ function fromProfile(p: InstructorProfile): FormState {
 }
 
 export function InstructorProfilePage() {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = (searchParams.get('tab') as Tab) || 'overview';
   const setTab = (t: Tab) => setSearchParams({ tab: t });
@@ -184,23 +187,28 @@ export function InstructorProfilePage() {
   const [completion, setCompletion] = useState<InstructorProfileCompletion | null>(null);
   const [verifications, setVerifications] = useState<InstructorProfileVerification[]>([]);
   const [visibilityJson, setVisibilityJson] = useState<string>('');
+  const [courseTitleById, setCourseTitleById] = useState<Record<string, string>>({});
   const toast = useToastHelpers();
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [p, c, v, vis] = await Promise.all([
+      const [p, c, v, vis, courses] = await Promise.all([
         getInstructorProfile(),
         getInstructorProfileCompletion().catch(() => null),
         getInstructorProfileVerifications().catch(() => []),
         getInstructorProfileVisibility().catch(() => null),
+        getMyCourses().catch(() => []),
       ]);
       setProfile(p);
       setForm(fromProfile(p));
       setCompletion(c);
       setVerifications(v);
       setVisibilityJson(vis?.publicVisibilityJson || '');
+      const map: Record<string, string> = {};
+      (courses || []).forEach((c: any) => { map[String(c.id)] = String(c.title); });
+      setCourseTitleById(map);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load profile');
     } finally {
@@ -343,7 +351,7 @@ export function InstructorProfilePage() {
     setForm((f) => ({ ...f, [field]: (f[field] as string[]).filter((x) => x !== value) }));
   };
 
-  if (loading) return <div className="profile-page"><div className="profile-loading">Loading…</div></div>;
+  if (loading) return <div className="profile-page"><div className="profile-loading">{t('instructorProfile.loading', 'Loading…')}</div></div>;
   if (error && !profile) return <div className="profile-page"><div className="profile-error" role="alert">{error}</div></div>;
   if (!profile) return <div className="profile-page"><div className="profile-empty">No profile found.</div></div>;
 
@@ -562,7 +570,7 @@ export function InstructorProfilePage() {
                 <ul className="course-list">
                   {profile.courseAssignments.map((c) => (
                     <li key={c.id}>
-                      <a href={`/instructor/courses/${c.courseId}`}>{c.courseId}</a>
+                      <a href={`/instructor/courses/${c.courseId}`}>{courseTitleById[c.courseId] || c.courseId}</a>
                       <span className="muted"> · {c.role}</span>
                     </li>
                   ))}

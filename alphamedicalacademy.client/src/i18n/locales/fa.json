@@ -2087,5 +2087,9 @@
       "normal": "Normal",
       "low": "Low"
     }
+  },
+  "instructorProfile": {
+    "loading": "Loading…",
+    "title": "Instructor Profile"
   }
 }
