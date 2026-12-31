@@ -1394,3 +1394,17 @@ export interface InstructorCourseAssignmentDto {
   assignedAtUtc: string;
   assignedByUserId: string | null;
 }
+export interface InstructorProfileRevisionSummary {
+  id: string;
+  revisionNumber: number;
+  createdAtUtc: string;
+  changeSummary: string;
+}
+
+export async function getInstructorProfileRevisions() {
+  return apiRequest<InstructorProfileRevisionSummary[]>(`${base}/profile/revisions`);
+}
+
+export async function restoreInstructorProfileRevision(revisionId: string) {
+  return apiRequest<InstructorProfile>(`${base}/profile/revisions/${revisionId}/restore`, { method: 'POST' });
+}

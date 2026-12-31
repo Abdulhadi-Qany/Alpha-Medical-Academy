@@ -1046,6 +1046,31 @@ return Ok(profile);
         return NoContent();
     }
 
+    [HttpGet("revisions")]
+    [Authorize(Policy = "instructors.manage")]
+    public async Task<IActionResult> GetRevisions(CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var revisions = await profiles.GetRevisionsAsync(userId, cancellationToken);
+        return Ok(revisions.Select(r => new { r.Id, r.RevisionNumber, r.CreatedAtUtc, r.ChangeSummary }));
+    }
+
+    [HttpPost("revisions/{revisionId:guid}/restore")]
+    [Authorize(Policy = "instructors.manage")]
+    public async Task<IActionResult> RestoreRevision(Guid revisionId, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        try
+        {
+            var profile = await profiles.RestoreRevisionAsync(userId, revisionId, cancellationToken);
+            return Ok(profile);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new ProblemDetails { Status = 400, Title = exception.Message });
+        }
+    }
+
     [HttpPost("submit-for-review")]
     [Authorize(Policy = "instructors.manage")]
     public async Task<IActionResult> SubmitForReview(CancellationToken cancellationToken)

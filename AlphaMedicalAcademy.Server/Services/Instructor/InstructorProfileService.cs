@@ -106,14 +106,131 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
                 profile.Name,
                 profile.Headline,
                 profile.Bio,
-                profile.Department,
+                profile.BioFa,
+                profile.BioPs,
+                profile.ShortIntroduction,
+                profile.ShortIntroductionFa,
+                profile.ShortIntroductionPs,
+                profile.ProfessionalTitle,
+                profile.CurrentAcademicPosition,
+                profile.ProfessionalDesignation,
                 profile.PrimarySpecialization,
+                profile.SecondarySpecializationsJson,
+                profile.CurrentInstitution,
                 profile.ProfessionalMission,
                 profile.CareerOverview,
+                profile.ClinicalInterestsJson,
+                profile.AcademicInterestsJson,
+                profile.ResearchInterestsJson,
+                profile.YearsOfExperience,
+                profile.CountryOfPractice,
+                profile.AvatarUrl,
+                profile.Department,
+                profile.SpecialtiesJson,
+                profile.EducationJson,
+                profile.ExperienceJson,
+                profile.CertificationsJson,
                 profile.TeachingPhilosophy,
+                profile.PortfolioUrl,
+                profile.LinkedInUrl,
+                profile.ResearchGateUrl,
+                profile.GoogleScholarUrl,
+                profile.WebsiteUrl,
+                profile.LanguagesJson,
+                profile.OfficeHoursJson,
+                profile.AcceptsStudents,
                 profile.UpdatedAtUtc
             }),
             ChangeSummary = "Instructor updated professional profile.",
+            CreatedByUserId = profile.UserId,
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        });
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return profile;
+    }
+
+    public async Task<IReadOnlyList<InstructorProfileRevision>> GetRevisionsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var profile = await dbContext.InstructorProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+        if (profile is null) return Array.Empty<InstructorProfileRevision>();
+        return await dbContext.InstructorProfileRevisions.AsNoTracking()
+            .Where(r => r.InstructorProfileId == profile.Id)
+            .OrderByDescending(r => r.RevisionNumber)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<InstructorProfile> RestoreRevisionAsync(Guid userId, Guid revisionId, CancellationToken cancellationToken)
+    {
+        var profile = await dbContext.InstructorProfiles.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken)
+            ?? throw new InvalidOperationException("Instructor profile not found.");
+        var revision = await dbContext.InstructorProfileRevisions.FirstOrDefaultAsync(r => r.Id == revisionId && r.InstructorProfileId == profile.Id, cancellationToken)
+            ?? throw new InvalidOperationException("Revision not found.");
+
+        using var document = JsonDocument.Parse(revision.SnapshotJson);
+        var root = document.RootElement;
+        void SetString(string propertyName, Action<string?> setter)
+        {
+            if (root.TryGetProperty(propertyName, out var value) && value.ValueKind == JsonValueKind.String)
+                setter(value.GetString());
+        }
+        void SetBool(string propertyName, Action<bool> setter)
+        {
+            if (root.TryGetProperty(propertyName, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                setter(value.GetBoolean());
+        }
+
+        SetString("Name", v => { if (v is not null) profile.Name = v; });
+        SetString("Headline", v => profile.Headline = v ?? string.Empty);
+        SetString("Bio", v => profile.Bio = v ?? string.Empty);
+        SetString("BioFa", v => profile.BioFa = v ?? string.Empty);
+        SetString("BioPs", v => profile.BioPs = v ?? string.Empty);
+        SetString("ShortIntroduction", v => profile.ShortIntroduction = v);
+        SetString("ShortIntroductionFa", v => profile.ShortIntroductionFa = v);
+        SetString("ShortIntroductionPs", v => profile.ShortIntroductionPs = v);
+        SetString("ProfessionalTitle", v => profile.ProfessionalTitle = v);
+        SetString("CurrentAcademicPosition", v => profile.CurrentAcademicPosition = v);
+        SetString("ProfessionalDesignation", v => profile.ProfessionalDesignation = v);
+        SetString("PrimarySpecialization", v => profile.PrimarySpecialization = v);
+        SetString("SecondarySpecializationsJson", v => profile.SecondarySpecializationsJson = v);
+        SetString("CurrentInstitution", v => profile.CurrentInstitution = v);
+        SetString("ProfessionalMission", v => profile.ProfessionalMission = v ?? string.Empty);
+        SetString("CareerOverview", v => profile.CareerOverview = v ?? string.Empty);
+        SetString("ClinicalInterestsJson", v => profile.ClinicalInterestsJson = v);
+        SetString("AcademicInterestsJson", v => profile.AcademicInterestsJson = v);
+        SetString("ResearchInterestsJson", v => profile.ResearchInterestsJson = v);
+        if (root.TryGetProperty("YearsOfExperience", out var years) && years.ValueKind == JsonValueKind.Number)
+            profile.YearsOfExperience = years.GetInt32();
+        SetString("CountryOfPractice", v => profile.CountryOfPractice = v);
+        SetString("AvatarUrl", v => profile.AvatarUrl = v);
+        SetString("Department", v => profile.Department = v ?? string.Empty);
+        SetString("SpecialtiesJson", v => profile.SpecialtiesJson = v);
+        SetString("EducationJson", v => profile.EducationJson = v);
+        SetString("ExperienceJson", v => profile.ExperienceJson = v);
+        SetString("CertificationsJson", v => profile.CertificationsJson = v);
+        SetString("TeachingPhilosophy", v => profile.TeachingPhilosophy = v);
+        SetString("PortfolioUrl", v => profile.PortfolioUrl = v);
+        SetString("LinkedInUrl", v => profile.LinkedInUrl = v);
+        SetString("ResearchGateUrl", v => profile.ResearchGateUrl = v);
+        SetString("GoogleScholarUrl", v => profile.GoogleScholarUrl = v);
+        SetString("WebsiteUrl", v => profile.WebsiteUrl = v);
+        SetString("LanguagesJson", v => profile.LanguagesJson = v);
+        SetString("OfficeHoursJson", v => profile.OfficeHoursJson = v);
+        SetBool("AcceptsStudents", v => profile.AcceptsStudents = v);
+
+        profile.ConcurrencyStamp = Guid.NewGuid().ToString("N");
+        profile.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        var revisionNumber = await dbContext.InstructorProfileRevisions
+            .Where(r => r.InstructorProfileId == profile.Id)
+            .Select(r => (int?)r.RevisionNumber)
+            .MaxAsync(cancellationToken) ?? 0;
+        dbContext.InstructorProfileRevisions.Add(new InstructorProfileRevision
+        {
+            Id = Guid.NewGuid(),
+            InstructorProfileId = profile.Id,
+            RevisionNumber = revisionNumber + 1,
+            SnapshotJson = revision.SnapshotJson,
+            ChangeSummary = $"Restored revision {revision.RevisionNumber}.",
             CreatedByUserId = profile.UserId,
             CreatedAtUtc = DateTimeOffset.UtcNow
         });

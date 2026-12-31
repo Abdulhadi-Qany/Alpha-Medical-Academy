@@ -18,11 +18,14 @@ import {
   updateInstructorProfileVisibility,
   getMyCourses,
   type PublicInstructorProfile,
+  getInstructorProfileRevisions,
+  restoreInstructorProfileRevision,
+  type InstructorProfileRevisionSummary,
 } from './instructorApi';
 import type { InstructorProfile, InstructorProfileCompletion, InstructorProfileVerification } from './instructorApi';
 import './InstructorProfilePage.css';
 
-const TABS = ['overview', 'experience', 'research', 'courses', 'verification', 'visibility'] as const;
+const TABS = ['overview', 'experience', 'research', 'courses', 'verification', 'visibility', 'history'] as const;
 type Tab = typeof TABS[number];
 
 function safeParseArray(value: string | null | undefined): string[] {
@@ -250,6 +253,7 @@ export function InstructorProfilePage() {
   const [verifications, setVerifications] = useState<InstructorProfileVerification[]>([]);
   const [visibilityJson, setVisibilityJson] = useState<string>('');
   const [courseTitleById, setCourseTitleById] = useState<Record<string, string>>({});
+  const [revisions, setRevisions] = useState<InstructorProfileRevisionSummary[]>([]);
   const [draftAvailable, setDraftAvailable] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -259,12 +263,13 @@ export function InstructorProfilePage() {
     setLoading(true);
     setError(null);
     try {
-      const [p, c, v, vis, courses] = await Promise.all([
+      const [p, c, v, vis, courses, revs] = await Promise.all([
         getInstructorProfile(),
         getInstructorProfileCompletion().catch(() => null),
         getInstructorProfileVerifications().catch(() => []),
         getInstructorProfileVisibility().catch(() => null),
         getMyCourses().catch(() => []),
+        getInstructorProfileRevisions().catch(() => []),
       ]);
       setProfile(p);
       setForm(fromProfile(p));
@@ -281,6 +286,7 @@ export function InstructorProfilePage() {
       } catch { /* ignore */ }
       (courses || []).forEach((c: any) => { map[String(c.id)] = String(c.title); });
       setCourseTitleById(map);
+      setRevisions((revs as any) || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load profile');
     } finally {
@@ -745,6 +751,34 @@ export function InstructorProfilePage() {
                 <label className="checkbox-field"><input type="checkbox" checked={form.acceptsStudents} onChange={(e) => setForm({ ...form, acceptsStudents: e.target.checked })} disabled={editingSection !== 'contact'} /> Accepts students</label>
               </section>
             </>
+          )}
+
+          {tab === 'history' && (
+            <section className="profile-card">
+              <h2>Version history</h2>
+              <ul className="revision-list">
+                {revisions.map((r) => (
+                  <li key={r.id}>
+                    <strong>Revision {r.revisionNumber}</strong>
+                    <span className="muted"> · {new Date(r.createdAtUtc).toLocaleString()}</span>
+                    <div className="muted">{r.changeSummary}</div>
+                    <button type="button" className="button button-outline button-sm" onClick={async () => {
+                      try {
+                        const updated = await restoreInstructorProfileRevision(r.id);
+                        setProfile(updated);
+                        setForm(fromProfile(updated));
+                        const latest = await getInstructorProfileRevisions();
+                        setRevisions(latest);
+                        toast.success('Revision restored');
+                      } catch (err) {
+                        toast.error(err instanceof Error ? err.message : 'Restore failed');
+                      }
+                    }}>Restore</button>
+                  </li>
+                ))}
+              </ul>
+              {revisions.length === 0 && <p className="muted">No revisions yet.</p>}
+            </section>
           )}
         </main>
         <aside className="profile-side">
