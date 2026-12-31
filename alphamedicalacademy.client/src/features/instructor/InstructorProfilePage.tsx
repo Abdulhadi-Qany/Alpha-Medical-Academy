@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { PublicProfileView } from './PublicInstructorProfilePage';
@@ -252,6 +252,7 @@ export function InstructorProfilePage() {
   const [courseTitleById, setCourseTitleById] = useState<Record<string, string>>({});
   const [draftAvailable, setDraftAvailable] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
   const toast = useToastHelpers();
 
   const load = useCallback(async () => {
@@ -432,9 +433,30 @@ export function InstructorProfilePage() {
 
   const suspended = profile.status === 'Suspended';
 
+  useEffect(() => {
+    if (!editingSection) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        handleCancel();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.body.classList.add('profile-drawer-open');
+    window.setTimeout(() => {
+      const drawer = document.querySelector('.profile-drawer-open') as HTMLElement | null;
+      drawer?.focus();
+      if (drawer && !drawer.hasAttribute('tabindex')) drawer.setAttribute('tabindex', '-1');
+    }, 0);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.classList.remove('profile-drawer-open');
+    };
+  }, [editingSection]);
+
   return (
     <div className="profile-page">
-      {editingSection && <div className="profile-drawer-backdrop" onClick={handleCancel} />}
+      {editingSection && <div ref={drawerRef} className="profile-drawer-backdrop" tabIndex={-1} onClick={handleCancel} aria-modal="true" role="dialog" />}
       {draftAvailable && (
         <div className="profile-banner" role="status">
           <span>A saved draft is available.</span>
