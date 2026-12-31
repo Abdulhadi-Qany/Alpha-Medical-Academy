@@ -116,8 +116,9 @@ export function InstructorQuestionBankPage() {
   useEffect(() => { void loadQuestions(); }, [loadQuestions]);
   useEffect(() => {
     if (!showQuestionForm) return;
-    const key = editingQuestion ? `iqb-draft-${editingQuestion.id}` : 'iqb-draft-new';
-    const saved = localStorage.getItem(key);
+    // Never restore a stale draft when editing an existing question.
+    if (editingQuestion) return;
+    const saved = localStorage.getItem('iqb-draft-new');
     if (saved) {
       try { setQuestionForm(JSON.parse(saved)); } catch { /* ignore */ }
     }
