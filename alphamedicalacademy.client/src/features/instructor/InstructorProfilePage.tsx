@@ -235,7 +235,8 @@ export function InstructorProfilePage() {
   const [profile, setProfile] = useState<InstructorProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editingSection, setEditingSection] = useState<string | null>(null);
+  const editing = editingSection !== null;
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm());
 
@@ -343,7 +344,7 @@ export function InstructorProfilePage() {
       });
       setProfile(updated);
       setForm(fromProfile(updated));
-      setEditing(false);
+      setEditingSection(null);
       localStorage.removeItem('instructorProfileDraft');
       setDraftAvailable(false);
       toast.success('Profile updated');
@@ -356,7 +357,7 @@ export function InstructorProfilePage() {
 
   const handleCancel = () => {
     if (profile) setForm(fromProfile(profile));
-    setEditing(false);
+    setEditingSection(null);
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -444,7 +445,7 @@ export function InstructorProfilePage() {
 
       <header className="profile-hero-card">
         <div className="profile-cover" style={{ backgroundImage: profile.coverImageUrl ? `url(${profile.coverImageUrl})` : undefined }}>
-          {editing && (
+          {editingSection === 'hero' && (
             <div className="profile-cover-actions">
               <label className="button button-outline button-sm">
                 Upload cover
@@ -463,7 +464,7 @@ export function InstructorProfilePage() {
             ) : (
               <div className="profile-avatar" aria-hidden="true">{profile.name.slice(0, 2).toUpperCase()}</div>
             )}
-            {editing && (
+            {editingSection === 'hero' && (
               <div className="profile-avatar-actions">
                 <label className="button button-outline button-sm">
                   Upload image
@@ -492,7 +493,7 @@ export function InstructorProfilePage() {
               </>
             ) : (
               <>
-                <button className="button button-primary" type="button" onClick={() => setEditing(true)} disabled={suspended}>Edit profile</button>
+                <button className="button button-primary" type="button" onClick={() => setEditingSection('hero')} disabled={suspended}>Edit hero</button>
                 {profile.isPublished && (
                   <a className="button button-outline" href={`/instructors/${profile.slug}`} target="_blank" rel="noreferrer">View public profile</a>
                 )}
@@ -528,6 +529,14 @@ export function InstructorProfilePage() {
         </div>
       </section>
 
+      {editingSection && (
+        <div className="profile-edit-bar" role="toolbar" aria-label="Edit actions">
+          <span>Editing {editingSection}</span>
+          <button className="button button-primary button-sm" type="button" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+          <button className="button button-outline button-sm" type="button" onClick={handleCancel} disabled={saving}>Cancel</button>
+        </div>
+      )}
+
       <nav className="profile-tabs" role="tablist" aria-label="Profile sections">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`profile-tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{t}</button>
@@ -539,36 +548,36 @@ export function InstructorProfilePage() {
           {tab === 'overview' && (
             <>
               <section className="profile-card">
-                <h2>About</h2>
+                <h2>About <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('about')}>Edit</button></h2>
                 <label className="field"><span>Short introduction</span>
-                  <input value={form.shortIntroduction} onChange={(e) => setForm({ ...form, shortIntroduction: e.target.value })} disabled={!editing} />
+                  <input value={form.shortIntroduction} onChange={(e) => setForm({ ...form, shortIntroduction: e.target.value })} disabled={editingSection !== 'about'} />
                 </label>
                 <label className="field"><span>Biography</span>
-                  <textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} disabled={!editing} rows={5} />
+                  <textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} disabled={editingSection !== 'about'} rows={5} />
                 </label>
                 <label className="field"><span>Professional mission</span>
-                  <textarea value={form.professionalMission} onChange={(e) => setForm({ ...form, professionalMission: e.target.value })} disabled={!editing} rows={3} />
+                  <textarea value={form.professionalMission} onChange={(e) => setForm({ ...form, professionalMission: e.target.value })} disabled={editingSection !== 'about'} rows={3} />
                 </label>
                 <label className="field"><span>Career overview</span>
-                  <textarea value={form.careerOverview} onChange={(e) => setForm({ ...form, careerOverview: e.target.value })} disabled={!editing} rows={3} />
+                  <textarea value={form.careerOverview} onChange={(e) => setForm({ ...form, careerOverview: e.target.value })} disabled={editingSection !== 'expertise'} rows={3} />
                 </label>
                 <label className="field"><span>Teaching philosophy</span>
-                  <textarea value={form.teachingPhilosophy} onChange={(e) => setForm({ ...form, teachingPhilosophy: e.target.value })} disabled={!editing} rows={3} />
+                  <textarea value={form.teachingPhilosophy} onChange={(e) => setForm({ ...form, teachingPhilosophy: e.target.value })} disabled={editingSection !== 'expertise'} rows={3} />
                 </label>
               </section>
               <section className="profile-card">
-                <h2>Expertise</h2>
+                <h2>Expertise <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('expertise')}>Edit</button></h2>
                 <label className="field"><span>Primary specialization</span>
-                  <input value={form.primarySpecialization} onChange={(e) => setForm({ ...form, primarySpecialization: e.target.value })} disabled={!editing} />
+                  <input value={form.primarySpecialization} onChange={(e) => setForm({ ...form, primarySpecialization: e.target.value })} disabled={editingSection !== 'interests'} />
                 </label>
-                <ChipEditor label="Secondary specializations" values={form.secondarySpecializations} onAdd={(v) => addChip('secondarySpecializations', v)} onRemove={(v) => removeChip('secondarySpecializations', v)} disabled={!editing} />
-                <ChipEditor label="Specialties" values={form.specialties} onAdd={(v) => addChip('specialties', v)} onRemove={(v) => removeChip('specialties', v)} disabled={!editing} />
+                <ChipEditor label="Secondary specializations" values={form.secondarySpecializations} onAdd={(v) => addChip('secondarySpecializations', v)} onRemove={(v) => removeChip('secondarySpecializations', v)} disabled={editingSection !== 'expertise'} />
+                <ChipEditor label="Specialties" values={form.specialties} onAdd={(v) => addChip('specialties', v)} onRemove={(v) => removeChip('specialties', v)} disabled={editingSection !== 'expertise'} />
               </section>
               <section className="profile-card">
-                <h2>Interests</h2>
-                <ChipEditor label="Clinical" values={form.clinicalInterests} onAdd={(v) => addChip('clinicalInterests', v)} onRemove={(v) => removeChip('clinicalInterests', v)} disabled={!editing} />
-                <ChipEditor label="Academic" values={form.academicInterests} onAdd={(v) => addChip('academicInterests', v)} onRemove={(v) => removeChip('academicInterests', v)} disabled={!editing} />
-                <ChipEditor label="Research" values={form.researchInterests} onAdd={(v) => addChip('researchInterests', v)} onRemove={(v) => removeChip('researchInterests', v)} disabled={!editing} />
+                <h2>Interests <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('interests')}>Edit</button></h2>
+                <ChipEditor label="Clinical" values={form.clinicalInterests} onAdd={(v) => addChip('clinicalInterests', v)} onRemove={(v) => removeChip('clinicalInterests', v)} disabled={editingSection !== 'interests'} />
+                <ChipEditor label="Academic" values={form.academicInterests} onAdd={(v) => addChip('academicInterests', v)} onRemove={(v) => removeChip('academicInterests', v)} disabled={editingSection !== 'interests'} />
+                <ChipEditor label="Research" values={form.researchInterests} onAdd={(v) => addChip('researchInterests', v)} onRemove={(v) => removeChip('researchInterests', v)} disabled={editingSection !== 'research'} />
               </section>
             </>
           )}
@@ -576,27 +585,27 @@ export function InstructorProfilePage() {
           {tab === 'experience' && (
             <>
               <section className="profile-card">
-                <h2>Professional details</h2>
+                <h2>Professional details <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('professional')}>Edit</button></h2>
                 <div className="field-grid">
-                  <label className="field"><span>Name</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={!editing} /></label>
-                  <label className="field"><span>Professional title</span><input value={form.professionalTitle} onChange={(e) => setForm({ ...form, professionalTitle: e.target.value })} disabled={!editing} /></label>
-                  <label className="field"><span>Department</span><input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} disabled={!editing} /></label>
-                  <label className="field"><span>Current institution</span><input value={form.currentInstitution} onChange={(e) => setForm({ ...form, currentInstitution: e.target.value })} disabled={!editing} /></label>
-                  <label className="field"><span>Country of practice</span><input value={form.countryOfPractice} onChange={(e) => setForm({ ...form, countryOfPractice: e.target.value })} disabled={!editing} /></label>
-                  <label className="field"><span>Years of experience</span><input type="number" value={form.yearsOfExperience} onChange={(e) => setForm({ ...form, yearsOfExperience: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>Name</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={editingSection !== 'professional'} /></label>
+                  <label className="field"><span>Professional title</span><input value={form.professionalTitle} onChange={(e) => setForm({ ...form, professionalTitle: e.target.value })} disabled={editingSection !== 'professional'} /></label>
+                  <label className="field"><span>Department</span><input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} disabled={editingSection !== 'professional'} /></label>
+                  <label className="field"><span>Current institution</span><input value={form.currentInstitution} onChange={(e) => setForm({ ...form, currentInstitution: e.target.value })} disabled={editingSection !== 'professional'} /></label>
+                  <label className="field"><span>Country of practice</span><input value={form.countryOfPractice} onChange={(e) => setForm({ ...form, countryOfPractice: e.target.value })} disabled={editingSection !== 'professional'} /></label>
+                  <label className="field"><span>Years of experience</span><input type="number" value={form.yearsOfExperience} onChange={(e) => setForm({ ...form, yearsOfExperience: e.target.value })} disabled={editingSection !== 'professional'} /></label>
                 </div>
-                <label className="field"><span>Dari short introduction</span><input dir="rtl" value={form.shortIntroductionFa} onChange={(e) => setForm({ ...form, shortIntroductionFa: e.target.value })} disabled={!editing} /></label>
-                <label className="field"><span>Pashto short introduction</span><input dir="rtl" value={form.shortIntroductionPs} onChange={(e) => setForm({ ...form, shortIntroductionPs: e.target.value })} disabled={!editing} /></label>
-                <label className="field"><span>Dari biography</span><textarea dir="rtl" value={form.bioFa} onChange={(e) => setForm({ ...form, bioFa: e.target.value })} disabled={!editing} rows={4} /></label>
+                <label className="field"><span>Dari short introduction</span><input dir="rtl" value={form.shortIntroductionFa} onChange={(e) => setForm({ ...form, shortIntroductionFa: e.target.value })} disabled={editingSection !== 'about'} /></label>
+                <label className="field"><span>Pashto short introduction</span><input dir="rtl" value={form.shortIntroductionPs} onChange={(e) => setForm({ ...form, shortIntroductionPs: e.target.value })} disabled={editingSection !== 'about'} /></label>
+                <label className="field"><span>Dari biography</span><textarea dir="rtl" value={form.bioFa} onChange={(e) => setForm({ ...form, bioFa: e.target.value })} disabled={editingSection !== 'about'} rows={4} /></label>
                 {form.bioFa.trim() && form.bioFa.trim() !== form.bio.trim() && <p className="muted">Dari text differs from English. Review before publishing.</p>}
-                <label className="field"><span>Pashto biography</span><textarea dir="rtl" value={form.bioPs} onChange={(e) => setForm({ ...form, bioPs: e.target.value })} disabled={!editing} rows={4} /></label>
+                <label className="field"><span>Pashto biography</span><textarea dir="rtl" value={form.bioPs} onChange={(e) => setForm({ ...form, bioPs: e.target.value })} disabled={editingSection !== 'about'} rows={4} /></label>
               </section>
               <section className="profile-card">
-                <h2>Education</h2>
+                <h2>Education <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('education')}>Edit</button></h2>
                 {form.educationRaw && <p className="muted">Stored value could not be parsed; it will be preserved.</p>}
                 <StructuredList
                   items={form.education}
-                  disabled={!editing || !!form.educationRaw}
+                  disabled={editingSection !== 'education' || !!form.educationRaw}
                   fields={[{ key: 'degree', label: 'Degree' }, { key: 'institution', label: 'Institution' }, { key: 'year', label: 'Year' }]}
                   onChange={(items) => setForm({ ...form, education: items as any })}
                   onAdd={() => setForm({ ...form, education: [...form.education, { degree: '', institution: '', year: '' }] })}
@@ -604,11 +613,11 @@ export function InstructorProfilePage() {
                 />
               </section>
               <section className="profile-card">
-                <h2>Experience</h2>
+                <h2>Experience <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('experience')}>Edit</button></h2>
                 {form.experienceRaw && <p className="muted">Stored value could not be parsed; it will be preserved.</p>}
                 <StructuredList
                   items={form.experience}
-                  disabled={!editing || !!form.experienceRaw}
+                  disabled={editingSection !== 'experience' || !!form.experienceRaw}
                   fields={[{ key: 'role', label: 'Role' }, { key: 'institution', label: 'Institution' }, { key: 'years', label: 'Years' }]}
                   onChange={(items) => setForm({ ...form, experience: items as any })}
                   onAdd={() => setForm({ ...form, experience: [...form.experience, { role: '', institution: '', years: '' }] })}
@@ -616,19 +625,19 @@ export function InstructorProfilePage() {
                 />
               </section>
               <section className="profile-card">
-                <h2>Certifications</h2>
-                <ChipEditor label="Certifications" values={form.certifications} onAdd={(v) => addChip('certifications', v)} onRemove={(v) => removeChip('certifications', v)} disabled={!editing} />
+                <h2>Certifications <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('credentials')}>Edit</button></h2>
+                <ChipEditor label="Certifications" values={form.certifications} onAdd={(v) => addChip('certifications', v)} onRemove={(v) => removeChip('certifications', v)} disabled={editingSection !== 'credentials'} />
               </section>
               <section className="profile-card">
-                <h2>Languages</h2>
-                <ChipEditor label="Languages" values={form.languages} onAdd={(v) => addChip('languages', v)} onRemove={(v) => removeChip('languages', v)} disabled={!editing} />
+                <h2>Languages <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('languages')}>Edit</button></h2>
+                <ChipEditor label="Languages" values={form.languages} onAdd={(v) => addChip('languages', v)} onRemove={(v) => removeChip('languages', v)} disabled={editingSection !== 'languages'} />
               </section>
               <section className="profile-card">
-                <h2>Office hours</h2>
+                <h2>Office hours <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('officeHours')}>Edit</button></h2>
                 {form.officeHoursRaw && <p className="muted">Stored value could not be parsed; it will be preserved.</p>}
                 <StructuredList
                   items={form.officeHours}
-                  disabled={!editing || !!form.officeHoursRaw}
+                  disabled={editingSection !== 'officeHours' || !!form.officeHoursRaw}
                   fields={[{ key: 'day', label: 'Day' }, { key: 'start', label: 'Start' }, { key: 'end', label: 'End' }, { key: 'timezone', label: 'Time zone' }]}
                   onChange={(items) => setForm({ ...form, officeHours: items as any })}
                   onAdd={() => setForm({ ...form, officeHours: [...form.officeHours, { day: '', start: '', end: '', timezone: '' }] })}
@@ -640,9 +649,9 @@ export function InstructorProfilePage() {
 
           {tab === 'research' && (
             <section className="profile-card">
-              <h2>Research and publications</h2>
+              <h2>Research and publications <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('research')}>Edit</button></h2>
               <p className="muted">Research interests, publications and achievements are managed through their own records.</p>
-              <ChipEditor label="Research interests" values={form.researchInterests} onAdd={(v) => addChip('researchInterests', v)} onRemove={(v) => removeChip('researchInterests', v)} disabled={!editing} />
+              <ChipEditor label="Research interests" values={form.researchInterests} onAdd={(v) => addChip('researchInterests', v)} onRemove={(v) => removeChip('researchInterests', v)} disabled={editingSection !== 'interests'} />
             </section>
           )}
 
@@ -676,7 +685,7 @@ export function InstructorProfilePage() {
                   </li>
                 ))}
               </ul>
-              {editing && (
+              {editingSection === 'verification' && (
                 <VerificationForm onCreated={(v) => setVerifications((prev) => [v, ...prev])} />
               )}
             </section>
@@ -702,15 +711,15 @@ export function InstructorProfilePage() {
                 </div>
               </section>
               <section className="profile-card">
-                <h2>Professional links</h2>
+                <h2>Professional links <button type="button" className="button button-quiet button-sm" onClick={() => setEditingSection('contact')}>Edit</button></h2>
                 <div className="field-grid">
-                  <label className="field"><span>Portfolio</span><input value={form.portfolioUrl} onChange={(e) => setForm({ ...form, portfolioUrl: e.target.value })} disabled={!editing} /></label>
-                  <label className="field"><span>LinkedIn</span><input value={form.linkedInUrl} onChange={(e) => setForm({ ...form, linkedInUrl: e.target.value })} disabled={!editing} /></label>
-                  <label className="field"><span>ResearchGate</span><input value={form.researchGateUrl} onChange={(e) => setForm({ ...form, researchGateUrl: e.target.value })} disabled={!editing} /></label>
-                  <label className="field"><span>Google Scholar</span><input value={form.googleScholarUrl} onChange={(e) => setForm({ ...form, googleScholarUrl: e.target.value })} disabled={!editing} /></label>
-                  <label className="field"><span>Website</span><input value={form.websiteUrl} onChange={(e) => setForm({ ...form, websiteUrl: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>Portfolio</span><input value={form.portfolioUrl} onChange={(e) => setForm({ ...form, portfolioUrl: e.target.value })} disabled={editingSection !== 'contact'} /></label>
+                  <label className="field"><span>LinkedIn</span><input value={form.linkedInUrl} onChange={(e) => setForm({ ...form, linkedInUrl: e.target.value })} disabled={editingSection !== 'contact'} /></label>
+                  <label className="field"><span>ResearchGate</span><input value={form.researchGateUrl} onChange={(e) => setForm({ ...form, researchGateUrl: e.target.value })} disabled={editingSection !== 'contact'} /></label>
+                  <label className="field"><span>Google Scholar</span><input value={form.googleScholarUrl} onChange={(e) => setForm({ ...form, googleScholarUrl: e.target.value })} disabled={editingSection !== 'contact'} /></label>
+                  <label className="field"><span>Website</span><input value={form.websiteUrl} onChange={(e) => setForm({ ...form, websiteUrl: e.target.value })} disabled={editingSection !== 'contact'} /></label>
                 </div>
-                <label className="checkbox-field"><input type="checkbox" checked={form.acceptsStudents} onChange={(e) => setForm({ ...form, acceptsStudents: e.target.checked })} disabled={!editing} /> Accepts students</label>
+                <label className="checkbox-field"><input type="checkbox" checked={form.acceptsStudents} onChange={(e) => setForm({ ...form, acceptsStudents: e.target.checked })} disabled={editingSection !== 'contact'} /> Accepts students</label>
               </section>
             </>
           )}
@@ -727,7 +736,7 @@ export function InstructorProfilePage() {
           </section>
           <section className="profile-card">
             <h2>Languages</h2>
-            <ChipEditor label="Languages" values={form.languages} onAdd={(v) => addChip('languages', v)} onRemove={(v) => removeChip('languages', v)} disabled={!editing} />
+            <ChipEditor label="Languages" values={form.languages} onAdd={(v) => addChip('languages', v)} onRemove={(v) => removeChip('languages', v)} disabled={editingSection !== 'languages'} />
           </section>
         </aside>
       </div>
