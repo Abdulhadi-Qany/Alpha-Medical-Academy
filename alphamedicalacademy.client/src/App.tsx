@@ -41,6 +41,7 @@ import { CourseBuilderPage } from './features/instructor/CourseBuilderPage';
 import { StudentManagementPage } from './features/instructor/StudentManagementPage';
 import { TeachingToolsPage } from './features/instructor/TeachingToolsPage';
 import { InstructorProfilePage } from './features/instructor/InstructorProfilePage';
+import { PublicInstructorProfilePage } from './features/instructor/PublicInstructorProfilePage';
 import { EarningsPage } from './features/instructor/EarningsPage';
 import { InstructorQuizManagementPage } from './features/instructor/InstructorQuizManagementPage';
 import { InstructorQuestionBankPage } from './features/instructor/InstructorQuestionBankPage';
@@ -181,7 +182,7 @@ function App() {
           <Route path="tags" element={<TagsPage />} />
           <Route path="tags/:id" element={<TagDetailsPage />} />
           <Route path="instructors" element={<InstructorDirectoryPage />} />
-          <Route path="instructors/:slug" element={<InstructorProfilePage />} />
+          <Route path="instructors/:slug" element={<PublicInstructorProfilePage />} />
           <Route path="pricing" element={<PricingPage />} />
           <Route path="membership" element={<MembershipPage />} />
           <Route path="contact" element={<ContactPage />} />

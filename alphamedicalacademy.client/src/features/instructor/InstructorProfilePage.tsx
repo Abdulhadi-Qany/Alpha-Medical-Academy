@@ -1,74 +1,169 @@
-import { useCallback, useEffect, useState } from 'react';
-import './instructor.css';
-import { getInstructorProfile, updateInstructorProfile } from './instructorApi';
-import type { InstructorProfile, InstructorStatus, RevenueShareType } from './instructorApi';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useToastHelpers } from '../../components/ui/ToastProvider';
+import {
+  getInstructorProfile,
+  updateInstructorProfile,
+  uploadInstructorProfileImage,
+  removeInstructorProfileImage,
+  uploadInstructorProfileCover,
+  removeInstructorProfileCover,
+  getInstructorProfileCompletion,
+  getInstructorProfileVerifications,
+  createInstructorProfileVerification,
+  submitInstructorProfileForReview,
+  getInstructorProfileVisibility,
+  updateInstructorProfileVisibility,
+} from './instructorApi';
+import type { InstructorProfile, InstructorProfileCompletion, InstructorProfileVerification } from './instructorApi';
+import './InstructorProfilePage.css';
+
+const TABS = ['overview', 'experience', 'research', 'courses', 'verification', 'visibility'] as const;
+type Tab = typeof TABS[number];
+
+function safeParseArray(value: string | null | undefined): string[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed.map((x) => String(x)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function toJsonOrKeep(value: string, original: string | null | undefined): string {
+  // Keep the edited text as-is; if it is invalid JSON keep original to avoid data loss.
+  try {
+    JSON.parse(value);
+    return value;
+  } catch {
+    return original ?? value;
+  }
+}
+
+interface FormState {
+  name: string;
+  headline: string;
+  bio: string;
+  shortIntroduction: string;
+  shortIntroductionFa: string;
+  shortIntroductionPs: string;
+  bioFa: string;
+  bioPs: string;
+  avatarUrl: string;
+  department: string;
+  professionalTitle: string;
+  currentAcademicPosition: string;
+  professionalDesignation: string;
+  primarySpecialization: string;
+  secondarySpecializations: string[];
+  currentInstitution: string;
+  countryOfPractice: string;
+  yearsOfExperience: string;
+  professionalMission: string;
+  careerOverview: string;
+  teachingPhilosophy: string;
+  clinicalInterests: string[];
+  academicInterests: string[];
+  researchInterests: string[];
+  specialties: string[];
+  educationJson: string;
+  experienceJson: string;
+  certifications: string[];
+  languages: string[];
+  officeHoursJson: string;
+  portfolioUrl: string;
+  linkedInUrl: string;
+  researchGateUrl: string;
+  googleScholarUrl: string;
+  websiteUrl: string;
+  acceptsStudents: boolean;
+}
+
+function emptyForm(): FormState {
+  return {
+    name: '', headline: '', bio: '', shortIntroduction: '', shortIntroductionFa: '', shortIntroductionPs: '',
+    bioFa: '', bioPs: '', avatarUrl: '', department: '', professionalTitle: '', currentAcademicPosition: '',
+    professionalDesignation: '', primarySpecialization: '', secondarySpecializations: [], currentInstitution: '',
+    countryOfPractice: '', yearsOfExperience: '', professionalMission: '', careerOverview: '', teachingPhilosophy: '',
+    clinicalInterests: [], academicInterests: [], researchInterests: [], specialties: [], educationJson: '',
+    experienceJson: '', certifications: [], languages: [], officeHoursJson: '', portfolioUrl: '', linkedInUrl: '',
+    researchGateUrl: '', googleScholarUrl: '', websiteUrl: '', acceptsStudents: true,
+  };
+}
+
+function fromProfile(p: InstructorProfile): FormState {
+  return {
+    name: p.name || '',
+    headline: p.headline || '',
+    bio: p.bio || '',
+    shortIntroduction: p.shortIntroduction || '',
+    shortIntroductionFa: p.shortIntroductionFa || '',
+    shortIntroductionPs: p.shortIntroductionPs || '',
+    bioFa: p.bioFa || '',
+    bioPs: p.bioPs || '',
+    avatarUrl: p.avatarUrl || '',
+    department: p.department || '',
+    professionalTitle: p.professionalTitle || '',
+    currentAcademicPosition: p.currentAcademicPosition || '',
+    professionalDesignation: p.professionalDesignation || '',
+    primarySpecialization: p.primarySpecialization || '',
+    secondarySpecializations: safeParseArray(p.secondarySpecializationsJson),
+    currentInstitution: p.currentInstitution || '',
+    countryOfPractice: p.countryOfPractice || '',
+    yearsOfExperience: p.yearsOfExperience != null ? String(p.yearsOfExperience) : '',
+    professionalMission: p.professionalMission || '',
+    careerOverview: p.careerOverview || '',
+    teachingPhilosophy: p.teachingPhilosophy || '',
+    clinicalInterests: safeParseArray(p.clinicalInterestsJson),
+    academicInterests: safeParseArray(p.academicInterestsJson),
+    researchInterests: safeParseArray(p.researchInterestsJson),
+    specialties: safeParseArray(p.specialtiesJson),
+    educationJson: p.educationJson || '',
+    experienceJson: p.experienceJson || '',
+    certifications: safeParseArray(p.certificationsJson),
+    languages: safeParseArray(p.languagesJson),
+    officeHoursJson: p.officeHoursJson || '',
+    portfolioUrl: p.portfolioUrl || '',
+    linkedInUrl: p.linkedInUrl || '',
+    researchGateUrl: p.researchGateUrl || '',
+    googleScholarUrl: p.googleScholarUrl || '',
+    websiteUrl: p.websiteUrl || '',
+    acceptsStudents: p.acceptsStudents,
+  };
+}
 
 export function InstructorProfilePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = (searchParams.get('tab') as Tab) || 'overview';
+  const setTab = (t: Tab) => setSearchParams({ tab: t });
+
   const [profile, setProfile] = useState<InstructorProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState<FormState>(emptyForm());
+  const [completion, setCompletion] = useState<InstructorProfileCompletion | null>(null);
+  const [verifications, setVerifications] = useState<InstructorProfileVerification[]>([]);
+  const [visibilityJson, setVisibilityJson] = useState<string>('');
+  const toast = useToastHelpers();
 
-  const [form, setForm] = useState({
-    name: '',
-    headline: '',
-    bio: '',
-    avatarUrl: '',
-    department: '',
-    specialtiesJson: '',
-    educationJson: '',
-    experienceJson: '',
-    certificationsJson: '',
-    teachingPhilosophy: '',
-    portfolioUrl: '',
-    linkedInUrl: '',
-    researchGateUrl: '',
-    googleScholarUrl: '',
-    websiteUrl: '',
-    languagesJson: '',
-    officeHoursJson: '',
-    status: 'Active' as InstructorStatus,
-    isPublished: true,
-    acceptsStudents: true,
-    revenueShareType: 'Percentage' as RevenueShareType,
-    revenueShareValue: '30',
-    revenueShareCurrency: 'USD'
-  });
-
-  const loadProfile = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await getInstructorProfile();
-      setProfile(data);
-      if (data) {
-        setForm({
-          name: data.name,
-          headline: data.headline,
-          bio: data.bio,
-          avatarUrl: data.avatarUrl || '',
-          department: data.department,
-          specialtiesJson: data.specialtiesJson || '',
-          educationJson: data.educationJson || '',
-          experienceJson: data.experienceJson || '',
-          certificationsJson: data.certificationsJson || '',
-          teachingPhilosophy: data.teachingPhilosophy || '',
-          portfolioUrl: data.portfolioUrl || '',
-          linkedInUrl: data.linkedInUrl || '',
-          researchGateUrl: data.researchGateUrl || '',
-          googleScholarUrl: data.googleScholarUrl || '',
-          websiteUrl: data.websiteUrl || '',
-          languagesJson: data.languagesJson || '',
-          officeHoursJson: data.officeHoursJson || '',
-          status: data.status,
-          isPublished: data.isPublished,
-          acceptsStudents: data.acceptsStudents,
-          revenueShareType: data.revenueShareType,
-          revenueShareValue: String(data.revenueShareValue),
-          revenueShareCurrency: data.revenueShareCurrency
-        });
-      }
+      const [p, c, v, vis] = await Promise.all([
+        getInstructorProfile(),
+        getInstructorProfileCompletion().catch(() => null),
+        getInstructorProfileVerifications().catch(() => []),
+        getInstructorProfileVisibility().catch(() => null),
+      ]);
+      setProfile(p);
+      setForm(fromProfile(p));
+      setCompletion(c);
+      setVerifications(v);
+      setVisibilityJson(vis?.publicVisibilityJson || '');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load profile');
     } finally {
@@ -76,196 +171,464 @@ export function InstructorProfilePage() {
     }
   }, []);
 
-  useEffect(() => { void loadProfile(); }, [loadProfile]);
+  useEffect(() => { void load(); }, [load]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const missingForSubmit = useMemo(() => {
+    if (!profile) return [];
+    const m: string[] = [];
+    if (!form.name.trim()) m.push('name');
+    if (!form.headline.trim()) m.push('headline');
+    if (!form.department.trim()) m.push('department');
+    if (!form.bio.trim()) m.push('biography');
+    return m;
+  }, [form, profile]);
+
+  const handleSave = async () => {
+    if (!profile) return;
+    setSaving(true);
     setError(null);
-    setSuccess(null);
     try {
       const updated = await updateInstructorProfile({
-        ...form,
-        revenueShareValue: parseFloat(form.revenueShareValue) || 0
+        name: form.name,
+        headline: form.headline,
+        bio: form.bio,
+        shortIntroduction: form.shortIntroduction,
+        shortIntroductionFa: form.shortIntroductionFa,
+        shortIntroductionPs: form.shortIntroductionPs,
+        bioFa: form.bioFa,
+        bioPs: form.bioPs,
+        avatarUrl: form.avatarUrl,
+        department: form.department,
+        professionalTitle: form.professionalTitle,
+        currentAcademicPosition: form.currentAcademicPosition,
+        professionalDesignation: form.professionalDesignation,
+        primarySpecialization: form.primarySpecialization,
+        secondarySpecializationsJson: JSON.stringify(form.secondarySpecializations),
+        currentInstitution: form.currentInstitution,
+        countryOfPractice: form.countryOfPractice,
+        yearsOfExperience: form.yearsOfExperience ? Number(form.yearsOfExperience) : null,
+        professionalMission: form.professionalMission,
+        careerOverview: form.careerOverview,
+        clinicalInterestsJson: JSON.stringify(form.clinicalInterests),
+        academicInterestsJson: JSON.stringify(form.academicInterests),
+        researchInterestsJson: JSON.stringify(form.researchInterests),
+        specialtiesJson: JSON.stringify(form.specialties),
+        educationJson: toJsonOrKeep(form.educationJson, profile.educationJson),
+        experienceJson: toJsonOrKeep(form.experienceJson, profile.experienceJson),
+        certificationsJson: JSON.stringify(form.certifications),
+        teachingPhilosophy: form.teachingPhilosophy,
+        portfolioUrl: form.portfolioUrl,
+        linkedInUrl: form.linkedInUrl,
+        researchGateUrl: form.researchGateUrl,
+        googleScholarUrl: form.googleScholarUrl,
+        websiteUrl: form.websiteUrl,
+        languagesJson: JSON.stringify(form.languages),
+        officeHoursJson: toJsonOrKeep(form.officeHoursJson, profile.officeHoursJson),
+        acceptsStudents: form.acceptsStudents,
       });
       setProfile(updated);
-      setSuccess('Profile updated successfully');
+      setForm(fromProfile(updated));
       setEditing(false);
+      toast.success('Profile updated');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update profile');
+      toast.error(err instanceof Error ? err.message : 'Failed to update profile');
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleCancel = () => {
-    if (profile) {
-      setForm({
-        name: profile.name,
-        headline: profile.headline,
-        bio: profile.bio,
-        avatarUrl: profile.avatarUrl || '',
-        department: profile.department,
-        specialtiesJson: profile.specialtiesJson || '',
-        educationJson: profile.educationJson || '',
-        experienceJson: profile.experienceJson || '',
-        certificationsJson: profile.certificationsJson || '',
-        teachingPhilosophy: profile.teachingPhilosophy || '',
-        portfolioUrl: profile.portfolioUrl || '',
-        linkedInUrl: profile.linkedInUrl || '',
-        researchGateUrl: profile.researchGateUrl || '',
-        googleScholarUrl: profile.googleScholarUrl || '',
-        websiteUrl: profile.websiteUrl || '',
-        languagesJson: profile.languagesJson || '',
-        officeHoursJson: profile.officeHoursJson || '',
-        status: profile.status,
-        isPublished: profile.isPublished,
-        acceptsStudents: profile.acceptsStudents,
-        revenueShareType: profile.revenueShareType,
-        revenueShareValue: String(profile.revenueShareValue),
-        revenueShareCurrency: profile.revenueShareCurrency
-      });
-    }
+    if (profile) setForm(fromProfile(profile));
     setEditing(false);
   };
 
-  if (loading) return <div className="financial-empty">Loading profile…</div>;
-  if (!profile) return <div className="financial-empty">No instructor profile found.</div>;
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { toast.error('Image must be 10 MB or less'); return; }
+    try {
+      const res = await uploadInstructorProfileImage(file);
+      setForm((f) => ({ ...f, avatarUrl: res.avatarUrl }));
+      if (profile) setProfile({ ...profile, avatarUrl: res.avatarUrl });
+      toast.success('Image uploaded');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Upload failed');
+    }
+  };
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) { toast.error('Cover must be 15 MB or less'); return; }
+    try {
+      const res = await uploadInstructorProfileCover(file);
+      if (profile) setProfile({ ...profile, coverImageUrl: res.coverImageUrl });
+      toast.success('Cover uploaded');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Upload failed');
+    }
+  };
+
+  const handleSubmitForReview = async () => {
+    if (missingForSubmit.length > 0) {
+      toast.warning(`Missing: ${missingForSubmit.join(', ')}`);
+      return;
+    }
+    try {
+      const updated = await submitInstructorProfileForReview();
+      setProfile(updated);
+      toast.success('Submitted for review');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Submit failed');
+    }
+  };
+
+  const handleSaveVisibility = async () => {
+    try {
+      await updateInstructorProfileVisibility(visibilityJson);
+      toast.success('Visibility saved');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Save failed');
+    }
+  };
+
+  const addChip = (field: keyof FormState, value: string) => {
+    if (!value.trim()) return;
+    setForm((f) => {
+      const arr = f[field] as string[];
+      if (arr.includes(value.trim())) return f;
+      return { ...f, [field]: [...arr, value.trim()] };
+    });
+  };
+
+  const removeChip = (field: keyof FormState, value: string) => {
+    setForm((f) => ({ ...f, [field]: (f[field] as string[]).filter((x) => x !== value) }));
+  };
+
+  if (loading) return <div className="profile-page"><div className="profile-loading">Loading…</div></div>;
+  if (error && !profile) return <div className="profile-page"><div className="profile-error" role="alert">{error}</div></div>;
+  if (!profile) return <div className="profile-page"><div className="profile-empty">No profile found.</div></div>;
+
+  const suspended = profile.status === 'Suspended';
 
   return (
-    <main className="checkout-page">
-      <div className="eyebrow">Teaching</div>
-      <h1>Instructor Profile</h1>
-      <p className="admin-lead">Manage your professional profile, qualifications, and revenue sharing settings.</p>
+    <div className="profile-page">
+      <div className="profile-breadcrumb">Instructor / Profile</div>
 
-      {error && <p className="catalog-error" role="alert">{error}</p>}
-      {success && <p className="promo-feedback is-success" role="status">{success}</p>}
-
-      <div className="instructor-toolbar">
-        {editing ? (
-          <>
-            <button className="button button-primary" type="button" onClick={() => { setEditing(false); }}>Save</button>
-            <button className="button button-outline" type="button" onClick={handleCancel}>Cancel</button>
-          </>
-        ) : (
-          <button className="button button-primary" type="button" onClick={() => setEditing(true)}>Edit Profile</button>
-        )}
-      </div>
-
-      {profile.avatarUrl && (
-        <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-          <img src={profile.avatarUrl} alt={profile.name} style={{ width: '120px', height: '120px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--border, #e2e8f0)' }} />
-          <p style={{ marginTop: '0.5rem', color: '#64748b' }}>{profile.name}</p>
-          <p style={{ color: '#94a3b8' }}>@{profile.slug}</p>
-        </div>
-      )}
-
-      <form className="instructor-form" onSubmit={handleSubmit}>
-        <h2 style={{ gridColumn: '1 / -1', marginBottom: '1rem' }}>Basic Information</h2>
-        <label className="field">Name
-          <input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required disabled={!editing} />
-        </label>
-        <label className="field full-width">Headline
-          <input value={form.headline} onChange={e => setForm({ ...form, headline: e.target.value })} disabled={!editing} />
-        </label>
-        <label className="field full-width">Avatar URL
-          <input value={form.avatarUrl} onChange={e => setForm({ ...form, avatarUrl: e.target.value })} disabled={!editing} placeholder="https://example.com/avatar.jpg" />
-        </label>
-        <label className="field full-width">Bio
-          <textarea value={form.bio} onChange={e => setForm({ ...form, bio: e.target.value })} rows={5} disabled={!editing} />
-        </label>
-
-        <h2 style={{ gridColumn: '1 / -1', margin: '1.5rem 0 1rem' }}>Professional Details</h2>
-        <label className="field">Department
-          <input value={form.department} onChange={e => setForm({ ...form, department: e.target.value })} disabled={!editing} />
-        </label>
-        <label className="field full-width">Specialties (JSON)
-          <textarea value={form.specialtiesJson} onChange={e => setForm({ ...form, specialtiesJson: e.target.value })} rows={3} disabled={!editing} placeholder='["Cardiology", "Medical Education"]' />
-        </label>
-        <label className="field full-width">Education (JSON)
-          <textarea value={form.educationJson} onChange={e => setForm({ ...form, educationJson: e.target.value })} rows={3} disabled={!editing} placeholder='[{"degree": "MD", "institution": "Harvard Medical School", "year": 2010}]' />
-        </label>
-        <label className="field full-width">Experience (JSON)
-          <textarea value={form.experienceJson} onChange={e => setForm({ ...form, experienceJson: e.target.value })} rows={3} disabled={!editing} placeholder='[{"role": "Professor", "institution": "Harvard", "years": "2015-present"}]' />
-        </label>
-        <label className="field full-width">Certifications (JSON)
-          <textarea value={form.certificationsJson} onChange={e => setForm({ ...form, certificationsJson: e.target.value })} rows={3} disabled={!editing} placeholder='["Board Certified Cardiologist", "Fellow AHA"]' />
-        </label>
-        <label className="field full-width">Teaching Philosophy
-          <textarea value={form.teachingPhilosophy} onChange={e => setForm({ ...form, teachingPhilosophy: e.target.value })} rows={4} disabled={!editing} />
-        </label>
-        <label className="field full-width">Languages (JSON)
-          <textarea value={form.languagesJson} onChange={e => setForm({ ...form, languagesJson: e.target.value })} rows={3} disabled={!editing} placeholder='["English", "Spanish", "French"]' />
-        </label>
-        <label className="field full-width">Office Hours (JSON)
-          <textarea value={form.officeHoursJson} onChange={e => setForm({ ...form, officeHoursJson: e.target.value })} rows={3} disabled={!editing} placeholder='[{"day": "Monday", "start": "09:00", "end": "12:00", "timezone": "UTC"}]' />
-        </label>
-
-        <h2 style={{ gridColumn: '1 / -1', margin: '1.5rem 0 1rem' }}>Professional Links</h2>
-        <label className="field full-width">Portfolio URL
-          <input value={form.portfolioUrl} onChange={e => setForm({ ...form, portfolioUrl: e.target.value })} disabled={!editing} placeholder="https://yourportfolio.com" />
-        </label>
-        <label className="field">LinkedIn
-          <input value={form.linkedInUrl} onChange={e => setForm({ ...form, linkedInUrl: e.target.value })} disabled={!editing} placeholder="https://linkedin.com/in/..." />
-        </label>
-        <label className="field">ResearchGate
-          <input value={form.researchGateUrl} onChange={e => setForm({ ...form, researchGateUrl: e.target.value })} disabled={!editing} placeholder="https://researchgate.net/profile/..." />
-        </label>
-        <label className="field">Google Scholar
-          <input value={form.googleScholarUrl} onChange={e => setForm({ ...form, googleScholarUrl: e.target.value })} disabled={!editing} placeholder="https://scholar.google.com/citations?user=..." />
-        </label>
-        <label className="field">Website
-          <input value={form.websiteUrl} onChange={e => setForm({ ...form, websiteUrl: e.target.value })} disabled={!editing} placeholder="https://yourwebsite.com" />
-        </label>
-
-        <h2 style={{ gridColumn: '1 / -1', margin: '1.5rem 0 1rem' }}>Settings</h2>
-        <label className="field">Status
-          <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value as 'Active' | 'Inactive' | 'Suspended' | 'OnLeave' })} disabled={!editing}>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-            <option value="Suspended">Suspended</option>
-            <option value="OnLeave">On Leave</option>
-          </select>
-        </label>
-        <label className="checkbox-field">Published
-          <input type="checkbox" checked={form.isPublished} onChange={e => setForm({ ...form, isPublished: e.target.checked })} disabled={!editing} />
-        </label>
-        <label className="checkbox-field">Accepts Students
-          <input type="checkbox" checked={form.acceptsStudents} onChange={e => setForm({ ...form, acceptsStudents: e.target.checked })} disabled={!editing} />
-        </label>
-
-        <h2 style={{ gridColumn: '1 / -1', margin: '1.5rem 0 1rem' }}>Revenue Sharing</h2>
-        <label className="field">Type
-          <select value={form.revenueShareType} onChange={e => setForm({ ...form, revenueShareType: e.target.value as 'FixedAmount' | 'Percentage' })} disabled={!editing}>
-            <option value="Percentage">Percentage</option>
-            <option value="FixedAmount">Fixed Amount</option>
-          </select>
-        </label>
-        <label className="field">Value
-          <input type="number" step="0.01" value={form.revenueShareValue} onChange={e => setForm({ ...form, revenueShareValue: e.target.value })} disabled={!editing} />
-        </label>
-        <label className="field">Currency
-          <input value={form.revenueShareCurrency} onChange={e => setForm({ ...form, revenueShareCurrency: e.target.value })} disabled={!editing} />
-        </label>
-
-        {editing && (
-          <div className="instructor-actions" style={{ gridColumn: '1 / -1', marginTop: '1rem' }}>
-            <button className="button button-primary" type="submit">Save Changes</button>
-            <button className="button button-outline" type="button" onClick={handleCancel}>Cancel</button>
-          </div>
-        )}
-      </form>
-
-      {!editing && (
-        <div style={{ marginTop: '2rem', padding: '1rem', background: '#f8fafc', borderRadius: '0.75rem' }}>
-          <h3>Public Profile</h3>
-          <p style={{ color: '#64748b', fontSize: '0.9rem' }}>
-            Your public profile is accessible at: <code style={{ background: '#e2e8f0', padding: '0.2rem 0.4rem', borderRadius: '0.25rem' }}>/instructor/profile/public/{profile.slug}</code>
-          </p>
-          {profile.isPublished ? (
-            <span className="promo-badge badge-active">Published</span>
-          ) : (
-            <span className="promo-badge badge-draft">Not Published</span>
+      <header className="profile-hero-card">
+        <div className="profile-cover" style={{ backgroundImage: profile.coverImageUrl ? `url(${profile.coverImageUrl})` : undefined }}>
+          {editing && (
+            <div className="profile-cover-actions">
+              <label className="button button-outline button-sm">
+                Upload cover
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={handleCoverUpload} />
+              </label>
+              {profile.coverImageUrl && (
+                <button className="button button-quiet button-sm" type="button" onClick={() => removeInstructorProfileCover().then(() => setProfile({ ...profile, coverImageUrl: null })).catch(() => {})}>Remove</button>
+              )}
+            </div>
           )}
         </div>
+        <div className="profile-hero-body">
+          <div className="profile-avatar-wrap">
+            {form.avatarUrl ? (
+              <img className="profile-avatar-img" src={form.avatarUrl} alt={profile.name} />
+            ) : (
+              <div className="profile-avatar" aria-hidden="true">{profile.name.slice(0, 2).toUpperCase()}</div>
+            )}
+            {editing && (
+              <div className="profile-avatar-actions">
+                <label className="button button-outline button-sm">
+                  Upload image
+                  <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={handleImageUpload} />
+                </label>
+                {form.avatarUrl && (
+                  <button className="button button-quiet button-sm" type="button" onClick={() => { removeInstructorProfileImage().then(() => { setForm((f) => ({ ...f, avatarUrl: '' })); if (profile) setProfile({ ...profile, avatarUrl: null }); }).catch(() => {}); }}>Remove</button>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="profile-hero-text">
+            <h1>{profile.name}</h1>
+            <p className="profile-professional-title">{profile.professionalTitle || profile.headline}</p>
+            <p className="profile-meta">{profile.currentInstitution || profile.department} · {profile.countryOfPractice}</p>
+            <div className="profile-badges">
+              {profile.isVerified && <span className="badge badge-verified">Verified</span>}
+              <span className="badge badge-state">{profile.publicationState}</span>
+            </div>
+          </div>
+          <div className="profile-hero-actions">
+            {editing ? (
+              <>
+                <button className="button button-primary" type="button" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+                <button className="button button-outline" type="button" onClick={handleCancel} disabled={saving}>Cancel</button>
+              </>
+            ) : (
+              <>
+                <button className="button button-primary" type="button" onClick={() => setEditing(true)} disabled={suspended}>Edit profile</button>
+                {profile.isPublished && (
+                  <a className="button button-outline" href={`/instructors/${profile.slug}`} target="_blank" rel="noreferrer">View public profile</a>
+                )}
+                <button className="button button-outline" type="button" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/instructors/${profile.slug}`); toast.success('Link copied'); }}>Copy link</button>
+                <button className="button button-outline" type="button" onClick={handleSubmitForReview} disabled={suspended}>Submit for review</button>
+              </>
+            )}
+          </div>
+        </div>
+        {suspended && <p className="profile-warning">This profile is suspended and cannot be edited.</p>}
+        {missingForSubmit.length > 0 && !editing && (
+          <p className="profile-hint">Before submitting, complete: {missingForSubmit.join(', ')}.</p>
+        )}
+      </header>
+
+      <section className="profile-summary-grid">
+        <div className="profile-card summary-card">
+          <h3>Profile completion</h3>
+          <div className="summary-value">{completion?.percentage ?? '—'}%</div>
+        </div>
+        <div className="profile-card summary-card">
+          <h3>Assigned courses</h3>
+          <div className="summary-value">{profile.courseAssignments?.length ?? 0}</div>
+        </div>
+        <div className="profile-card summary-card">
+          <h3>Years of experience</h3>
+          <div className="summary-value">{profile.yearsOfExperience ?? '—'}</div>
+        </div>
+        <div className="profile-card summary-card">
+          <h3>Verification</h3>
+          <div className="summary-value">{profile.isVerified ? 'Verified' : 'Not verified'}</div>
+        </div>
+      </section>
+
+      <nav className="profile-tabs" role="tablist" aria-label="Profile sections">
+        {TABS.map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={`profile-tab ${tab === t ? 'active' : ''}`} onClick={() => setTab(t)}>{t}</button>
+        ))}
+      </nav>
+
+      <div className="profile-layout">
+        <main className="profile-main">
+          {tab === 'overview' && (
+            <>
+              <section className="profile-card">
+                <h2>About</h2>
+                <label className="field"><span>Short introduction</span>
+                  <input value={form.shortIntroduction} onChange={(e) => setForm({ ...form, shortIntroduction: e.target.value })} disabled={!editing} />
+                </label>
+                <label className="field"><span>Biography</span>
+                  <textarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} disabled={!editing} rows={5} />
+                </label>
+                <label className="field"><span>Professional mission</span>
+                  <textarea value={form.professionalMission} onChange={(e) => setForm({ ...form, professionalMission: e.target.value })} disabled={!editing} rows={3} />
+                </label>
+                <label className="field"><span>Career overview</span>
+                  <textarea value={form.careerOverview} onChange={(e) => setForm({ ...form, careerOverview: e.target.value })} disabled={!editing} rows={3} />
+                </label>
+                <label className="field"><span>Teaching philosophy</span>
+                  <textarea value={form.teachingPhilosophy} onChange={(e) => setForm({ ...form, teachingPhilosophy: e.target.value })} disabled={!editing} rows={3} />
+                </label>
+              </section>
+              <section className="profile-card">
+                <h2>Expertise</h2>
+                <label className="field"><span>Primary specialization</span>
+                  <input value={form.primarySpecialization} onChange={(e) => setForm({ ...form, primarySpecialization: e.target.value })} disabled={!editing} />
+                </label>
+                <ChipEditor label="Secondary specializations" values={form.secondarySpecializations} onAdd={(v) => addChip('secondarySpecializations', v)} onRemove={(v) => removeChip('secondarySpecializations', v)} disabled={!editing} />
+                <ChipEditor label="Specialties" values={form.specialties} onAdd={(v) => addChip('specialties', v)} onRemove={(v) => removeChip('specialties', v)} disabled={!editing} />
+              </section>
+              <section className="profile-card">
+                <h2>Interests</h2>
+                <ChipEditor label="Clinical" values={form.clinicalInterests} onAdd={(v) => addChip('clinicalInterests', v)} onRemove={(v) => removeChip('clinicalInterests', v)} disabled={!editing} />
+                <ChipEditor label="Academic" values={form.academicInterests} onAdd={(v) => addChip('academicInterests', v)} onRemove={(v) => removeChip('academicInterests', v)} disabled={!editing} />
+                <ChipEditor label="Research" values={form.researchInterests} onAdd={(v) => addChip('researchInterests', v)} onRemove={(v) => removeChip('researchInterests', v)} disabled={!editing} />
+              </section>
+            </>
+          )}
+
+          {tab === 'experience' && (
+            <>
+              <section className="profile-card">
+                <h2>Professional details</h2>
+                <div className="field-grid">
+                  <label className="field"><span>Name</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>Professional title</span><input value={form.professionalTitle} onChange={(e) => setForm({ ...form, professionalTitle: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>Department</span><input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>Current institution</span><input value={form.currentInstitution} onChange={(e) => setForm({ ...form, currentInstitution: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>Country of practice</span><input value={form.countryOfPractice} onChange={(e) => setForm({ ...form, countryOfPractice: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>Years of experience</span><input type="number" value={form.yearsOfExperience} onChange={(e) => setForm({ ...form, yearsOfExperience: e.target.value })} disabled={!editing} /></label>
+                </div>
+                <label className="field"><span>Dari short introduction</span><input dir="rtl" value={form.shortIntroductionFa} onChange={(e) => setForm({ ...form, shortIntroductionFa: e.target.value })} disabled={!editing} /></label>
+                <label className="field"><span>Pashto short introduction</span><input dir="rtl" value={form.shortIntroductionPs} onChange={(e) => setForm({ ...form, shortIntroductionPs: e.target.value })} disabled={!editing} /></label>
+                <label className="field"><span>Dari biography</span><textarea dir="rtl" value={form.bioFa} onChange={(e) => setForm({ ...form, bioFa: e.target.value })} disabled={!editing} rows={4} /></label>
+                <label className="field"><span>Pashto biography</span><textarea dir="rtl" value={form.bioPs} onChange={(e) => setForm({ ...form, bioPs: e.target.value })} disabled={!editing} rows={4} /></label>
+              </section>
+              <section className="profile-card">
+                <h2>Education (JSON)</h2>
+                <textarea value={form.educationJson} onChange={(e) => setForm({ ...form, educationJson: e.target.value })} disabled={!editing} rows={5} />
+              </section>
+              <section className="profile-card">
+                <h2>Experience (JSON)</h2>
+                <textarea value={form.experienceJson} onChange={(e) => setForm({ ...form, experienceJson: e.target.value })} disabled={!editing} rows={5} />
+              </section>
+              <section className="profile-card">
+                <h2>Certifications</h2>
+                <ChipEditor label="Certifications" values={form.certifications} onAdd={(v) => addChip('certifications', v)} onRemove={(v) => removeChip('certifications', v)} disabled={!editing} />
+              </section>
+              <section className="profile-card">
+                <h2>Languages</h2>
+                <ChipEditor label="Languages" values={form.languages} onAdd={(v) => addChip('languages', v)} onRemove={(v) => removeChip('languages', v)} disabled={!editing} />
+              </section>
+              <section className="profile-card">
+                <h2>Office hours (JSON)</h2>
+                <textarea value={form.officeHoursJson} onChange={(e) => setForm({ ...form, officeHoursJson: e.target.value })} disabled={!editing} rows={4} />
+              </section>
+            </>
+          )}
+
+          {tab === 'research' && (
+            <section className="profile-card">
+              <h2>Research and publications</h2>
+              <p className="muted">Research interests, publications and achievements are managed through their own records.</p>
+              <ChipEditor label="Research interests" values={form.researchInterests} onAdd={(v) => addChip('researchInterests', v)} onRemove={(v) => removeChip('researchInterests', v)} disabled={!editing} />
+            </section>
+          )}
+
+          {tab === 'courses' && (
+            <section className="profile-card">
+              <h2>Assigned courses</h2>
+              {profile.courseAssignments?.length ? (
+                <ul className="course-list">
+                  {profile.courseAssignments.map((c) => (
+                    <li key={c.id}>
+                      <a href={`/instructor/courses/${c.courseId}`}>{c.courseId}</a>
+                      <span className="muted"> · {c.role}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted">No courses assigned.</p>
+              )}
+            </section>
+          )}
+
+          {tab === 'verification' && (
+            <section className="profile-card">
+              <h2>Verification requests</h2>
+              <ul className="verification-list">
+                {verifications.map((v) => (
+                  <li key={v.id}>
+                    <strong>{v.verificationCategory}</strong>: {v.claimedValue}
+                    <span className="muted"> · {v.status} · {new Date(v.submittedAtUtc).toLocaleDateString()}</span>
+                    {v.notes && <div className="muted">{v.notes}</div>}
+                  </li>
+                ))}
+              </ul>
+              {editing && (
+                <VerificationForm onCreated={(v) => setVerifications((prev) => [v, ...prev])} />
+              )}
+            </section>
+          )}
+
+          {tab === 'visibility' && (
+            <>
+              <section className="profile-card">
+                <h2>Visibility</h2>
+                <label className="field"><span>Visibility JSON</span>
+                  <textarea value={visibilityJson} onChange={(e) => setVisibilityJson(e.target.value)} rows={4} />
+                </label>
+                <button className="button button-primary" type="button" onClick={handleSaveVisibility}>Save visibility</button>
+              </section>
+              <section className="profile-card">
+                <h2>Account (read-only)</h2>
+                <div className="field-grid">
+                  <div className="field"><span>Status</span><input value={profile.status} readOnly /></div>
+                  <div className="field"><span>Published</span><input value={String(profile.isPublished)} readOnly /></div>
+                  <div className="field"><span>Revenue share type</span><input value={profile.revenueShareType} readOnly /></div>
+                  <div className="field"><span>Revenue share value</span><input value={String(profile.revenueShareValue)} readOnly /></div>
+                  <div className="field"><span>Currency</span><input value={profile.revenueShareCurrency} readOnly /></div>
+                </div>
+              </section>
+              <section className="profile-card">
+                <h2>Professional links</h2>
+                <div className="field-grid">
+                  <label className="field"><span>Portfolio</span><input value={form.portfolioUrl} onChange={(e) => setForm({ ...form, portfolioUrl: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>LinkedIn</span><input value={form.linkedInUrl} onChange={(e) => setForm({ ...form, linkedInUrl: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>ResearchGate</span><input value={form.researchGateUrl} onChange={(e) => setForm({ ...form, researchGateUrl: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>Google Scholar</span><input value={form.googleScholarUrl} onChange={(e) => setForm({ ...form, googleScholarUrl: e.target.value })} disabled={!editing} /></label>
+                  <label className="field"><span>Website</span><input value={form.websiteUrl} onChange={(e) => setForm({ ...form, websiteUrl: e.target.value })} disabled={!editing} /></label>
+                </div>
+                <label className="checkbox-field"><input type="checkbox" checked={form.acceptsStudents} onChange={(e) => setForm({ ...form, acceptsStudents: e.target.checked })} disabled={!editing} /> Accepts students</label>
+              </section>
+            </>
+          )}
+        </main>
+        <aside className="profile-side">
+          <section className="profile-card">
+            <h2>Completion checklist</h2>
+            {completion?.checks?.map((c) => (
+              <div key={c.name} className="check-row">
+                <span className={c.complete ? 'check-ok' : 'check-missing'}>{c.complete ? '✓' : '○'}</span>
+                <span>{c.name}</span>
+              </div>
+            ))}
+          </section>
+          <section className="profile-card">
+            <h2>Languages</h2>
+            <ChipEditor label="Languages" values={form.languages} onAdd={(v) => addChip('languages', v)} onRemove={(v) => removeChip('languages', v)} disabled={!editing} />
+          </section>
+        </aside>
+      </div>
+
+      {error && <div className="profile-error" role="alert">{error}</div>}
+    </div>
+  );
+}
+
+function ChipEditor({ label, values, onAdd, onRemove, disabled }: { label: string; values: string[]; onAdd: (v: string) => void; onRemove: (v: string) => void; disabled: boolean }) {
+  const [input, setInput] = useState('');
+  return (
+    <div className="chip-editor">
+      <span className="field-label">{label}</span>
+      <div className="chips">
+        {values.map((v) => (
+          <span key={v} className="chip">
+            {v}
+            {!disabled && <button type="button" onClick={() => onRemove(v)} aria-label={`Remove ${v}`}>×</button>}
+          </span>
+        ))}
+      </div>
+      {!disabled && (
+        <div className="chip-input-row">
+          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={`Add ${label}`} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onAdd(input); setInput(''); } }} />
+          <button type="button" className="button button-outline button-sm" onClick={() => { onAdd(input); setInput(''); }}>Add</button>
+        </div>
       )}
-    </main>
+    </div>
+  );
+}
+
+function VerificationForm({ onCreated }: { onCreated: (v: InstructorProfileVerification) => void }) {
+  const [category, setCategory] = useState('');
+  const [value, setValue] = useState('');
+  const [notes, setNotes] = useState('');
+  const toast = useToastHelpers();
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const v = await createInstructorProfileVerification({ verificationCategory: category, claimedValue: value, notes });
+      onCreated(v);
+      setCategory(''); setValue(''); setNotes('');
+      toast.success('Verification added');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed');
+    }
+  };
+  return (
+    <form className="instructor-form" onSubmit={submit}>
+      <label className="field"><span>Category</span><input value={category} onChange={(e) => setCategory(e.target.value)} required /></label>
+      <label className="field"><span>Claimed value</span><input value={value} onChange={(e) => setValue(e.target.value)} required /></label>
+      <label className="field"><span>Notes</span><input value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+      <button className="button button-primary" type="submit">Add verification</button>
+    </form>
   );
 }

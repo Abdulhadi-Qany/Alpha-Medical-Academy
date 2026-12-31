@@ -124,6 +124,7 @@ export interface InstructorProfileUpdateRequest {
   websiteUrl: string;
   languagesJson: string;
   officeHoursJson: string;
+  acceptsStudents?: boolean;
   revenueShareValue?: number;
 }
 
@@ -897,6 +898,75 @@ export async function uploadInstructorProfileImage(file: File) {
 export async function removeInstructorProfileImage() {
   return apiRequest<void>(`${base}/profile/image`, { method: 'DELETE' });
 }
+
+
+export async function uploadInstructorProfileCover(file: File) {
+  const form = new FormData();
+  form.append('file', file);
+  return apiRequest<{ coverImageUrl: string }>(`${base}/profile/cover`, { method: 'POST', body: form });
+}
+
+export async function removeInstructorProfileCover() {
+  return apiRequest<void>(`${base}/profile/cover`, { method: 'DELETE' });
+}
+
+export interface InstructorProfileCompletion {
+  percentage: number;
+  publicationState: string;
+  isVerified: boolean;
+  verificationNotes: string | null;
+  missing: string[];
+  checks: { name: string; complete: boolean }[];
+}
+
+export async function getInstructorProfileCompletion() {
+  return apiRequest<InstructorProfileCompletion>(`${base}/profile/completion`);
+}
+
+export interface InstructorProfileVerification {
+  id: string;
+  instructorProfileId: string;
+  verificationCategory: string;
+  claimedValue: string;
+  supportingDocumentUrl: string | null;
+  notes: string | null;
+  status: string;
+  reviewedByUserId: string | null;
+  reviewedAtUtc: string | null;
+  reviewNotes: string | null;
+  submittedAtUtc: string;
+  createdAtUtc: string;
+  updatedAtUtc: string;
+}
+
+export async function getInstructorProfileVerifications() {
+  return apiRequest<InstructorProfileVerification[]>(`${base}/profile/verification`);
+}
+
+export async function createInstructorProfileVerification(input: { verificationCategory: string; claimedValue: string; supportingDocumentUrl?: string | null; notes?: string | null }) {
+  return apiRequest<InstructorProfileVerification>(`${base}/profile/verification`, { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateInstructorProfileVerification(id: string, input: { verificationCategory: string; claimedValue: string; supportingDocumentUrl?: string | null; notes?: string | null }) {
+  return apiRequest<InstructorProfileVerification>(`${base}/profile/verification/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export async function deleteInstructorProfileVerification(id: string) {
+  return apiRequest<void>(`${base}/profile/verification/${id}`, { method: 'DELETE' });
+}
+
+export async function getInstructorProfileVisibility() {
+  return apiRequest<{ publicVisibilityJson: string | null; publicationState: string; isPublished: boolean }>(`${base}/profile/visibility`);
+}
+
+export async function updateInstructorProfileVisibility(visibilityJson: string) {
+  return apiRequest<{ publicVisibilityJson: string | null }>(`${base}/profile/visibility`, { method: 'PUT', body: JSON.stringify({ visibilityJson }) });
+}
+
+export async function submitInstructorProfileForReview() {
+  return apiRequest<InstructorProfile>(`${base}/profile/submit-for-review`, { method: 'POST' });
+}
+
 
 export async function getEarnings(filter: any) {
   return apiRequest<{ items: InstructorEarnings[]; total: number; page: number; pageSize: number }>(
