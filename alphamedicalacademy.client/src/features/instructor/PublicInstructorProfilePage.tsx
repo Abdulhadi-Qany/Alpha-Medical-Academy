@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { getPublicInstructorProfile } from './instructorApi';
-import type { InstructorProfile } from './instructorApi';
+import type { PublicInstructorProfile } from './instructorApi';
 import './InstructorProfilePage.css';
+
+function safeParse(value: string | null): any[] {
+  if (!value) return [];
+  try { const p = JSON.parse(value); return Array.isArray(p) ? p : []; } catch { return []; }
+}
 
 export function PublicInstructorProfilePage() {
   const { slug } = useParams();
-  const [profile, setProfile] = useState<InstructorProfile | null>(null);
+  const [profile, setProfile] = useState<PublicInstructorProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,24 +29,104 @@ export function PublicInstructorProfilePage() {
   if (error) return <div className="profile-page"><div className="profile-error" role="alert">{error}</div></div>;
   if (!profile) return <div className="profile-page"><div className="profile-empty">Profile not found.</div></div>;
 
+  const specialties = safeParse(profile.specialtiesJson);
+  const education = safeParse(profile.educationJson);
+  const experience = safeParse(profile.experienceJson);
+
   return (
     <div className="profile-page">
-      <div className="profile-hero">
+      <div className="profile-hero-card">
         <div className="profile-cover" style={{ backgroundImage: profile.coverImageUrl ? `url(${profile.coverImageUrl})` : undefined }} />
         <div className="profile-hero-body">
-          <div className="profile-avatar" aria-hidden="true">{profile.name.slice(0, 2).toUpperCase()}</div>
-          <div>
+          <div className="profile-avatar-wrap">
+            {profile.avatarUrl ? (
+              <img className="profile-avatar-img" src={profile.avatarUrl} alt={profile.name} />
+            ) : (
+              <div className="profile-avatar" aria-hidden="true">{profile.name.slice(0, 2).toUpperCase()}</div>
+            )}
+          </div>
+          <div className="profile-hero-text">
             <h1>{profile.name}</h1>
-            <p className="profile-title">{profile.professionalTitle || profile.headline}</p>
-            <p className="profile-meta">{profile.currentInstitution || profile.department} · {profile.countryOfPractice}</p>
+            <p className="profile-professional-title">{profile.professionalDesignation || profile.headline}</p>
+            <p className="profile-meta">{profile.department} · {profile.primarySpecialization}</p>
+            <div className="profile-badges">
+              {profile.isVerified && <span className="badge badge-verified">Verified</span>}
+            </div>
           </div>
         </div>
       </div>
-      <section className="profile-card">
-        <h2>About</h2>
-        <p>{profile.bio}</p>
-        {profile.professionalMission && <p>{profile.professionalMission}</p>}
-      </section>
+
+      {profile.shortIntroduction && (
+        <section className="profile-card"><h2>Introduction</h2><p>{profile.shortIntroduction}</p></section>
+      )}
+
+      <section className="profile-card"><h2>About</h2><p>{profile.bio}</p></section>
+
+      {profile.professionalMission && (
+        <section className="profile-card"><h2>Professional mission</h2><p>{profile.professionalMission}</p></section>
+      )}
+      {profile.careerOverview && (
+        <section className="profile-card"><h2>Career overview</h2><p>{profile.careerOverview}</p></section>
+      )}
+      {profile.teachingPhilosophy && (
+        <section className="profile-card"><h2>Teaching philosophy</h2><p>{profile.teachingPhilosophy}</p></section>
+      )}
+
+      {specialties.length > 0 && (
+        <section className="profile-card">
+          <h2>Specialties</h2>
+          <div className="chips">{specialties.map((s, i) => <span key={i} className="chip">{String(s)}</span>)}</div>
+        </section>
+      )}
+
+      {education.length > 0 && (
+        <section className="profile-card">
+          <h2>Education</h2>
+          <ul>{education.map((e: any, i) => <li key={i}>{e.degree} — {e.institution} {e.year}</li>)}</ul>
+        </section>
+      )}
+
+      {experience.length > 0 && (
+        <section className="profile-card">
+          <h2>Experience</h2>
+          <ul>{experience.map((e: any, i) => <li key={i}>{e.role} — {e.institution} ({e.years})</li>)}</ul>
+        </section>
+      )}
+
+      {profile.languages?.length > 0 && (
+        <section className="profile-card">
+          <h2>Languages</h2>
+          <ul>{profile.languages.map((l, i) => <li key={i}>{l.name} ({l.proficiency})</li>)}</ul>
+        </section>
+      )}
+
+      {profile.publications?.length > 0 && (
+        <section className="profile-card">
+          <h2>Publications</h2>
+          <ul>{profile.publications.map((p) => <li key={p.id}>{p.title} {p.journalOrPublisher && `— ${p.journalOrPublisher}`}</li>)}</ul>
+        </section>
+      )}
+
+      {profile.achievements?.length > 0 && (
+        <section className="profile-card">
+          <h2>Achievements</h2>
+          <ul>{profile.achievements.map((a) => <li key={a.id}>{a.title} {a.issuingOrganization && `— ${a.issuingOrganization}`}</li>)}</ul>
+        </section>
+      )}
+
+      {profile.courses?.length > 0 && (
+        <section className="profile-card">
+          <h2>Courses</h2>
+          <ul>
+            {profile.courses.map((c) => (
+              <li key={c.id}>
+                <Link to={`/courses/${c.slug}`}>{c.title}</Link>
+                <span className="muted"> · {c.department} · {c.difficulty}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

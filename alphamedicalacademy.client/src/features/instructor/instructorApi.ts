@@ -881,8 +881,16 @@ export async function getInstructorProfile() {
   return apiRequest<InstructorProfile>(`${base}/profile`);
 }
 
+export interface PublicInstructorLanguage { name: string; proficiency: string; isTeachingLanguage: boolean; isVerified: boolean; }
+export interface PublicInstructorPublication { id: string; title: string; publicationType: string; authorList: string | null; publicationDateUtc: string | null; journalOrPublisher: string | null; volume: string | null; issue: string | null; pageRange: string | null; doi: string | null; pmid: string | null; abstract: string | null; externalUrl: string | null; }
+export interface PublicInstructorAchievement { id: string; title: string; category: string | null; issuingOrganization: string | null; achievementDateUtc: string | null; description: string | null; isAcademyIssued: boolean; }
+export interface PublicInstructorCourse { id: string; title: string; slug: string; shortDescription: string | null; thumbnailUrl: string | null; department: string; difficulty: string; language: string; durationMinutes: number; price: number; discountPrice: number | null; enrollmentCount: number; averageRating: number | null; }
+export interface PublicInstructorProfile {
+  slug: string; name: string; professionalDesignation: string | null; headline: string; shortIntroduction: string | null; bio: string; avatarUrl: string | null; coverImageUrl: string | null; department: string; primarySpecialization: string | null; professionalMission: string | null; careerOverview: string | null; teachingPhilosophy: string | null; isVerified: boolean; verifiedAtUtc: string | null; specialtiesJson: string | null; educationJson: string | null; experienceJson: string | null; languages: PublicInstructorLanguage[]; publicationCount: number; publications: PublicInstructorPublication[]; achievements: PublicInstructorAchievement[]; courses: PublicInstructorCourse[];
+}
+
 export async function getPublicInstructorProfile(slug: string) {
-  return apiRequest<InstructorProfile>(`${base}/profile/public/${slug}`);
+  return apiRequest<PublicInstructorProfile>(`${base}/profile/public/${slug}`);
 }
 
 export async function updateInstructorProfile(input: InstructorProfileUpdateRequest) {

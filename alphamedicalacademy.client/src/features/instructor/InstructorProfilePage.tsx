@@ -31,15 +31,41 @@ function safeParseArray(value: string | null | undefined): string[] {
   }
 }
 
-function toJsonOrKeep(value: string, original: string | null | undefined): string {
-  // Keep the edited text as-is; if it is invalid JSON keep original to avoid data loss.
-  try {
-    JSON.parse(value);
-    return value;
-  } catch {
-    return original ?? value;
-  }
+function isJsonArray(value: string | null | undefined): boolean {
+  if (!value) return true;
+  try { return Array.isArray(JSON.parse(value)); } catch { return false; }
 }
+
+function parseEducation(value: string | null | undefined): EducationItem[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((x: any) => ({ degree: String(x?.degree ?? ''), institution: String(x?.institution ?? ''), year: String(x?.year ?? '') }));
+  } catch { return []; }
+}
+
+function parseExperience(value: string | null | undefined): ExperienceItem[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((x: any) => ({ role: String(x?.role ?? ''), institution: String(x?.institution ?? ''), years: String(x?.years ?? '') }));
+  } catch { return []; }
+}
+
+function parseOfficeHours(value: string | null | undefined): OfficeHourItem[] {
+  if (!value) return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((x: any) => ({ day: String(x?.day ?? ''), start: String(x?.start ?? ''), end: String(x?.end ?? ''), timezone: String(x?.timezone ?? '') }));
+  } catch { return []; }
+}
+
+interface EducationItem { degree: string; institution: string; year: string; }
+interface ExperienceItem { role: string; institution: string; years: string; }
+interface OfficeHourItem { day: string; start: string; end: string; timezone: string; }
 
 interface FormState {
   name: string;
@@ -67,11 +93,14 @@ interface FormState {
   academicInterests: string[];
   researchInterests: string[];
   specialties: string[];
-  educationJson: string;
-  experienceJson: string;
+  education: EducationItem[];
+  educationRaw: string | null;
+  experience: ExperienceItem[];
+  experienceRaw: string | null;
+  officeHours: OfficeHourItem[];
+  officeHoursRaw: string | null;
   certifications: string[];
   languages: string[];
-  officeHoursJson: string;
   portfolioUrl: string;
   linkedInUrl: string;
   researchGateUrl: string;
@@ -86,8 +115,13 @@ function emptyForm(): FormState {
     bioFa: '', bioPs: '', avatarUrl: '', department: '', professionalTitle: '', currentAcademicPosition: '',
     professionalDesignation: '', primarySpecialization: '', secondarySpecializations: [], currentInstitution: '',
     countryOfPractice: '', yearsOfExperience: '', professionalMission: '', careerOverview: '', teachingPhilosophy: '',
-    clinicalInterests: [], academicInterests: [], researchInterests: [], specialties: [], educationJson: '',
-    experienceJson: '', certifications: [], languages: [], officeHoursJson: '', portfolioUrl: '', linkedInUrl: '',
+    clinicalInterests: [], academicInterests: [], researchInterests: [], specialties: [],   education: [],
+  educationRaw: null,
+  experience: [],
+  experienceRaw: null,
+  officeHours: [],
+  officeHoursRaw: null,
+  certifications: [], languages: [], portfolioUrl: '', linkedInUrl: '',
     researchGateUrl: '', googleScholarUrl: '', websiteUrl: '', acceptsStudents: true,
   };
 }
@@ -119,11 +153,14 @@ function fromProfile(p: InstructorProfile): FormState {
     academicInterests: safeParseArray(p.academicInterestsJson),
     researchInterests: safeParseArray(p.researchInterestsJson),
     specialties: safeParseArray(p.specialtiesJson),
-    educationJson: p.educationJson || '',
-    experienceJson: p.experienceJson || '',
+    education: parseEducation(p.educationJson),
+    educationRaw: isJsonArray(p.educationJson) ? null : (p.educationJson || null),
+    experience: parseExperience(p.experienceJson),
+    experienceRaw: isJsonArray(p.experienceJson) ? null : (p.experienceJson || null),
     certifications: safeParseArray(p.certificationsJson),
     languages: safeParseArray(p.languagesJson),
-    officeHoursJson: p.officeHoursJson || '',
+    officeHours: parseOfficeHours(p.officeHoursJson),
+    officeHoursRaw: isJsonArray(p.officeHoursJson) ? null : (p.officeHoursJson || null),
     portfolioUrl: p.portfolioUrl || '',
     linkedInUrl: p.linkedInUrl || '',
     researchGateUrl: p.researchGateUrl || '',
@@ -213,8 +250,8 @@ export function InstructorProfilePage() {
         academicInterestsJson: JSON.stringify(form.academicInterests),
         researchInterestsJson: JSON.stringify(form.researchInterests),
         specialtiesJson: JSON.stringify(form.specialties),
-        educationJson: toJsonOrKeep(form.educationJson, profile.educationJson),
-        experienceJson: toJsonOrKeep(form.experienceJson, profile.experienceJson),
+        educationJson: form.educationRaw ?? JSON.stringify(form.education),
+        experienceJson: form.experienceRaw ?? JSON.stringify(form.experience),
         certificationsJson: JSON.stringify(form.certifications),
         teachingPhilosophy: form.teachingPhilosophy,
         portfolioUrl: form.portfolioUrl,
@@ -223,7 +260,7 @@ export function InstructorProfilePage() {
         googleScholarUrl: form.googleScholarUrl,
         websiteUrl: form.websiteUrl,
         languagesJson: JSON.stringify(form.languages),
-        officeHoursJson: toJsonOrKeep(form.officeHoursJson, profile.officeHoursJson),
+        officeHoursJson: form.officeHoursRaw ?? JSON.stringify(form.officeHours),
         acceptsStudents: form.acceptsStudents,
       });
       setProfile(updated);
@@ -262,6 +299,7 @@ export function InstructorProfilePage() {
     if (file.size > 15 * 1024 * 1024) { toast.error('Cover must be 15 MB or less'); return; }
     try {
       const res = await uploadInstructorProfileCover(file);
+      if (!res?.coverImageUrl) throw new Error('Upload response missing cover URL');
       if (profile) setProfile({ ...profile, coverImageUrl: res.coverImageUrl });
       toast.success('Cover uploaded');
     } catch (err) {
@@ -463,12 +501,28 @@ export function InstructorProfilePage() {
                 <label className="field"><span>Pashto biography</span><textarea dir="rtl" value={form.bioPs} onChange={(e) => setForm({ ...form, bioPs: e.target.value })} disabled={!editing} rows={4} /></label>
               </section>
               <section className="profile-card">
-                <h2>Education (JSON)</h2>
-                <textarea value={form.educationJson} onChange={(e) => setForm({ ...form, educationJson: e.target.value })} disabled={!editing} rows={5} />
+                <h2>Education</h2>
+                {form.educationRaw && <p className="muted">Stored value could not be parsed; it will be preserved.</p>}
+                <StructuredList
+                  items={form.education}
+                  disabled={!editing || !!form.educationRaw}
+                  fields={[{ key: 'degree', label: 'Degree' }, { key: 'institution', label: 'Institution' }, { key: 'year', label: 'Year' }]}
+                  onChange={(items) => setForm({ ...form, education: items as any })}
+                  onAdd={() => setForm({ ...form, education: [...form.education, { degree: '', institution: '', year: '' }] })}
+                  onRemove={(i) => setForm({ ...form, education: form.education.filter((_, idx) => idx !== i) })}
+                />
               </section>
               <section className="profile-card">
-                <h2>Experience (JSON)</h2>
-                <textarea value={form.experienceJson} onChange={(e) => setForm({ ...form, experienceJson: e.target.value })} disabled={!editing} rows={5} />
+                <h2>Experience</h2>
+                {form.experienceRaw && <p className="muted">Stored value could not be parsed; it will be preserved.</p>}
+                <StructuredList
+                  items={form.experience}
+                  disabled={!editing || !!form.experienceRaw}
+                  fields={[{ key: 'role', label: 'Role' }, { key: 'institution', label: 'Institution' }, { key: 'years', label: 'Years' }]}
+                  onChange={(items) => setForm({ ...form, experience: items as any })}
+                  onAdd={() => setForm({ ...form, experience: [...form.experience, { role: '', institution: '', years: '' }] })}
+                  onRemove={(i) => setForm({ ...form, experience: form.experience.filter((_, idx) => idx !== i) })}
+                />
               </section>
               <section className="profile-card">
                 <h2>Certifications</h2>
@@ -479,8 +533,16 @@ export function InstructorProfilePage() {
                 <ChipEditor label="Languages" values={form.languages} onAdd={(v) => addChip('languages', v)} onRemove={(v) => removeChip('languages', v)} disabled={!editing} />
               </section>
               <section className="profile-card">
-                <h2>Office hours (JSON)</h2>
-                <textarea value={form.officeHoursJson} onChange={(e) => setForm({ ...form, officeHoursJson: e.target.value })} disabled={!editing} rows={4} />
+                <h2>Office hours</h2>
+                {form.officeHoursRaw && <p className="muted">Stored value could not be parsed; it will be preserved.</p>}
+                <StructuredList
+                  items={form.officeHours}
+                  disabled={!editing || !!form.officeHoursRaw}
+                  fields={[{ key: 'day', label: 'Day' }, { key: 'start', label: 'Start' }, { key: 'end', label: 'End' }, { key: 'timezone', label: 'Time zone' }]}
+                  onChange={(items) => setForm({ ...form, officeHours: items as any })}
+                  onAdd={() => setForm({ ...form, officeHours: [...form.officeHours, { day: '', start: '', end: '', timezone: '' }] })}
+                  onRemove={(i) => setForm({ ...form, officeHours: form.officeHours.filter((_, idx) => idx !== i) })}
+                />
               </section>
             </>
           )}
@@ -580,6 +642,28 @@ export function InstructorProfilePage() {
       </div>
 
       {error && <div className="profile-error" role="alert">{error}</div>}
+    </div>
+  );
+}
+
+function StructuredList({ items, fields, disabled, onChange, onAdd, onRemove }: { items: any[]; fields: { key: string; label: string }[]; disabled: boolean; onChange: (items: any[]) => void; onAdd: () => void; onRemove: (i: number) => void; }) {
+  return (
+    <div className="structured-list">
+      {items.map((item, i) => (
+        <div key={i} className="structured-row">
+          {fields.map((f) => (
+            <label key={f.key} className="field">
+              <span>{f.label}</span>
+              <input value={item[f.key] || ''} disabled={disabled} onChange={(e) => {
+                const next = items.map((it, idx) => (idx === i ? { ...it, [f.key]: e.target.value } : it));
+                onChange(next);
+              }} />
+            </label>
+          ))}
+          {!disabled && <button type="button" className="button button-quiet button-sm" onClick={() => onRemove(i)}>Remove</button>}
+        </div>
+      ))}
+      {!disabled && <button type="button" className="button button-outline button-sm" onClick={onAdd}>Add</button>}
     </div>
   );
 }
