@@ -578,7 +578,7 @@ public sealed class InstructorAssignmentsController(
         return Guid.TryParse(rawUserId, out var userId) && instructorUserId == userId;
     }
 
-    private static bool CanEditAssignments(Course course) => course.Status is CourseStatus.Draft or CourseStatus.Rejected;
+    private static bool CanEditAssignments(Course course) => !course.IsEditLocked && course.Status is not (CourseStatus.Published or CourseStatus.Archived);
 
     private BadRequestObjectResult BadValidation(string message) =>
         BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = message });

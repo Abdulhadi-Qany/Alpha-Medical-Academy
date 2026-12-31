@@ -1474,8 +1474,387 @@
       "collapseSidebar": "سایډبار وتړئ",
       "openNavigation": "د نیویګیشن مینو پرانیزئ",
       "selectLanguage": "ژبه انتخاب کړئ",
+      "selectTheme": "د ښکلا غوراوی وټاکئ",
       "profileMenu": "د پروفایل مینو",
       "viewProfile": "پروفایل وګورئ"
+    }
+  },
+  "instructorCourses": {
+    "title": "کورسونه",
+    "description": "خپل طبي کورسونه جوړ، تنظیم او خپاره کړئ.",
+    "createCourse": "کورس جوړول",
+    "loading": "کورسونه بارېږي...",
+    "searchPlaceholder": "د کورسونو پلټنه",
+    "searchLabel": "د کورسونو پلټنه",
+    "clearSearch": "پلټنه پاکه کړئ",
+    "statusLabel": "د حالت له مخې فلټر",
+    "allStatuses": "ټول حالتونه",
+    "sortLabel": "د کورسونو ترتیب",
+    "sort": {
+      "edited": "وروستی سمون",
+      "title": "عنوان (الف–ی)",
+      "newest": "تر ټولو نوي"
+    },
+    "viewLabel": "ښودنه",
+    "viewList": "لست ښودنه",
+    "viewGrid": "ګرید ښودنه",
+    "tabsLabel": "کورسونه د حالت له مخې فلټر کړئ",
+    "all": "ټول",
+    "status": {
+      "Draft": "مسوده",
+      "PendingReview": "د بیاکتنې په تمه",
+      "Approved": "منل شوی",
+      "Published": "خپور شوی",
+      "Unpublished": "نه خپور شوی",
+      "Rejected": "اصلاح ته اړتیا",
+      "Archived": "آرشیف شوی"
+    },
+    "summary": "{{sections}} برخې · {{lessons}} لوستونه",
+    "studentsLabel": "زده کوونکي",
+    "editedLabel": "وروستی سمون",
+    "edited": "سمون {{when}}",
+    "openActions": "د {{title}} کړنې",
+    "actions": {
+      "open": "خلاصول",
+      "preview": "د زده کوونکي په توګه مخکتنه",
+      "duplicate": "کاپي",
+      "archive": "آرشیف",
+      "delete": "ړنګول"
+    },
+    "empty": {
+      "title": "خپل لومړی کورس جوړ کړئ",
+      "description": "د کورس د خپرولو لپاره دا ګامونه تعقیب کړئ.",
+      "stepsLabel": "د کورس د خپرولو ګامونه",
+      "steps": {
+        "course": "کورس جوړ کړئ",
+        "sections": "برخې اضافه کړئ",
+        "lessons": "لوستونه اضافه کړئ",
+        "resources": "سرچینې اضافه کړئ",
+        "publish": "د بیاکتنې لپاره یې واستوئ"
+      },
+      "action": "کورس جوړول"
+    },
+    "noResults": {
+      "title": "هیڅ کورس ستاسو له پلټنې سره سمون نه لري",
+      "description": "بله پلټنه وکاروئ یا فلټرونه لرې کړئ.",
+      "clear": "فلټرونه پاک کړئ"
+    },
+    "error": {
+      "title": "کورسونه بار نه شول",
+      "retry": "بیا هڅه وکړئ",
+      "forbiddenTitle": "تاسو د کورسونو کتابتون ته لاسرسی نه لرئ",
+      "forbiddenText": "ستاسو حساب د کورسونو د لیدلو یا مدیریت اجازه نه لري.",
+      "back": "داشبورډ ته بیرته"
+    },
+    "draft": {
+      "progress": "{{done}} له {{total}} ګامونه بشپړ شول",
+      "next": "بل: {{step}}",
+      "ready": "د بیاکتنې لپاره چمتو",
+      "continue": "ادامه",
+      "steps": {
+        "details": "لنډ تشریح اضافه کړئ",
+        "section": "یوه برخه اضافه کړئ",
+        "lesson": "یو لوست اضافه کړئ",
+        "content": "د لوستونو منځپانګه بشپړه کړئ"
+      }
+    },
+    "pagination": {
+      "label": "د کورسونو مخونه",
+      "previous": "مخکینی مخ",
+      "next": "بل مخ",
+      "range": "{{from}}–{{to}} له {{total}} ښودل",
+      "page": "مخ {{page}} له {{pages}}"
+    },
+    "confirm": {
+      "archiveTitle": "{{title}} آرشیف شي؟",
+      "archiveText": "زده کوونکي به دا کورس نور نه وویني. تاسو یې په آرشیف کې بیا موندلی شئ.",
+      "deleteTitle": "{{title}} ړنګ شي؟",
+      "deleteText": "دا به د کورس مسوده، برخې او لوستونه لرې کړي. دا کار بیرته نه شي. هغه کورسونه چې نوم‌لیکنې، سپارښتنې یا تادیات لري ړنګولی نه شي.",
+      "cancel": "لغوه",
+      "archive": "کورس آرشیف کړئ",
+      "delete": "مسوده ړنګه کړئ",
+      "deleting": "ړنګول...",
+      "archiving": "آرشیفول..."
+    },
+    "toast": {
+      "created": "کورس جوړ شو",
+      "archived": "کورس آرشیف شو",
+      "deleted": "مسوده ړنګه شوه",
+      "duplicated": "کورس کاپي شو",
+      "failed": "دا کړنه خوندي نه شوه.",
+      "retry": "بیا هڅه"
+    },
+    "create": {
+      "title": "کورس جوړول",
+      "description": "یوه مسوده پیل کړئ. برخې او لوستونه په جوړوونکي کې اضافه کړئ.",
+      "close": "بندول",
+      "fields": {
+        "title": "د کورس عنوان",
+        "titlePlaceholder": "لکه: د زړه فزیولوژي",
+        "shortDescription": "لنډ تشریح",
+        "shortDescriptionPlaceholder": "یوه یا دوه کرښې چې کورس تشریح کوي.",
+        "department": "دیپارتمنت",
+        "departmentPlaceholder": "یو دیپارتمنت وټاکئ",
+        "category": "کټګوري",
+        "categoryPlaceholder": "یوه کټګوري وټاکئ",
+        "difficulty": "کچه"
+      },
+      "difficulty": {
+        "Beginner": "پیل کوونکی",
+        "Intermediate": "منځنی",
+        "Advanced": "پرمختللی"
+      },
+      "limits": {
+        "title": "{{count}} / {{max}} توري",
+        "shortDescription": "{{count}} / {{max}} توري"
+      },
+      "validation": {
+        "titleRequired": "د کورس عنوان ولیکئ.",
+        "titleLong": "له ۱۸۰ تورو کم وکاروئ.",
+        "shortDescriptionLong": "له ۵۰۰ تورو کم وکاروئ.",
+        "departmentRequired": "یو دیپارتمنت وټاکئ.",
+        "categoryRequired": "یوه کټګوري وټاکئ."
+      },
+      "optionsError": "دیپارتمنتونه او کټګورۍ بار نه شوې.",
+      "optionsRetry": "بیا هڅه وکړئ",
+      "submit": "کورس جوړول",
+      "discardTitle": "دا مسوده پرېښودل شي؟",
+      "discardText": "ستاسو بدلونونه به له لاسه وځي.",
+      "discardConfirm": "پرېښودل",
+      "discardCancel": "سمون ته دوام"
+    },
+    "builder": {
+      "back": "کورسونه",
+      "title": "د کورس جوړوونکی",
+      "tabsLabel": "د کورس برخې",
+      "tabs": {
+        "details": "تفصیلات",
+        "curriculum": "نصاب",
+        "settings": "تنظیمات"
+      },
+      "readOnlyTitle": "سمول بند دي",
+      "readOnlyText": "د دې کورس سمون تړل شوی دی. حالت یې {{status}} دی. له مدیر څخه د سمون لاسرسي غوښتنه وکړئ، یا د بدلونونو لپاره کورس کاپي کړئ.",
+      "discard": {
+        "title": "نه ساتل شوي بدلونونه لرې کړو؟",
+        "text": "ستاسو بدلونونه به له لاسه ورک شي.",
+        "confirm": "لرې کول",
+        "cancel": "سمول ته دوام"
+      },
+      "saveState": {
+        "saving": "ساتل کیږي...",
+        "saved": "وساتل شو",
+        "error": "ونه ساتل شو."
+      },
+      "details": {
+        "title": "د کورس تفصیلات",
+        "description": "دا معلومات د کورس په پاڼه ښکاري.",
+        "fields": {
+          "title": "د کورس سرلیک",
+          "shortDescription": "لنډ تفصیل",
+          "fullDescription": "بشپړ تفصیل",
+          "department": "څانګه",
+          "category": "کټګوري",
+          "difficulty": "کچه",
+          "language": "ژبه"
+        },
+        "placeholders": {
+          "title": "لکه د زړه فزیولوژي",
+          "shortDescription": "یوه یا دوه کرښې چې کورس تشریح کوي.",
+          "fullDescription": "تشریح کړئ چې زده کوونکي به څه زده کړي، کورس د چا لپاره دی او دوی باید لومړی څه پوه شي.",
+          "department": "یوه څانګه وټاکئ",
+          "category": "یوه کټګوري وټاکئ"
+        },
+        "difficulty": {
+          "Beginner": "پیل کوونکی",
+          "Intermediate": "منځنی",
+          "Advanced": "پرمختللی"
+        },
+        "languages": {
+          "en": "انګلیسي",
+          "fa": "دري",
+          "ps": "پښتو"
+        },
+        "limits": {
+          "title": "{{count}} / {{max}} توري",
+          "shortDescription": "{{count}} / {{max}} توري",
+          "fullDescription": "{{count}} / {{max}} توري"
+        },
+        "validation": {
+          "titleRequired": "د کورس سرلیک ولیکئ.",
+          "titleLong": "له ۱۸۰ تورو یا لږ کار واخلئ.",
+          "shortDescriptionLong": "له ۵۰۰ تورو یا لږ کار واخلئ.",
+          "fullDescriptionLong": "له ۱۰٬۰۰۰ تورو یا لږ کار واخلئ.",
+          "departmentRequired": "یوه څانګه وټاکئ.",
+          "categoryRequired": "یوه کټګوري وټاکئ."
+        },
+        "optionsError": "څانګې او کټګورۍ بار نه شوې.",
+        "optionsRetry": "بیا هڅه وکړئ",
+        "learningOutcomes": {
+          "title": "د زده‌کړې پایلې",
+          "description": "دانشجویان د کورس وروسته څه کولی شي.",
+          "add": "پایله اضافه کړئ",
+          "remove": "حذف",
+          "placeholder": "مثلاً د زړه فزیولوژي توضیح کړئ"
+        },
+        "save": "بدلونونه وساتئ"
+      },
+      "settings": {
+        "title": "د کورس تنظیمات",
+        "description": "وټاکئ چې زده کوونکي کورس ته څنګه لاسرسی لري او بیې یې څنګه ده.",
+        "fields": {
+          "durationMinutes": "موده (دقیقې)",
+          "price": "بیه (USD)",
+          "visibility": "ښکارېدنه",
+          "ownership": "مالکیت",
+          "certificateAvailable": "د کورس له بشپړولو وروسته زده کوونکو ته سند ورکړئ"
+        },
+        "hints": {
+          "durationMinutes": "که د مودې په اړه نه پوهېږئ، ۰ ولیکئ.",
+          "price": "د وړیا کورس لپاره ۰ ولیکئ."
+        },
+        "visibility": {
+          "Public": "عامه",
+          "Private": "شخصي",
+          "Unlisted": "نه لیست شوی"
+        },
+        "ownership": {
+          "Individual": "انفرادي",
+          "Institutional": "ادارې",
+          "Collaborative": "ګډ"
+        },
+        "validation": {
+          "durationInvalid": "د ۰ یا له هغې زیات بشپړ عدد ولیکئ.",
+          "priceInvalid": "د ۰ یا له هغې زیاته بیه د تر ۲ اعشاریو عددونو سره ولیکئ."
+        },
+        "save": "بدلونونه وساتئ"
+      },
+      "curriculum": {
+        "heading": "نصاب",
+        "outlineLabel": "د کورس فهرست",
+        "sectionsOne": "{{count}} برخه",
+        "sectionsMany": "{{count}} برخې",
+        "lessonsOne": "{{count}} درس",
+        "lessonsMany": "{{count}} درسونه",
+        "addSection": "برخه زیاته کړئ",
+        "addLesson": "درس زیات کړئ",
+        "untitledSection": "بې سرلیکه برخه",
+        "untitledLesson": "بې سرلیکه درس",
+        "noSections": "لا تر اوسه هیڅ برخه نشته.",
+        "expand": "د {{title}} درسونه ښکاره کړئ",
+        "collapse": "د {{title}} درسونه پټ کړئ",
+        "sectionActions": "د برخې {{number}} کړنې: {{title}}",
+        "lessonActions": "د درس {{number}} کړنې: {{title}}",
+        "dragSection": "د برخې {{number}} د ترتیب بدلولو لپاره ډریګ کړئ",
+        "dragLesson": "د درس {{number}} د ترتیب بدلولو لپاره ډریګ کړئ",
+        "menu": {
+          "moveUp": "پورته کول",
+          "moveDown": "لاندې کول",
+          "duplicate": "کاپي",
+          "delete": "ړنګول"
+        },
+        "emptyTitle": "خپله لومړۍ برخه جوړه کړئ",
+        "emptyReadOnly": "دا کورس لا تر اوسه هیڅ برخه نه لري.",
+        "emptyText": "برخې ستاسو درسونه ډلې کوي. یوه برخه زیاته کړئ، بیا پکې درسونه زیات کړئ.",
+        "selectTitle": "یوه برخه یا درس وټاکئ",
+        "selectText": "د سمولو لپاره له فهرست څخه یو مورد وټاکئ، یا نوې برخه زیاته کړئ.",
+        "backToOutline": "فهرست ته بېرته",
+        "loading": "نصاب بارېږي...",
+        "loadError": "نصاب بار نشو.",
+        "retry": "بیا هڅه وکړئ",
+        "reorderError": "نوی ترتیب ونه ساتل شو. فهرست خپل پخواني حالت ته بېرته لاړ.",
+        "reorderRetry": "بیا هڅه وکړئ",
+        "sectionAdded": "برخه زیاته شوه.",
+        "lessonAdded": "درس زیات شو.",
+        "deletedSection": "برخه ړنګه شوه.",
+        "deletedLesson": "درس ړنګ شو.",
+        "duplicatedSection": "برخه کاپي شوه.",
+        "duplicatedLesson": "درس کاپي شو.",
+        "actionError": "کړنه ونه ساتل شوه.",
+        "cancel": "لغوه",
+        "discardChanges": "بدلونونه لرې کړئ",
+        "charCount": "{{count}} / {{max}} توري",
+        "deleteSectionTitle": "برخه «{{title}}» ړنګه کړو؟",
+        "deleteSectionEmpty": "دا به برخه لرې کړي. دا کار نه شي بېرته کېدلای.",
+        "deleteSectionOne": "دا به برخه او د هغې ۱ درس لرې کړي. دا کار نه شي بېرته کېدلای.",
+        "deleteSectionMany": "دا به برخه او د هغې {{count}} درسونه لرې کړي. دا کار نه شي بېرته کېدلای.",
+        "deleteLessonTitle": "درس «{{title}}» ړنګ کړو؟",
+        "deleteLessonText": "دا به درس او خوندي شوی محتوا یې لرې کړي. دا کار نه شي بېرته کېدلای.",
+        "deleteSectionConfirm": "برخه ړنګه کړئ",
+        "deleteLessonConfirm": "درس ړنګ کړئ",
+        "deleting": "ړنګېږي...",
+        "section": {
+          "headingEdit": "برخه سمول",
+          "headingNew": "برخه زیاتول",
+          "label": "برخه {{number}}",
+          "newLabel": "نوې برخه",
+          "title": "د برخې سرلیک",
+          "titlePlaceholder": "لکه د زړه اناتومي",
+          "description": "تفصیل",
+          "descriptionPlaceholder": "دا برخه کوم موضوعات پوښي؟",
+          "objectives": "د زده کړې موخې",
+          "objectivesHint": "هره موخه په خپله کرښه ولیکئ.",
+          "available": "زده کوونکو ته شته",
+          "save": "برخه وساتئ",
+          "create": "برخه زیاته کړئ",
+          "validation": {
+            "titleRequired": "د برخې سرلیک ولیکئ.",
+            "titleLong": "له ۱۶۰ تورو یا لږ کار واخلئ.",
+            "descriptionLong": "له ۲٬۰۰۰ تورو یا لږ کار واخلئ."
+          }
+        },
+        "lesson": {
+          "headingEdit": "درس سمول",
+          "headingNew": "درس زیاتول",
+          "label": "درس {{number}}",
+          "newLabel": "نوی درس",
+          "section": "برخه",
+          "title": "د درس سرلیک",
+          "titlePlaceholder": "لکه حجرې او والوونه",
+          "type": "د درس ډول",
+          "description": "تفصیل",
+          "descriptionPlaceholder": "د دې درس په اړه یوه یا دوه کرښې.",
+          "content": "محتوا",
+          "contentPlaceholder": "د درس متن یا یادښتونه ولیکئ.",
+          "duration": "موده (دقیقې)",
+          "videoUrl": "د ویډیو URL",
+          "audioUrl": "د غږ URL",
+          "pdfUrl": "د PDF URL",
+          "presentationUrl": "د پریزنټیشن URL",
+          "externalUrl": "بهرنی لینک",
+          "urlPlaceholder": "https://...",
+          "freePreview": "وړیا مخکتنه",
+          "required": "اړین درس",
+          "resources": "سرچینې",
+          "resourcesEmpty": "تر اوسه سرچینه نشته.",
+          "resourceTitle": "د سرچینې سرلیک",
+          "resourceUploaded": "سرچینه پورته شوه.",
+          "deleteResource": "حذف",
+          "saveFirstForResources": "لومړی درس وساتئ، بیا سرچینه زیاته کړئ.",
+          "save": "درس وساتئ",
+          "create": "درس زیات کړئ",
+          "validation": {
+            "sectionRequired": "یوه برخه وټاکئ.",
+            "titleRequired": "د درس سرلیک ولیکئ.",
+            "titleLong": "له ۱۸۰ تورو یا لږ کار واخلئ.",
+            "descriptionLong": "له ۲٬۰۰۰ تورو یا لږ کار واخلئ.",
+            "durationInvalid": "د ۰ یا له هغې زیات بشپړ عدد ولیکئ.",
+            "urlInvalid": "داسې ویب پته ولیکئ چې په http:// یا https:// پیل شي."
+          },
+          "types": {
+            "VideoLecture": "ویډیو لکچر",
+            "TextLesson": "متني درس",
+            "PdfResource": "PDF سرچینه",
+            "Presentation": "پریزنټیشن",
+            "AudioLesson": "غږیز درس",
+            "ExternalLink": "بهرنی لینک",
+            "Quiz": "ازموینه",
+            "Assignment": "دنده",
+            "PracticalActivity": "عملي فعالیت"
+          }
+        }
+      },
+      "requestEditAccess": "د سمون لاسرسي غوښتنه",
+      "editAccessRequested": "د سمون لاسرسي غوښتنه مدیر ته واستول شوه."
     }
   },
   "instructorDashboard": {

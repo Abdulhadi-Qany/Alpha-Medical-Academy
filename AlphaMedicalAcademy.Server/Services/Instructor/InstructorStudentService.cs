@@ -731,11 +731,13 @@ public sealed class InstructorStudentDto
     public string StudentEmail { get; init; } = string.Empty;
     public Guid EnrollmentId { get; init; }
     public DateTimeOffset EnrollmentDate { get; init; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
     public EnrollmentStatus EnrollmentStatus { get; init; }
     public decimal ProgressPercent { get; init; }
     public int CompletedLessons { get; init; }
     public int TotalLessons { get; init; }
     public decimal? AverageGrade { get; init; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
     public GradeCompletionStatus? GradeCompletionStatus { get; init; }
     public DateTimeOffset? LastActivityAt { get; init; }
 }
@@ -747,7 +749,9 @@ public sealed class InstructorStudentDetailDto
     public string StudentEmail { get; init; } = string.Empty;
     public Guid EnrollmentId { get; init; }
     public DateTimeOffset EnrollmentDate { get; init; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
     public EnrollmentStatus EnrollmentStatus { get; init; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
     public EnrollmentMethod EnrollmentMethod { get; init; }
     public decimal AmountPaid { get; init; }
     public string Currency { get; init; } = string.Empty;
@@ -778,6 +782,7 @@ public sealed class StudentGradeSummary
 {
     public Guid StudentId { get; init; }
     public decimal? AverageGrade { get; init; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter))]
     public GradeCompletionStatus? GradeCompletionStatus { get; init; }
 
     public StudentGradeSummary(Guid studentId, decimal? averageGrade, GradeCompletionStatus? gradeCompletionStatus)

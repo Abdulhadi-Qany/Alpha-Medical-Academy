@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Award, BarChart3, BookOpen, Building2, ChevronDown, ClipboardList, CreditCard, DoorOpen, FileText, FolderOpen, Gift, GraduationCap, HeartPulse, HelpCircle, LayoutDashboard, Mail, Menu, MessageSquare, Newspaper, PanelLeftClose, PanelLeftOpen, Receipt, RotateCcw, Settings, Shield, Star, Tag, Target, TrendingUp, User, UserCheck, Users, Wallet, Wrench } from 'lucide-react';
+import { Award, BarChart3, BookOpen, Building2, ChevronDown, ClipboardList, CreditCard, DoorOpen, FileText, FolderOpen, Gift, GraduationCap, HeartPulse, HelpCircle, LayoutDashboard, Lock, Mail, Menu, MessageSquare, Newspaper, PanelLeftClose, PanelLeftOpen, Receipt, RotateCcw, Settings, Shield, Star, Tag, Target, TrendingUp, User, UserCheck, Users, Wallet, Wrench } from 'lucide-react';
 import { useAuth } from '../features/auth/authContext';
 import { NotificationLink } from '../features/notifications/NotificationLink';
 import { ThemeToggle } from '../theme/ThemeToggle';
@@ -47,6 +47,7 @@ const ADMIN_SECTIONS: WorkspaceNavSection[] = [
       { to: '/admin/tags/manage', label: 'Tags', icon: <Tag size={18} /> },
       { to: '/admin/content', label: 'Content', icon: <FileText size={18} /> },
       { to: '/admin/content-pages', label: 'Content Pages', icon: <Newspaper size={18} /> },
+      { to: '/admin/edit-lock-requests', label: 'Edit Lock Requests', icon: <Lock size={18} /> },
     ],
   },
   {

@@ -38,7 +38,7 @@ public sealed class AdminAssessmentsController(ApplicationDbContext dbContext) :
         var lesson = await FindManageableLessonAsync(lessonId, cancellationToken);
         if (lesson is null) return NotFound();
         if (!CanManageCourse(lesson.Section.Course)) return Forbid();
-        if (lesson.Section.Course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+        if (lesson.Section.Course.IsEditLocked || lesson.Section.Course.Status is CourseStatus.Published or CourseStatus.Archived)
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Assessments can only be changed while a course is a draft or has been returned for revision." });
         if (!IsValid(request, out var validationError))
             return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = validationError });
@@ -101,7 +101,7 @@ public sealed class AdminAssessmentsController(ApplicationDbContext dbContext) :
         var lesson = await FindManageableLessonAsync(lessonId, cancellationToken);
         if (lesson is null) return NotFound();
         if (!CanManageCourse(lesson.Section.Course)) return Forbid();
-        if (lesson.Section.Course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+        if (lesson.Section.Course.IsEditLocked || lesson.Section.Course.Status is CourseStatus.Published or CourseStatus.Archived)
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Assessments can only be changed while a course is a draft or has been returned for revision." });
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);

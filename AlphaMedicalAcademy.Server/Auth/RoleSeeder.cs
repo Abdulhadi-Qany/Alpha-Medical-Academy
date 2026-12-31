@@ -9,13 +9,13 @@ namespace AlphaMedicalAcademy.Server.Auth;
 public static class RoleSeeder
 {
     private const string SeedVersionClaimType = "alpha:rbac-seed-version";
-    private const string SeedVersion = "6";
+    private const string SeedVersion = "7";
 
     public static readonly IReadOnlyDictionary<string, string[]> DefaultPermissions =
         new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["SuperAdministrator"] = PermissionCatalog.All.ToArray(),
-            ["Instructor"] = [.. PermissionCatalog.For("courses", "view", "edit"), .. PermissionCatalog.For("lessons", "view", "manage"),
+            ["Instructor"] = [.. PermissionCatalog.For("courses", "view", "create", "edit"), .. PermissionCatalog.For("lessons", "view", "manage"),
                 .. PermissionCatalog.For("assessments", "view", "manage"), .. PermissionCatalog.For("assignments", "view", "manage"),
                 .. PermissionCatalog.For("enrollments", "view", "manage"), .. PermissionCatalog.For("instructors", "view", "manage"),
                 .. PermissionCatalog.For("instructor-applications", "view"), .. PermissionCatalog.For("earnings", "view"),

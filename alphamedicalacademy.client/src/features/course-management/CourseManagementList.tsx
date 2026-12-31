@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../auth/authContext';
 import { ArrowRight } from 'lucide-react';
 import { ApiError } from '../../services/api';
 import {
@@ -7,6 +8,8 @@ import {
   archiveCourse,
   duplicateCourse,
   getCourses,
+  lockCourseEditing,
+  unlockCourseEditing,
   publishCourse,
   rejectCourse,
   submitForReview,
@@ -54,6 +57,8 @@ function statusClass(status: string): string {
 }
 
 export function CourseManagementList() {
+  const { user } = useAuth();
+  const isAdmin = Boolean(user?.roles?.includes('SuperAdministrator'));
   const [data, setData] = useState<PagedCourseList | null>(null);
   const [filters, setFilters] = useState<CourseFilters>({ ...INITIAL_FILTERS });
   const [loading, setLoading] = useState(true);
@@ -270,6 +275,33 @@ export function CourseManagementList() {
                 >
                   Duplicate
                 </button>
+                {isAdmin && (
+                  course.isEditLocked ? (
+                    <button
+                      className="text-link"
+                      onClick={() => {
+                        unlockCourseEditing(course.id).then(() => {
+                          setRetryCount((c) => c + 1);
+                        });
+                      }}
+                    >
+                      Unlock editing
+                    </button>
+                  ) : (
+                    <button
+                      className="text-link text-link-danger"
+                      onClick={() => {
+                        if (window.confirm(`Lock editing for "${course.title}"?`)) {
+                          lockCourseEditing(course.id, 'Locked from management list').then(() => {
+                            setRetryCount((c) => c + 1);
+                          });
+                        }
+                      }}
+                    >
+                      Lock editing
+                    </button>
+                  )
+                )}
               </td>
             </tr>
           ))}

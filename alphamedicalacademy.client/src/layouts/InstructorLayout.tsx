@@ -3,12 +3,12 @@ import {
   ChevronDown, DoorOpen, HeartPulse, HelpCircle, Mail, Menu, Monitor, PanelLeftClose, PanelLeftOpen, Search,
   Settings, Shield, SlidersHorizontal, UserRound,
 } from 'lucide-react';
+import { ThemeMenu } from './ThemeMenu';
 import { Link, NavLink, Outlet, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../features/auth/authContext';
 import { getHomePathForRoles } from '../features/auth/roleHome';
 import { NotificationLink } from '../features/notifications/NotificationLink';
-import { ThemeToggle } from '../theme/ThemeToggle';
 import { useFilteredNavigation } from './InstructorNavigation';
 import { SUPPORTED_LOCALES, LOCALE_INFO } from '../i18n';
 import { useTranslation } from '../i18n/LanguageContext';
@@ -117,7 +117,8 @@ export function InstructorLayout() {
   const { t, language, dir, setLanguage } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 1199px)').matches);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [langMenuOpen, setLangMenuOpen] = useState(false);
@@ -247,10 +248,9 @@ export function InstructorLayout() {
 
   const initials = initialsFor(user.firstName, user.lastName);
   const fullName = `${user.firstName} ${user.lastName}`.trim();
-  const profileLabel = t('instructorNav.a11y.viewProfile');
 
   return (
-    <div className="portal-shell" dir={dir}>
+    <div className={`portal-shell portal-shell-instructor ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`} dir={dir}>
       <aside
         ref={(element) => { sidebarRef.current = element; mobileDrawerRef.current = element; }}
         className={`portal-sidebar ${sidebarCollapsed ? 'collapsed' : ''} ${mobileSidebarOpen ? 'mobile-open' : ''}`}
@@ -259,7 +259,7 @@ export function InstructorLayout() {
         data-portal="instructor"
       >
         <div className="portal-sidebar-header">
-          <Link className="portal-brand" to="/instructor/dashboard" aria-label={t('instructorNav.a11y.brandAria')}>
+          <Link className="portal-brand" to="/instructor/dashboard" aria-label={t('instructorNav.a11y.brandAria')} title={t('instructorNav.a11y.brandAria')}>
             <span className="portal-brand-icon" aria-hidden="true"><HeartPulse size={22} /></span>
             <span className="portal-brand-text">
               <span className="portal-brand-name">Alpha Medical Academy</span>
@@ -303,28 +303,6 @@ export function InstructorLayout() {
             </div>
           ))}
         </nav>
-        <div className="portal-sidebar-footer">
-          <div className="sidebar-student-card">
-            <Link className="sidebar-student-link" to="/instructor/profile" aria-label={profileLabel} title={profileLabel}>
-              {user.profileImageUrl
-                ? <img className="sidebar-avatar" src={user.profileImageUrl} alt="" />
-                : <span className="sidebar-avatar sidebar-avatar-empty" aria-hidden="true">{initials}</span>}
-              <span className="sidebar-student-info">
-                <strong>{fullName}</strong>
-                <small>{t('instructorNav.roles.instructor')}</small>
-              </span>
-            </Link>
-            <button
-              className="sidebar-signout"
-              onClick={() => void handleSignOut()}
-              aria-label={t('studentNav.a11y.signOut')}
-              title={t('studentNav.a11y.signOut')}
-              type="button"
-            >
-              <DoorOpen size={16} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
       </aside>
 
       {mobileSidebarOpen && (
@@ -412,13 +390,10 @@ export function InstructorLayout() {
             <Link className="topbar-icon-button" to="/instructor/settings/help" aria-label={t('instructorNav.items.helpSupport')} title={t('instructorNav.items.helpSupport')}>
               <HelpCircle size={18} aria-hidden="true" />
             </Link>
-            <div className="topbar-theme">
-              <ThemeToggle
-                ariaLabel={t('studentNav.a11y.theme')}
-                label={t('common.theme')}
-                labels={{ light: t('common.light'), dark: t('common.dark'), system: t('common.system') }}
-              />
-            </div>
+            <ThemeMenu
+              ariaLabel={t('instructorNav.a11y.selectTheme')}
+              labels={{ light: t('common.light'), dark: t('common.dark'), system: t('common.system') }}
+            />
             <div className="language-selector" ref={langMenuRef}>
               <button
                 aria-expanded={langMenuOpen}

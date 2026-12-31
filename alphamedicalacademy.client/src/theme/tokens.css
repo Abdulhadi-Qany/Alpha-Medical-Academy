@@ -1,39 +1,40 @@
 :root {
   /* Alpha Medical Academy Brand Palette - Modern Clinical Elegance */
-  --color-brand-primary: #0B6F6A;
-  --color-brand-primary-hover: #075653;
-  --color-brand-primary-light: #E4F1EE;
+  --color-brand-primary: #0B6E69;
+  --color-brand-primary-hover: #085653;
+  --color-brand-primary-light: #E4F0EF;
   --color-brand-accent: #D9A441;
   --color-brand-accent-hover: #C9932F;
   --color-brand-accent-light: #FBF3E3;
 
   /* Semantic Colors - Light Theme */
-  --color-bg-primary: #F5F8F7;
+  --color-bg-primary: #F5F8F8;
   --color-bg-secondary: #FFFFFF;
-  --color-bg-tertiary: #E4F1EE;
-  --color-bg-inverse: #0B6F6A;
+  --color-bg-tertiary: #E4F0EF;
+  --color-bg-inverse: #0B6E69;
 
-  --color-text-primary: #183331;
-  --color-text-secondary: #637775;
-  --color-text-tertiary: #8A9E9C;
+  --color-text-primary: #15302F;
+  --color-text-secondary: #526664;
+  --color-text-tertiary: #7A8D8B;
   --color-text-inverse: #FFFFFF;
-  --color-text-link: #0B6F6A;
-  --color-text-link-hover: #075653;
+  --color-text-on-primary: #FFFFFF;
+  --color-text-link: #0B6E69;
+  --color-text-link-hover: #085653;
 
-  --color-border-subtle: #DCE7E4;
-  --color-border-default: #DCE7E4;
-  --color-border-strong: #B8CCCC;
-  --color-border-focus: #0B6F6A;
-  --color-border-error: #C62828;
+  --color-border-subtle: #D8E3E2;
+  --color-border-default: #D8E3E2;
+  --color-border-strong: #B7C9C8;
+  --color-border-focus: #0B6E69;
+  --color-border-error: #B3261E;
 
   --color-status-success: #2E7D32;
   --color-status-success-bg: #E8F5E9;
-  --color-status-warning: #D9A441;
-  --color-status-warning-bg: #FBF3E3;
-  --color-status-error: #C62828;
-  --color-status-error-bg: #FFEBEE;
-  --color-status-info: #0B6F6A;
-  --color-status-info-bg: #E4F1EE;
+  --color-status-warning: #8A5300;
+  --color-status-warning-bg: #F7EFE0;
+  --color-status-error: #B3261E;
+  --color-status-error-bg: #FDECEA;
+  --color-status-info: #0B6E69;
+  --color-status-info-bg: #E4F0EF;
 
   /* Typography */
   --font-family-sans: 'Plus Jakarta Sans', 'Segoe UI', Inter, system-ui, sans-serif;
@@ -118,53 +119,58 @@
   --dir-end: right;
 
   /* Legacy design tokens used by App.css and feature stylesheets */
-  --blue: #0B6F6A;
-  --blue-deep: #075653;
-  --teal: #0B6F6A;
+  --blue: #0B6E69;
+  --blue-deep: #085653;
+  --teal: #0B6E69;
   --gold: #D9A441;
-  --ink: #183331;
-  --muted: #637775;
-  --line: #DCE7E4;
+  --ink: #15302F;
+  --muted: #526664;
+  --line: #D8E3E2;
   --paper: #ffffff;
-  --canvas: #F5F8F7;
+  --canvas: #F5F8F8;
   --serif: Georgia, 'Times New Roman', serif;
-  --color-primary: #0B6F6A;
-  --color-border: #DCE7E4;
-  --color-bg-hover: #E4F1EE;
+  --color-primary: #0B6E69;
+  --color-border: #D8E3E2;
+  --color-bg-hover: #E4F0EF;
   --color-bg-elevated: #ffffff;
-  --color-text-muted: #637775;
-  --color-danger: #a42b32;
-  --color-danger-light: #fff4f2;
+  --color-text-muted: #526664;
+  --color-danger: #B3261E;
+  --color-danger-light: #FDECEA;
 }
 
 :root[data-theme='dark'] {
+  --color-brand-primary: #4FC1B8;
+  --color-brand-primary-hover: #6AD0C8;
+  --color-brand-primary-light: #17383A;
+
   /* Semantic Colors - Dark Theme - Modern Clinical Elegance */
-  --color-bg-primary: #0B1919;
-  --color-bg-secondary: #112625;
-  --color-bg-tertiary: #193332;
-  --color-bg-inverse: #45B8AA;
+  --color-bg-primary: #0F1C1D;
+  --color-bg-secondary: #172728;
+  --color-bg-tertiary: #1F3233;
+  --color-bg-inverse: #4FC1B8;
 
-  --color-text-primary: #F1F7F5;
-  --color-text-secondary: #A9BFBA;
-  --color-text-tertiary: #7A9490;
-  --color-text-inverse: #0B1919;
-  --color-text-link: #45B8AA;
-  --color-text-link-hover: #65C9BC;
+  --color-text-primary: #E6F0EF;
+  --color-text-secondary: #9DB3B1;
+  --color-text-tertiary: #7E9694;
+  --color-text-inverse: #062523;
+  --color-text-on-primary: #062523;
+  --color-text-link: #4FC1B8;
+  --color-text-link-hover: #6AD0C8;
 
-  --color-border-subtle: #294341;
-  --color-border-default: #294341;
-  --color-border-strong: #3A5553;
-  --color-border-focus: #45B8AA;
-  --color-border-error: #EF5350;
+  --color-border-subtle: #2C4142;
+  --color-border-default: #2C4142;
+  --color-border-strong: #3D5657;
+  --color-border-focus: #4FC1B8;
+  --color-border-error: #FF8A80;
 
   --color-status-success: #66BB6A;
   --color-status-success-bg: #1B3A1D;
-  --color-status-warning: #E5B65A;
-  --color-status-warning-bg: #3A3210;
-  --color-status-error: #EF5350;
-  --color-status-error-bg: #3A1B1B;
-  --color-status-info: #45B8AA;
-  --color-status-info-bg: #103535;
+  --color-status-warning: #F2B657;
+  --color-status-warning-bg: #3A2E15;
+  --color-status-error: #FF8A80;
+  --color-status-error-bg: #3A1F1D;
+  --color-status-info: #4FC1B8;
+  --color-status-info-bg: #123335;
 
   /* Shadows - Dark */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.2);
@@ -174,22 +180,22 @@
   --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.4);
 
   /* Legacy design tokens - dark theme */
-  --blue: #45B8AA;
-  --blue-deep: #E5F1EE;
-  --teal: #45B8AA;
-  --gold: #E5B65A;
-  --ink: #F1F7F5;
-  --muted: #A9BFBA;
-  --line: #294341;
-  --paper: #112625;
-  --canvas: #0B1919;
-  --color-primary: #45B8AA;
-  --color-border: #294341;
-  --color-bg-hover: #193332;
-  --color-bg-elevated: #193332;
-  --color-text-muted: #A9BFBA;
-  --color-danger: #ef8f8f;
-  --color-danger-light: #3a1b1b;
+  --blue: #4FC1B8;
+  --blue-deep: #E6F0EF;
+  --teal: #4FC1B8;
+  --gold: #F2B657;
+  --ink: #E6F0EF;
+  --muted: #9DB3B1;
+  --line: #2C4142;
+  --paper: #172728;
+  --canvas: #0F1C1D;
+  --color-primary: #4FC1B8;
+  --color-border: #2C4142;
+  --color-bg-hover: #1F3233;
+  --color-bg-elevated: #1F3233;
+  --color-text-muted: #9DB3B1;
+  --color-danger: #FF8A80;
+  --color-danger-light: #3A1F1D;
 
   color-scheme: dark;
 }

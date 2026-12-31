@@ -263,6 +263,80 @@ public sealed class InstructorQuizController(ApplicationDbContext dbContext) : C
         return NoContent();
     }
 
+    [HttpPost("{id:guid}/duplicate")]
+    public async Task<IActionResult> Duplicate(Guid courseId, Guid id, CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null) return Unauthorized();
+        if (!await CanManageCourseAsync(courseId, userId.Value, cancellationToken)) return NotFound();
+
+        var quiz = await dbContext.Quizzes
+            .Include(q => q.QuizQuestions)
+            .SingleOrDefaultAsync(q => q.Id == id && q.CourseId == courseId, cancellationToken);
+        if (quiz is null) return NotFound();
+
+        var copy = new Quiz
+        {
+            Id = Guid.NewGuid(),
+            CourseId = courseId,
+            SectionId = quiz.SectionId,
+            LessonId = quiz.LessonId,
+            Title = quiz.Title + " (Copy)",
+            Description = quiz.Description,
+            Instructions = quiz.Instructions,
+            PassingScorePercent = quiz.PassingScorePercent,
+            MaximumAttempts = quiz.MaximumAttempts,
+            TimeLimitMinutes = quiz.TimeLimitMinutes,
+            RandomizeQuestions = quiz.RandomizeQuestions,
+            RandomizeAnswers = quiz.RandomizeAnswers,
+            AvailableFromUtc = quiz.AvailableFromUtc,
+            AvailableUntilUtc = quiz.AvailableUntilUtc,
+            ResultVisibility = quiz.ResultVisibility,
+            GradingMode = quiz.GradingMode,
+            AllowPartialMarks = quiz.AllowPartialMarks,
+            AllowNegativeMarking = quiz.AllowNegativeMarking,
+            NegativeMarkPenaltyPercent = quiz.NegativeMarkPenaltyPercent,
+            RequireAllQuestions = quiz.RequireAllQuestions,
+            ShowCorrectAnswers = quiz.ShowCorrectAnswers,
+            ShowExplanations = quiz.ShowExplanations,
+            CreatedByUserId = userId.Value,
+            Status = AssessmentPublicationStatus.Draft
+        };
+        dbContext.Quizzes.Add(copy);
+        foreach (var qq in quiz.QuizQuestions)
+        {
+            dbContext.QuizQuestions.Add(new QuizQuestion
+            {
+                Id = Guid.NewGuid(),
+                QuizId = copy.Id,
+                QuestionBankQuestionId = qq.QuestionBankQuestionId,
+                Position = qq.Position,
+                Marks = qq.Marks,
+                NegativeMarks = qq.NegativeMarks
+            });
+        }
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { quizId = copy.Id });
+    }
+
+    [HttpGet("{id:guid}/analytics")]
+    public async Task<IActionResult> Analytics(Guid courseId, Guid id, CancellationToken cancellationToken)
+    {
+        var userId = GetUserId();
+        if (userId is null) return Unauthorized();
+        if (!await CanManageCourseAsync(courseId, userId.Value, cancellationToken)) return NotFound();
+
+        var attempts = await dbContext.QuizAttempts.AsNoTracking()
+            .Where(a => a.QuizId == id)
+            .ToListAsync(cancellationToken);
+        var total = attempts.Count;
+        var submitted = attempts.Where(a => a.Status == QuizAttemptStatus.Submitted || a.Status == QuizAttemptStatus.Graded).ToList();
+        var avg = submitted.Count > 0 ? submitted.Average(a => a.ScorePercent) : 0;
+        var passed = submitted.Count(a => a.Passed);
+        var passRate = submitted.Count > 0 ? (double)passed / submitted.Count * 100 : 0;
+        return Ok(new { totalAttempts = total, submittedAttempts = submitted.Count, averageScore = Math.Round(avg, 2), passRate = Math.Round(passRate, 2) });
+    }
+
     [HttpPut("{id:guid}/questions/{questionId:guid}/marks")]
     public async Task<IActionResult> UpdateQuestionMarks(Guid courseId, Guid id, Guid questionId, [FromBody] UpdateQuestionMarksRequest request, CancellationToken cancellationToken)
     {

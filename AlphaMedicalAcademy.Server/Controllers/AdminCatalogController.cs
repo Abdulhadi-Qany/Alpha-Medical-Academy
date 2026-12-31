@@ -233,11 +233,12 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext, ICach
         var course = await dbContext.Courses.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (course is null) return NotFound();
         if (!CanManageCourse(course)) return Forbid();
-        if (course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+        if (course.IsEditLocked || course.Status is CourseStatus.Published or CourseStatus.Archived)
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Only draft or rejected courses can be submitted for review." });
         if (!await dbContext.CourseSections.AnyAsync(section => section.CourseId == id && section.Lessons.Any(), cancellationToken))
             return BadRequest(new ProblemDetails { Status = StatusCodes.Status400BadRequest, Title = "Add at least one section containing a lesson before submitting the course for review." });
         course.Status = CourseStatus.PendingReview;
+        course.IsEditLocked = true;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return Ok(new CourseMutationResponse(course.Id, course.Slug, course.Status.ToString()));
@@ -252,6 +253,8 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext, ICach
         if (course.Status != CourseStatus.PendingReview)
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Only courses pending review can be approved or rejected." });
         course.Status = request.Approved ? CourseStatus.Approved : CourseStatus.Rejected;
+        course.IsEditLocked = request.Approved;
+        if (!request.Approved) { course.EditLockedByUserId = null; course.EditLockedAtUtc = null; course.EditLockReason = null; }
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return Ok(new CourseMutationResponse(course.Id, course.Slug, course.Status.ToString()));
@@ -266,6 +269,7 @@ public sealed class AdminCatalogController(ApplicationDbContext dbContext, ICach
         if (course.Status != CourseStatus.Approved)
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Only approved courses can be published." });
         course.Status = CourseStatus.Published;
+        course.IsEditLocked = true;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
         return Ok(new CourseMutationResponse(course.Id, course.Slug, course.Status.ToString()));

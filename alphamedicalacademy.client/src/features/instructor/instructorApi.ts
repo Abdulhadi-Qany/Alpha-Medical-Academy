@@ -948,6 +948,14 @@ export async function deleteInstructorQuiz(courseId: string, quizId: string) {
   return apiRequest<void>(`${base}/courses/${courseId}/quizzes/${quizId}`, { method: 'DELETE' });
 }
 
+export async function duplicateInstructorQuiz(courseId: string, quizId: string) {
+  return apiRequest<{ quizId: string }>(`${base}/courses/${courseId}/quizzes/${quizId}/duplicate`, { method: 'POST' });
+}
+
+export async function getQuizAnalytics(courseId: string, quizId: string) {
+  return apiRequest<{ totalAttempts: number; submittedAttempts: number; averageScore: number; passRate: number }>(`${base}/courses/${courseId}/quizzes/${quizId}/analytics`);
+}
+
 export async function addQuizQuestion(courseId: string, quizId: string, input: any) {
   return apiRequest<{ id: string }>(`${base}/courses/${courseId}/quizzes/${quizId}/questions`, { method: 'POST', body: JSON.stringify(input) });
 }

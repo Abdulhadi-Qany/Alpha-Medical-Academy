@@ -28,7 +28,7 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
                 cancellationToken);
         if (lesson is null) return NotFound();
         if (!CanManageCourse(lesson.Section.Course)) return Forbid();
-        if (lesson.Section.Course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+        if (lesson.Section.Course.IsEditLocked || lesson.Section.Course.Status is CourseStatus.Published or CourseStatus.Archived)
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Video uploads can only be changed while the course is a draft or has been rejected for revision." });
 
         var provider = providerFactory.Get(request.Provider);
@@ -124,7 +124,7 @@ public sealed class VideoMediaController(ApplicationDbContext dbContext, VideoPr
                 cancellationToken);
         if (lesson is null) return NotFound();
         if (!CanManageCourse(lesson.Section.Course)) return Forbid();
-        if (lesson.Section.Course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+        if (lesson.Section.Course.IsEditLocked || lesson.Section.Course.Status is CourseStatus.Published or CourseStatus.Archived)
             return Conflict(new ProblemDetails { Status = StatusCodes.Status409Conflict, Title = "Video assets can only be deleted while the course is a draft or has been rejected for revision." });
         var mapping = await dbContext.LessonVideoMappings.Include(item => item.VideoAsset)
             .SingleOrDefaultAsync(item => item.LessonId == lessonId && item.VideoAssetId == assetId, cancellationToken);

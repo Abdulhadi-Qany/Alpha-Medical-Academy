@@ -134,7 +134,7 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && course.InstructorUserId != userId && !course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
-        if (!isAdmin && !CanEditCurriculum(course.Status))
+        if (!isAdmin && !CanEditCurriculum(course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         var maxPos = await dbContext.CourseSections
@@ -181,7 +181,7 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && section.Course.InstructorUserId != userId && !section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
-        if (!isAdmin && !CanEditCurriculum(section.Course.Status))
+        if (!isAdmin && !CanEditCurriculum(section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         if (request.Title != null) section.Title = request.Title.Trim();
@@ -215,7 +215,7 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && section.Course.InstructorUserId != userId && !section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
-        if (!isAdmin && !CanEditCurriculum(section.Course.Status))
+        if (!isAdmin && !CanEditCurriculum(section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         dbContext.CourseSections.Remove(section);
@@ -236,7 +236,7 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && section.Course.InstructorUserId != userId && !section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
-        if (!isAdmin && !CanEditCurriculum(section.Course.Status))
+        if (!isAdmin && !CanEditCurriculum(section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         if (!Enum.TryParse<LessonType>(request.LessonType, true, out var lessonType))
@@ -289,7 +289,7 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && lesson.Section.Course.InstructorUserId != userId && !lesson.Section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
-        if (!isAdmin && !CanEditCurriculum(lesson.Section.Course.Status))
+        if (!isAdmin && !CanEditCurriculum(lesson.Section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         if (request.Title != null) lesson.Title = request.Title.Trim();
@@ -331,7 +331,7 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && lesson.Section.Course.InstructorUserId != userId && !lesson.Section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
-        if (!isAdmin && !CanEditCurriculum(lesson.Section.Course.Status))
+        if (!isAdmin && !CanEditCurriculum(lesson.Section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         dbContext.CourseLessons.Remove(lesson);
@@ -353,7 +353,7 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && section.Course.InstructorUserId != userId && !section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
-        if (!CanEditCurriculum(section.Course.Status))
+        if (!CanEditCurriculum(section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         var maxSectionPosition = await dbContext.CourseSections
@@ -432,7 +432,7 @@ public sealed class CurriculumController(
         var isAdmin = await userManager.IsInRoleAsync(await userManager.FindByIdAsync(userId.ToString()) ?? throw new InvalidOperationException(), "SuperAdministrator");
         if (!isAdmin && lesson.Section.Course.InstructorUserId != userId && !lesson.Section.Course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
             return Forbid();
-        if (!CanEditCurriculum(lesson.Section.Course.Status))
+        if (!CanEditCurriculum(lesson.Section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Published and archived curricula cannot be edited directly." });
 
         var maxPosition = await dbContext.CourseLessons
@@ -627,15 +627,40 @@ public sealed class CurriculumController(
             .Select((id, index) => new { Id = id, Position = index + 1 })
             .ToDictionary(x => x.Id, x => x.Position);
 
-        foreach (var section in sections)
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            if (positionMap.TryGetValue(section.Id, out var pos))
-                section.Position = pos;
-            section.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        }
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+            try
+        {
+            // Move all rows to temporary positions first so the unique (CourseId, Position) index
+            // never sees a duplicate while positions are swapped.
+            var tempBase = sections.Max(s => s.Position) + sections.Count + 1;
+            var now = DateTimeOffset.UtcNow;
+            for (var i = 0; i < sections.Count; i++)
+            {
+                sections[i].Position = tempBase + i;
+                sections[i].UpdatedAtUtc = now;
+            }
+            await dbContext.SaveChangesAsync(cancellationToken);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return Ok(new { message = "Sections reordered" });
+            foreach (var section in sections)
+            {
+                if (positionMap.TryGetValue(section.Id, out var pos))
+                    section.Position = pos;
+                section.UpdatedAtUtc = DateTimeOffset.UtcNow;
+            }
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Ok(new { message = "Sections reordered" });
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+        });
     }
 
     [HttpPost("lessons/reorder")]
@@ -672,15 +697,40 @@ public sealed class CurriculumController(
             .Select((id, index) => new { Id = id, Position = index + 1 })
             .ToDictionary(x => x.Id, x => x.Position);
 
-        foreach (var l in lessons)
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            if (positionMap.TryGetValue(l.Id, out var pos))
-                l.Position = pos;
-            l.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        }
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+            try
+        {
+            // Move all rows to temporary positions first so the unique (SectionId, Position) index
+            // never sees a duplicate while positions are swapped.
+            var tempBase = lessons.Max(l => l.Position) + lessons.Count + 1;
+            var now = DateTimeOffset.UtcNow;
+            for (var i = 0; i < lessons.Count; i++)
+            {
+                lessons[i].Position = tempBase + i;
+                lessons[i].UpdatedAtUtc = now;
+            }
+            await dbContext.SaveChangesAsync(cancellationToken);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return Ok(new { message = "Lessons reordered" });
+            foreach (var l in lessons)
+            {
+                if (positionMap.TryGetValue(l.Id, out var pos))
+                    l.Position = pos;
+                l.UpdatedAtUtc = DateTimeOffset.UtcNow;
+            }
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return Ok(new { message = "Lessons reordered" });
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+        });
     }
 
     [HttpPost("lessons/move")]
@@ -1074,14 +1124,26 @@ public sealed class CurriculumController(
             .Where(e => e.CourseId == request.CourseId && e.Status != EnrollmentStatus.NotStarted)
             .CountAsync(cancellationToken);
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        try
+            try
         {
             var sections = course.Sections.ToList();
             var positionMap = request.Order
                 .Select((id, index) => new { Id = id, Position = index + 1 })
                 .ToDictionary(x => x.Id, x => x.Position);
+
+            var tempBase = sections.Max(s => s.Position) + sections.Count + 1;
+            var now = DateTimeOffset.UtcNow;
+            for (var i = 0; i < sections.Count; i++)
+            {
+                sections[i].Position = tempBase + i;
+                sections[i].UpdatedAtUtc = now;
+            }
+            await dbContext.SaveChangesAsync(cancellationToken);
 
             foreach (var section in sections)
             {
@@ -1100,6 +1162,7 @@ public sealed class CurriculumController(
             await transaction.RollbackAsync(cancellationToken);
             throw;
         }
+        });
     }
 
     [HttpPost("lessons/atomic-reorder")]
@@ -1131,9 +1194,12 @@ public sealed class CurriculumController(
             .Where(e => e.CourseId == lesson.Section.CourseId && e.Status != EnrollmentStatus.NotStarted)
             .CountAsync(cancellationToken);
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        try
+            try
         {
             var lessons = await dbContext.CourseLessons
                 .Where(l => l.SectionId == lesson.SectionId)
@@ -1142,6 +1208,15 @@ public sealed class CurriculumController(
             var positionMap = request.LessonIds
                 .Select((id, index) => new { Id = id, Position = index + 1 })
                 .ToDictionary(x => x.Id, x => x.Position);
+
+            var tempBase = lessons.Max(l => l.Position) + lessons.Count + 1;
+            var now = DateTimeOffset.UtcNow;
+            for (var i = 0; i < lessons.Count; i++)
+            {
+                lessons[i].Position = tempBase + i;
+                lessons[i].UpdatedAtUtc = now;
+            }
+            await dbContext.SaveChangesAsync(cancellationToken);
 
             foreach (var l in lessons)
             {
@@ -1160,6 +1235,7 @@ public sealed class CurriculumController(
             await transaction.RollbackAsync(cancellationToken);
             throw;
         }
+        });
     }
 
     private bool CheckCircularPrerequisites(List<CourseLesson> lessons)
@@ -1194,8 +1270,8 @@ public sealed class CurriculumController(
         return false;
     }
 
-    private static bool CanEditCurriculum(CourseStatus status) =>
-        status is CourseStatus.Draft or CourseStatus.Rejected;
+    private static bool CanEditCurriculum(Course course) =>
+        !course.IsEditLocked && course.Status is not (CourseStatus.Published or CourseStatus.Archived);
 
     private async Task<bool> CanManageCurriculumAsync(Course course, Guid userId)
     {

@@ -8,6 +8,10 @@ public sealed class InstructorCourseService(ApplicationDbContext dbContext)
     public async Task<Course> CreateCourseAsync(Guid instructorProfileId, InstructorCourseInput input, CancellationToken cancellationToken)
     {
         var slug = await GenerateUniqueSlug(input.Title, cancellationToken);
+        var assignedByUserId = await dbContext.InstructorProfiles.AsNoTracking()
+            .Where(profile => profile.Id == instructorProfileId)
+            .Select(profile => profile.UserId)
+            .FirstOrDefaultAsync(cancellationToken);
         var course = new Course
         {
             Id = Guid.NewGuid(),
@@ -29,7 +33,7 @@ public sealed class InstructorCourseService(ApplicationDbContext dbContext)
             SubcategoryId = input.SubcategoryId,
             AcademicProgramId = input.AcademicProgramId,
             CourseTypeEntityId = input.CourseTypeId,
-            InstructorUserId = null,
+            InstructorUserId = assignedByUserId,
             CreatedAtUtc = DateTimeOffset.UtcNow,
             UpdatedAtUtc = DateTimeOffset.UtcNow
         };
@@ -47,9 +51,21 @@ public sealed class InstructorCourseService(ApplicationDbContext dbContext)
             CanGrade = true,
             CanViewAnalytics = true,
             AssignedAtUtc = DateTimeOffset.UtcNow,
-            AssignedByUserId = instructorProfileId
+            AssignedByUserId = assignedByUserId
         };
         dbContext.InstructorCourseAssignments.Add(assignment);
+        if (assignedByUserId.HasValue)
+        {
+            dbContext.CourseInstructors.Add(new CourseInstructor
+            {
+                Id = Guid.NewGuid(),
+                CourseId = course.Id,
+                InstructorUserId = assignedByUserId.Value,
+                Role = InstructorRole.Primary,
+                IsCourseOwner = true,
+                AssignedAtUtc = DateTimeOffset.UtcNow
+            });
+        }
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return course;

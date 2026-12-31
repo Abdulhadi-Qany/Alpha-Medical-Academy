@@ -303,7 +303,7 @@ export async function addAccessRule(lessonId: string, payload: AddAccessRuleRequ
 }
 
 export async function getLessonResources(lessonId: string): Promise<ResourceDto[]> {
-  return apiRequest<ResourceDto[]>(`/api/v1/resources/lesson/${lessonId}`);
+  return apiRequest<ResourceDto[]>(`/resources/lesson/${lessonId}`);
 }
 
 export async function uploadResource(lessonId: string, payload: UploadResourceRequest): Promise<ResourceDto> {
@@ -320,14 +320,14 @@ export async function uploadResource(lessonId: string, payload: UploadResourceRe
   if (payload.altText) formData.append('AltText', payload.altText);
   if (payload.contentLanguage) formData.append('ContentLanguage', payload.contentLanguage);
 
-  return apiRequest<ResourceDto>(`/api/v1/resources/lesson/${lessonId}/upload`, {
+  return apiRequest<ResourceDto>(`/resources/lesson/${lessonId}/upload`, {
     method: 'POST',
     body: formData,
   });
 }
 
 export async function getResource(resourceId: string): Promise<ResourceDto> {
-  return apiRequest<ResourceDto>(`/api/v1/resources/${resourceId}`);
+  return apiRequest<ResourceDto>(`/resources/${resourceId}`);
 }
 
 export async function updateResource(resourceId: string, payload: UpdateResourceRequest): Promise<void> {
@@ -344,7 +344,7 @@ export async function updateResource(resourceId: string, payload: UpdateResource
   if (payload.contentLanguage) formData.append('ContentLanguage', payload.contentLanguage);
   if (payload.transcript) formData.append('Transcript', payload.transcript);
 
-  return apiRequest<void>(`/api/v1/resources/${resourceId}`, {
+  return apiRequest<void>(`/resources/${resourceId}`, {
     method: 'PUT',
     body: formData,
   });
@@ -358,89 +358,89 @@ export async function replaceResource(resourceId: string, payload: ReplaceResour
   if (payload.altText) formData.append('AltText', payload.altText);
   if (payload.contentLanguage) formData.append('ContentLanguage', payload.contentLanguage);
 
-  return apiRequest<ResourceDto>(`/api/v1/resources/${resourceId}/replace`, {
+  return apiRequest<ResourceDto>(`/resources/${resourceId}/replace`, {
     method: 'POST',
     body: formData,
   });
 }
 
 export async function deleteResource(resourceId: string): Promise<void> {
-  return apiRequest<void>(`/api/v1/resources/${resourceId}`, {
+  return apiRequest<void>(`/resources/${resourceId}`, {
     method: 'DELETE',
   });
 }
 
 export async function downloadResource(resourceId: string): Promise<void> {
-  window.location.href = `/api/v1/resources/${resourceId}/download`;
+  window.location.href = `/resources/${resourceId}/download`;
 }
 
 export async function getSignedDownloadUrl(resourceId: string, expiresInMinutes?: number): Promise<SignedUrlDto> {
   const params = new URLSearchParams();
   if (expiresInMinutes) params.append('expiresInMinutes', String(expiresInMinutes));
-  return apiRequest<SignedUrlDto>(`/api/v1/resources/${resourceId}/signed-url?${params.toString()}`);
+  return apiRequest<SignedUrlDto>(`/resources/${resourceId}/signed-url?${params.toString()}`);
 }
 
 export async function getSignedPreviewUrl(resourceId: string, expiresInMinutes?: number): Promise<SignedUrlDto> {
   const params = new URLSearchParams();
   if (expiresInMinutes) params.append('expiresInMinutes', String(expiresInMinutes));
-  return apiRequest<SignedUrlDto>(`/api/v1/resources/${resourceId}/preview-url?${params.toString()}`);
+  return apiRequest<SignedUrlDto>(`/resources/${resourceId}/preview-url?${params.toString()}`);
 }
 
 export async function getResourceVersions(resourceId: string): Promise<ResourceVersionDto[]> {
-  return apiRequest<ResourceVersionDto[]>(`/api/v1/resources/${resourceId}/versions`);
+  return apiRequest<ResourceVersionDto[]>(`/resources/${resourceId}/versions`);
 }
 
 export async function getResourceVersion(resourceId: string, version: number): Promise<ResourceDto> {
-  return apiRequest<ResourceDto>(`/api/v1/resources/${resourceId}/versions/${version}`);
+  return apiRequest<ResourceDto>(`/resources/${resourceId}/versions/${version}`);
 }
 
 export async function restoreResourceVersion(resourceId: string, version: number): Promise<ResourceDto> {
-  return apiRequest<ResourceDto>(`/api/v1/resources/${resourceId}/versions/${version}/restore`, {
+  return apiRequest<ResourceDto>(`/resources/${resourceId}/versions/${version}/restore`, {
     method: 'POST',
   });
 }
 
 export async function getResourceAuditLog(resourceId: string): Promise<ResourceAuditDto[]> {
-  return apiRequest<ResourceAuditDto[]>(`/api/v1/resources/${resourceId}/audit`);
+  return apiRequest<ResourceAuditDto[]>(`/resources/${resourceId}/audit`);
 }
 
 export async function validateMimeType(contentType: string): Promise<{ isAllowed: boolean; contentType: string }> {
-  return apiRequest<{ isAllowed: boolean; contentType: string }>(`/api/v1/resources/validate-mime?contentType=${encodeURIComponent(contentType)}`);
+  return apiRequest<{ isAllowed: boolean; contentType: string }>(`/resources/validate-mime?contentType=${encodeURIComponent(contentType)}`);
 }
 
 export async function initiateMultipartUpload(lessonId: string, payload: InitiateMultipartUploadRequest): Promise<MultipartUploadInitDto> {
-  return apiRequest<MultipartUploadInitDto>(`/api/v1/resources/lesson/${lessonId}/multipart/initiate`, {
+  return apiRequest<MultipartUploadInitDto>(`/resources/lesson/${lessonId}/multipart/initiate`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
 export async function completeMultipartUpload(lessonId: string, payload: CompleteMultipartUploadRequest): Promise<MultipartUploadCompleteDto> {
-  return apiRequest<MultipartUploadCompleteDto>(`/api/v1/resources/lesson/${lessonId}/multipart/complete`, {
+  return apiRequest<MultipartUploadCompleteDto>(`/resources/lesson/${lessonId}/multipart/complete`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
 export async function addResourceReference(resourceId: string, payload: AddResourceReferenceRequest): Promise<ResourceReferenceDto> {
-  return apiRequest<ResourceReferenceDto>(`/api/v1/resources/${resourceId}/references`, {
+  return apiRequest<ResourceReferenceDto>(`/resources/${resourceId}/references`, {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
 export async function removeResourceReference(resourceId: string, referenceId: string): Promise<void> {
-  return apiRequest<void>(`/api/v1/resources/${resourceId}/references/${referenceId}`, {
+  return apiRequest<void>(`/resources/${resourceId}/references/${referenceId}`, {
     method: 'DELETE',
   });
 }
 
 export async function getExternalLinkValidations(resourceId: string): Promise<ExternalLinkValidationDto[]> {
-  return apiRequest<ExternalLinkValidationDto[]>(`/api/v1/resources/${resourceId}/link-validations`);
+  return apiRequest<ExternalLinkValidationDto[]>(`/resources/${resourceId}/link-validations`);
 }
 
 export async function triggerLinkValidation(resourceId: string): Promise<{ message: string }> {
-  return apiRequest<{ message: string }>(`/api/v1/resources/${resourceId}/link-validations/trigger`, {
+  return apiRequest<{ message: string }>(`/resources/${resourceId}/link-validations/trigger`, {
     method: 'POST',
   });
 }

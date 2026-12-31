@@ -51,6 +51,15 @@ export interface CurriculumDto {
   sections: SectionDto[];
 }
 
+export interface CurriculumPreviewDto {
+  courseId: string;
+  courseTitle: string;
+  courseDescription: string;
+  thumbnailUrl: string | null;
+  status: string;
+  sections: SectionDto[];
+}
+
 export interface CreateSectionRequest {
   courseId: string;
   title: string;
@@ -122,6 +131,10 @@ export interface ValidationResult {
 
 export async function getCurriculum(courseId: string): Promise<CurriculumDto> {
   return apiRequest<CurriculumDto>(`/curriculum/${courseId}`);
+}
+
+export async function getCurriculumPreview(courseId: string): Promise<CurriculumPreviewDto> {
+  return apiRequest<CurriculumPreviewDto>(`/curriculum/${courseId}/preview`);
 }
 
 export async function createSection(payload: CreateSectionRequest): Promise<SectionDto> {

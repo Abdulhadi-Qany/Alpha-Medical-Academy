@@ -2204,6 +2204,15 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("int");
 
+                    b.Property<string>("EditLockReason")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("EditLockedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("EditLockedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTimeOffset?>("EnrollmentEndUtc")
                         .HasColumnType("datetimeoffset");
 
@@ -2217,6 +2226,11 @@ namespace AlphaMedicalAcademy.Server.Migrations
 
                     b.Property<Guid?>("InstructorUserId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("IsEditLocked")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsFeatured")
                         .HasColumnType("bit");
@@ -3129,6 +3143,51 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.HasIndex("PostId", "CreatedAtUtc");
 
                     b.ToTable("CourseDiscussionReplies");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEditLockRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTimeOffset>("RequestedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReviewComment")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RequestedByUserId");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("CourseId", "Status", "RequestedAtUtc");
+
+                    b.ToTable("CourseEditLockRequests");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationAnswer", b =>
@@ -15953,6 +16012,32 @@ namespace AlphaMedicalAcademy.Server.Migrations
                     b.Navigation("Author");
 
                     b.Navigation("Post");
+                });
+
+            modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEditLockRequest", b =>
+                {
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "RequestedBy")
+                        .WithMany()
+                        .HasForeignKey("RequestedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("AlphaMedicalAcademy.Server.Data.ApplicationUser", "ReviewedBy")
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Course");
+
+                    b.Navigation("RequestedBy");
+
+                    b.Navigation("ReviewedBy");
                 });
 
             modelBuilder.Entity("AlphaMedicalAcademy.Server.Data.CourseEvaluationAnswer", b =>

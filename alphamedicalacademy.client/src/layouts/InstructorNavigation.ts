@@ -1,7 +1,7 @@
 import type { NavigateFunction } from 'react-router-dom';
 import { createElement, type ReactNode } from 'react';
 import {
-  BookOpen, Calendar, ClipboardList, GraduationCap, HelpCircle, LayoutDashboard,
+  Bell, BookOpen, ClipboardList, GraduationCap, HelpCircle, LayoutDashboard,
   MessageSquare, Settings, User, UserCheck, Users, Wallet, Wrench,
 } from 'lucide-react';
 import { useAuth } from '../features/auth/authContext';
@@ -27,7 +27,7 @@ export const INSTRUCTOR_NAV_SECTIONS: NavSection[] = [
     titleKey: 'instructorNav.groups.overview',
     items: [
       { to: '/instructor/dashboard', labelKey: 'instructorNav.items.dashboard', icon: h(LayoutDashboard, { size: 18 }), end: true },
-      { to: '/instructor/notifications', labelKey: 'instructorNav.items.notifications', icon: h(Calendar, { size: 18 }) },
+      { to: '/instructor/notifications', labelKey: 'instructorNav.items.notifications', icon: h(Bell, { size: 18 }) },
     ],
   },
   {

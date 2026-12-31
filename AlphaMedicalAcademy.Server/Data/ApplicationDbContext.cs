@@ -32,6 +32,8 @@ public DbSet<CourseCategory> CourseCategories => Set<CourseCategory>();
 
     public DbSet<Course> Courses => Set<Course>();
 
+    public DbSet<CourseEditLockRequest> CourseEditLockRequests => Set<CourseEditLockRequest>();
+
     public DbSet<CourseInstructor> CourseInstructors => Set<CourseInstructor>();
 
     public DbSet<CourseLearningObjective> CourseLearningObjectives => Set<CourseLearningObjective>();
@@ -515,6 +517,7 @@ public DbSet<OrganizationCourse> OrganizationCourses => Set<OrganizationCourse>(
             entity.Property(course => course.DiscountPrice).HasPrecision(10, 2);
             entity.Property(course => course.LearningHours).HasPrecision(10, 2);
             entity.Property(course => course.Status).HasConversion<string>().HasMaxLength(24);
+            entity.Property(course => course.IsEditLocked).HasDefaultValue(false);
             entity.Property(course => course.Difficulty).HasConversion<string>().HasMaxLength(24);
             entity.HasCheckConstraint("CK_Course_Price_NonNegative", "[Price] >= 0");
             entity.HasCheckConstraint("CK_Course_DiscountPrice_NonNegative", "[DiscountPrice] IS NULL OR [DiscountPrice] >= 0");
@@ -542,6 +545,21 @@ public DbSet<OrganizationCourse> OrganizationCourses => Set<OrganizationCourse>(
                 .HasForeignKey(course => course.CourseTypeEntityId).OnDelete(DeleteBehavior.SetNull);
             entity.HasOne(course => course.ReviewedBy).WithMany()
                 .HasForeignKey(course => course.ReviewedByUserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        builder.Entity<CourseEditLockRequest>(entity =>
+        {
+            entity.HasKey(request => request.Id);
+            entity.Property(request => request.Status).HasMaxLength(24).IsRequired();
+            entity.Property(request => request.Reason).HasMaxLength(2000);
+            entity.Property(request => request.ReviewComment).HasMaxLength(4000);
+            entity.HasIndex(request => new { request.CourseId, request.Status, request.RequestedAtUtc });
+            entity.HasOne(request => request.Course).WithMany()
+                .HasForeignKey(request => request.CourseId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(request => request.RequestedBy).WithMany()
+                .HasForeignKey(request => request.RequestedByUserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(request => request.ReviewedBy).WithMany()
+                .HasForeignKey(request => request.ReviewedByUserId).OnDelete(DeleteBehavior.SetNull);
         });
 
         builder.Entity<CourseSubcategory>(entity =>

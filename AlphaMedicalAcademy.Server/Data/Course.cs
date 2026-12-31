@@ -55,6 +55,14 @@ public sealed class Course
 
     public bool IsFeatured { get; set; }
 
+    public bool IsEditLocked { get; set; }
+
+    public Guid? EditLockedByUserId { get; set; }
+
+    public DateTimeOffset? EditLockedAtUtc { get; set; }
+
+    public string? EditLockReason { get; set; }
+
     public string? MetaTitle { get; set; }
 
     public string? MetaDescription { get; set; }

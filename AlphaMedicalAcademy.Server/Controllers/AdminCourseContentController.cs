@@ -166,7 +166,7 @@ public sealed class AdminCourseContentController(ApplicationDbContext dbContext)
         || (Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out var userId)
             && course.InstructorUserId == userId);
 
-    private static bool CanEditContent(Course course) => course.Status is CourseStatus.Draft or CourseStatus.Rejected;
+    private static bool CanEditContent(Course course) => !course.IsEditLocked && course.Status is not (CourseStatus.Published or CourseStatus.Archived);
 
     private ConflictObjectResult CourseContentLocked() => Conflict(new ProblemDetails
     {

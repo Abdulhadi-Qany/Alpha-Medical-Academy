@@ -196,7 +196,7 @@ public sealed class InstructorMediaLibraryController(
         if (!await CanManageAsync(source.Lesson.Section.Course, userId) ||
             !await CanManageAsync(target.Section.Course, userId))
             return Forbid();
-        if (!CanEdit(source.Lesson.Section.Course.Status) || !CanEdit(target.Section.Course.Status))
+        if (!CanEdit(source.Lesson.Section.Course) || !CanEdit(target.Section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Media attachments can only be changed while courses are drafts or under revision." });
         var copy = new EducationalResource
         {
@@ -245,7 +245,7 @@ public sealed class InstructorMediaLibraryController(
         if (asset is null || lesson is null) return NotFound();
         if (!await CanManageAsync(lesson.Section.Course, userId))
             return Forbid();
-        if (!CanEdit(lesson.Section.Course.Status))
+        if (!CanEdit(lesson.Section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Video attachments can only be changed while the course is a draft or under revision." });
         if (await dbContext.LessonVideoMappings.AnyAsync(mapping =>
             mapping.LessonId == lessonId && mapping.VideoAssetId == assetId, cancellationToken))
@@ -274,7 +274,7 @@ public sealed class InstructorMediaLibraryController(
             .FirstOrDefaultAsync(item => item.VideoAssetId == assetId && item.LessonId == lessonId, cancellationToken);
         if (mapping is null) return NotFound();
         if (!await CanManageAsync(mapping.Lesson.Section.Course, userId)) return Forbid();
-        if (!CanEdit(mapping.Lesson.Section.Course.Status))
+        if (!CanEdit(mapping.Lesson.Section.Course))
             return Conflict(new ProblemDetails { Status = 409, Title = "Video attachments can only be changed while the course is a draft or under revision." });
         dbContext.LessonVideoMappings.Remove(mapping);
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -322,8 +322,8 @@ public sealed class InstructorMediaLibraryController(
             course.Instructors.Any(instructor => instructor.InstructorUserId == userId);
     }
 
-    private static bool CanEdit(CourseStatus status) =>
-        status is CourseStatus.Draft or CourseStatus.Rejected;
+    private static bool CanEdit(Course course) =>
+        !course.IsEditLocked && course.Status is not (CourseStatus.Published or CourseStatus.Archived);
 
     private bool TryGetUserId(out Guid userId) =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub"), out userId);

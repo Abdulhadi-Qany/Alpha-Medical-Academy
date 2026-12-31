@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PageHeader } from '../../components/ui';
 import './instructor.css';
+import './settings/pages/SettingsOverview.css';
+import './settings/pages/AccountManagementPage.css';
+import './settings/pages/WorkspacePreferencesPage.css';
 import {
   getQuestionBankCategories,
   getQuestionBankTopics,
@@ -110,9 +114,24 @@ export function InstructorQuestionBankPage() {
 
   useEffect(() => { void loadCategories(); void loadTopics(); void loadTags(); }, [loadCategories, loadTopics, loadTags]);
   useEffect(() => { void loadQuestions(); }, [loadQuestions]);
+  useEffect(() => {
+    if (!showQuestionForm) return;
+    const key = editingQuestion ? `iqb-draft-${editingQuestion.id}` : 'iqb-draft-new';
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      try { setQuestionForm(JSON.parse(saved)); } catch { /* ignore */ }
+    }
+  }, [showQuestionForm, editingQuestion]);
+  useEffect(() => {
+    if (!showQuestionForm) return;
+    const key = editingQuestion ? `iqb-draft-${editingQuestion.id}` : 'iqb-draft-new';
+    localStorage.setItem(key, JSON.stringify(questionForm));
+  }, [questionForm, showQuestionForm, editingQuestion]);
 
   const handleQuestionSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!questionForm.prompt.trim()) { setError('Prompt is required.'); return; }
+    if (!questionForm.options.some(o => o.text.trim())) { setError('At least one option is required.'); return; }
     setError(null);
     setSuccess(null);
     try {
@@ -140,6 +159,7 @@ export function InstructorQuestionBankPage() {
       }
       setShowQuestionForm(false);
       setEditingQuestion(null);
+      localStorage.removeItem(editingQuestion ? `iqb-draft-${editingQuestion.id}` : 'iqb-draft-new');
       await loadQuestions();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save question');
@@ -211,32 +231,40 @@ export function InstructorQuestionBankPage() {
   ];
 
   return (
-    <main className="checkout-page">
-      <div className="eyebrow">Teaching</div>
-      <h1>Question Bank</h1>
-      <p className="admin-lead">Manage your question bank with categories, topics, tags, and approved questions for quizzes and exams.</p>
+    <div className="settings-page instructor-question-bank-page">
+      <PageHeader
+        title="Question Bank"
+        subtitle="Manage your question bank with categories, topics, tags, and approved questions for quizzes and exams."
+        breadcrumbs={[
+          { label: 'Instructor', href: '/instructor/dashboard' },
+          { label: 'Question Bank' },
+        ]}
+        actions={
+          <button className="button button-outline button-sm" type="button" onClick={() => { void loadCategories(); }}>Refresh</button>
+        }
+      />
 
-      {error && <p className="catalog-error" role="alert">{error}</p>}
-      {success && <p className="promo-feedback is-success" role="status">{success}</p>}
+      {error && <div className="alert alert-error" role="alert">{error}</div>}
+      {success && <div className="alert alert-success" role="status">{success}</div>}
 
-      <div className="instructor-tabs">
+      <nav className="workspace-tabs" aria-label="Question bank tabs">
         {tabs.map(t => (
-          <button key={t.key} type="button" className={tab === t.key ? 'active' : ''} onClick={() => setTab(t.key)}>
+          <button key={t.key} type="button" className={`tab ${tab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)}>
             {t.label}
           </button>
         ))}
-      </div>
+      </nav>
 
-      {loading && <div className="financial-empty">Loading…</div>}
+      {loading && <div className="settings-loading" role="status"><div className="spinner" /><p>Loading…</p></div>}
 
       {tab === 'questions' && (
         <>
           <div className="instructor-toolbar">
             <button className="button button-primary" type="button" onClick={startNewQuestion}>Create Question</button>
-            <label className="field">Search
+            <label className="form-field">Search
               <input value={filter.search} onChange={e => setFilter({ ...filter, search: e.target.value, page: 1 })} placeholder="Search questions" />
             </label>
-            <label className="field">Type
+            <label className="form-field">Type
               <select value={filter.type} onChange={e => setFilter({ ...filter, type: e.target.value, page: 1 })}>
                 <option value="">All</option>
                 <option value="SingleChoice">Single Choice</option>
@@ -246,7 +274,7 @@ export function InstructorQuestionBankPage() {
                 <option value="Essay">Essay</option>
               </select>
             </label>
-            <label className="field">Difficulty
+            <label className="form-field">Difficulty
               <select value={filter.difficulty} onChange={e => setFilter({ ...filter, difficulty: e.target.value, page: 1 })}>
                 <option value="">All</option>
                 <option value="Easy">Easy</option>
@@ -254,7 +282,7 @@ export function InstructorQuestionBankPage() {
                 <option value="Hard">Hard</option>
               </select>
             </label>
-            <label className="field">Approved
+            <label className="form-field">Approved
               <select value={filter.isApproved} onChange={e => setFilter({ ...filter, isApproved: e.target.value, page: 1 })}>
                 <option value="">All</option>
                 <option value="true">Approved</option>
@@ -263,7 +291,7 @@ export function InstructorQuestionBankPage() {
             </label>
           </div>
 
-          {!loading && questions.length === 0 && <div className="financial-empty">No questions yet. Click "Create Question" to add one.</div>}
+          {!loading && questions.length === 0 && <div className="empty-state"><h3>No questions yet</h3><p>Click "Create Question" to add one.</p></div>}
 
           {questions.length > 0 && (
             <table className="instructor-table">
@@ -303,7 +331,7 @@ export function InstructorQuestionBankPage() {
 
       {tab === 'categories' && (
         <>
-          {!loading && categories.length === 0 && <div className="financial-empty">No categories yet.</div>}
+          {!loading && categories.length === 0 && <div className="empty-state"><h3>No categories yet</h3></div>}
           {categories.length > 0 && (
             <table className="instructor-table">
               <thead><tr><th>Name</th><th>Description</th><th>Position</th><th>Active</th></tr></thead>
@@ -324,7 +352,7 @@ export function InstructorQuestionBankPage() {
 
       {tab === 'topics' && (
         <>
-          {!loading && topics.length === 0 && <div className="financial-empty">No topics yet.</div>}
+          {!loading && topics.length === 0 && <div className="empty-state"><h3>No topics yet</h3></div>}
           {topics.length > 0 && (
             <table className="instructor-table">
               <thead><tr><th>Name</th><th>Category</th><th>Description</th><th>Position</th><th>Active</th></tr></thead>
@@ -346,7 +374,7 @@ export function InstructorQuestionBankPage() {
 
       {tab === 'tags' && (
         <>
-          {!loading && tags.length === 0 && <div className="financial-empty">No tags yet.</div>}
+          {!loading && tags.length === 0 && <div className="empty-state"><h3>No tags yet</h3></div>}
           {tags.length > 0 && (
             <table className="instructor-table">
               <thead><tr><th>Name</th><th>Color</th></tr></thead>
@@ -368,13 +396,13 @@ export function InstructorQuestionBankPage() {
           <div className="modal" onClick={e => e.stopPropagation()}>
             <h3>{editingQuestion ? 'Edit Question' : 'Create Question'}</h3>
             <form className="instructor-form" onSubmit={handleQuestionSubmit}>
-              <label className="field full-width">Prompt
+              <label className="form-field full-width">Prompt
                 <textarea value={questionForm.prompt} onChange={e => setQuestionForm({ ...questionForm, prompt: e.target.value })} rows={4} required />
               </label>
-              <label className="field full-width">Explanation
+              <label className="form-field full-width">Explanation
                 <textarea value={questionForm.explanation} onChange={e => setQuestionForm({ ...questionForm, explanation: e.target.value })} rows={3} />
               </label>
-              <label className="field">Type
+              <label className="form-field">Type
                 <select value={questionForm.type} onChange={e => setQuestionForm({ ...questionForm, type: e.target.value })}>
                   <option value="SingleChoice">Single Choice</option>
                   <option value="MultipleChoice">Multiple Choice</option>
@@ -383,53 +411,53 @@ export function InstructorQuestionBankPage() {
                   <option value="Essay">Essay</option>
                 </select>
               </label>
-              <label className="field">Difficulty
+              <label className="form-field">Difficulty
                 <select value={questionForm.difficulty} onChange={e => setQuestionForm({ ...questionForm, difficulty: e.target.value })}>
                   <option value="Easy">Easy</option>
                   <option value="Medium">Medium</option>
                   <option value="Hard">Hard</option>
                 </select>
               </label>
-              <label className="field">Category
+              <label className="form-field">Category
                 <select value={questionForm.categoryId} onChange={e => setQuestionForm({ ...questionForm, categoryId: e.target.value })}>
                   <option value="">None</option>
                   {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
-              <label className="field">Topic
+              <label className="form-field">Topic
                 <select value={questionForm.topicId} onChange={e => setQuestionForm({ ...questionForm, topicId: e.target.value })}>
                   <option value="">None</option>
                   {topics.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
               </label>
-              <label className="field">Marks
+              <label className="form-field">Marks
                 <input type="number" step="0.01" min="0" value={questionForm.marks} onChange={e => setQuestionForm({ ...questionForm, marks: e.target.value })} />
               </label>
-              <label className="field">Negative Marks
+              <label className="form-field">Negative Marks
                 <input type="number" step="0.01" min="0" value={questionForm.negativeMarks} onChange={e => setQuestionForm({ ...questionForm, negativeMarks: e.target.value })} />
               </label>
-              <label className="field">Estimated Time (seconds)
+              <label className="form-field">Estimated Time (seconds)
                 <input type="number" min="1" value={questionForm.estimatedTimeSeconds} onChange={e => setQuestionForm({ ...questionForm, estimatedTimeSeconds: e.target.value })} />
               </label>
-              <label className="field full-width">Reference
+              <label className="form-field full-width">Reference
                 <input value={questionForm.reference} onChange={e => setQuestionForm({ ...questionForm, reference: e.target.value })} placeholder="Textbook page, article URL, etc." />
               </label>
-              <label className="field full-width">Image URL
+              <label className="form-field full-width">Image URL
                 <input value={questionForm.imageUrl} onChange={e => setQuestionForm({ ...questionForm, imageUrl: e.target.value })} placeholder="https://example.com/image.png" />
               </label>
               <h4>Options (at least 1 required)</h4>
               {questionForm.options.map((opt, i) => (
                 <div key={i} className="instructor-form" style={{ marginBottom: '1rem' }}>
-                  <label className="field">Option {i + 1}
+                  <label className="form-field">Option {i + 1}
                     <input value={opt.text} onChange={e => setOption(i, { text: e.target.value })} required />
                   </label>
-                  <label className="field">Correct
+                  <label className="form-field">Correct
                     <input type="checkbox" checked={opt.isCorrect} onChange={e => setOption(i, { isCorrect: e.target.checked })} />
                   </label>
-                  <label className="field">Explanation
+                  <label className="form-field">Explanation
                     <input value={opt.explanation} onChange={e => setOption(i, { explanation: e.target.value })} />
                   </label>
-                  <label className="field">Image URL
+                  <label className="form-field">Image URL
                     <input value={opt.imageUrl} onChange={e => setOption(i, { imageUrl: e.target.value })} placeholder="Optional" />
                   </label>
                 </div>
@@ -443,6 +471,6 @@ export function InstructorQuestionBankPage() {
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

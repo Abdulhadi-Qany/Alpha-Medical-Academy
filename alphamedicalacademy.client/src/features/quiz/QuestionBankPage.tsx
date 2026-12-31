@@ -45,6 +45,7 @@ export function QuestionBankPage() {
   });
 
   const [createQuestionModal, setCreateQuestionModal] = useState<{ open: boolean; editing?: any }>({ open: false });
+  const [previewQuestion, setPreviewQuestion] = useState<any>(null);
   const [questionForm, setQuestionForm] = useState<any>({
     categoryId: '', topicId: '', type: 'SingleChoice', difficulty: 'Beginner', prompt: '', explanation: '', reference: '', imageUrl: '', marks: 1, negativeMarks: undefined, estimatedTimeSeconds: 60,
     options: [{ position: 1, text: '', isCorrect: false, explanation: '', imageUrl: '', matchText: '', orderIndex: undefined }], tagIds: [],
@@ -183,6 +184,7 @@ export function QuestionBankPage() {
         await createQuestionBankQuestion(questionForm);
       }
       setCreateQuestionModal({ open: false });
+      localStorage.removeItem(createQuestionModal.editing ? `qb-draft-${createQuestionModal.editing.id}` : 'qb-draft-new');
       fetchData(); fetchStats();
     } catch (err) {
       setQuestionFormErrors({ submit: err instanceof Error ? err.message : 'Failed to save question' });
@@ -393,6 +395,7 @@ export function QuestionBankPage() {
                       <td>
                         <div className="admin-row-actions">
                           <button className="text-link" type="button" onClick={() => openEditQuestion(question)}>Edit</button>
+                          <button className="text-link" type="button" onClick={() => setPreviewQuestion(question)}>Preview</button>
                           {!question.isApproved && <button className="text-link" type="button" onClick={() => handleApprove(question.id)}>Approve</button>}
                           <button className="text-link" type="button" onClick={() => handleDuplicate(question.id)}>Duplicate</button>
                           <button className="text-link is-danger" type="button" onClick={() => handleDeleteQuestion(question.id)}>Delete</button>
@@ -420,6 +423,26 @@ export function QuestionBankPage() {
         )}
       </section>
 
+      {previewQuestion && (
+        <div className="modal-overlay" onClick={() => setPreviewQuestion(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <header className="modal-header">
+              <h3>Question Preview</h3>
+              <button className="modal-close" onClick={() => setPreviewQuestion(null)} aria-label="Close">×</button>
+            </header>
+            <div className="modal-body">
+              <p><strong>{previewQuestion.prompt}</strong></p>
+              <ul>
+                {(previewQuestion.options || []).map((o: any, i: number) => (
+                  <li key={i}>{o.text} {o.isCorrect ? '(Correct)' : ''}</li>
+                ))}
+              </ul>
+              <p>Marks: {previewQuestion.marks} | Difficulty: {previewQuestion.difficulty}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {createQuestionModal.open && (
         <QuestionFormModal
           open={createQuestionModal.open}
@@ -435,6 +458,7 @@ export function QuestionBankPage() {
           updateOption={updateOption}
           tags={tags}
           categories={categories}
+          setFormData={setQuestionForm}
         />
       )}
 
@@ -454,7 +478,20 @@ export function QuestionBankPage() {
 }
 
 // Reuse the modal components from original file (kept minimal)
-function QuestionFormModal({ open, onClose, onSubmit, formData, formErrors, onChange, submitting, editing, addOption, removeOption, updateOption, tags, categories }: any) {
+function QuestionFormModal({ open, onClose, onSubmit, formData, formErrors, onChange, submitting, editing, addOption, removeOption, updateOption, tags, categories, setFormData }: any) {
+  useEffect(() => {
+    if (!open) return;
+    const key = editing ? `qb-draft-${editing.id}` : 'qb-draft-new';
+    localStorage.setItem(key, JSON.stringify(formData));
+  }, [formData, editing, open]);
+  useEffect(() => {
+    if (!open) return;
+    const key = editing ? `qb-draft-${editing.id}` : 'qb-draft-new';
+    const saved = localStorage.getItem(key);
+    if (saved) {
+      try { setFormData(JSON.parse(saved)); } catch { /* ignore */ }
+    }
+  }, [open, editing, setFormData]);
   if (!open) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -537,7 +574,15 @@ function QuestionFormModal({ open, onClose, onSubmit, formData, formErrors, onCh
             </div>
             {formErrors?.options && <div className="admin-error" role="alert">{formErrors.options}</div>}
             {formData.options.map((_option: any, index: number) => (
-              <div key={index} className="option-editor">
+              <div key={index} className="option-editor" draggable onDragStart={() => { (window as any).__dragOpt = index; }} onDragOver={(e) => e.preventDefault()} onDrop={() => {
+                const from = (window as any).__dragOpt;
+                if (from === undefined || from === index) return;
+                const next = [...formData.options];
+                const [moved] = next.splice(from, 1);
+                next.splice(index, 0, moved);
+                onChange('options', next.map((o: any, i: number) => ({ ...o, position: i + 1 })));
+                (window as any).__dragOpt = undefined;
+              }}>
                 <div className="option-header">
                   <span className="option-position">Option {index + 1}</span>
                   <label className="checkbox-label">

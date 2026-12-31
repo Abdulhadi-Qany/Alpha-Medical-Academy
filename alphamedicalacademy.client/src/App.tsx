@@ -14,6 +14,7 @@ import { WishlistPage } from './features/catalog/WishlistPage';
 import { LearningPage } from './features/learning/LearningPage';
 import { CourseDiscussionsPage } from './features/learning/CourseDiscussionsPage';
 import { AcademicReviewPage } from './features/learning/AcademicReviewPage';
+import { AdminEditLockRequestsPage } from './features/admin/AdminEditLockRequestsPage';
 import { AssignmentDashboardPage } from './features/learning/AssignmentDashboardPage';
 import { CertificateVerificationPage } from './features/certificates/CertificateVerificationPage';
 import { StudentCertificatesPage } from './features/certificates/StudentCertificatesPage';
@@ -35,7 +36,8 @@ import { ReportsPage } from './features/financial/ReportsPage';
 import { StudentRefundsPage } from './features/financial/StudentRefundsPage';
 import { InstructorDashboardPage } from './features/instructor/InstructorDashboardPage';
 import { InstructorNotificationsPage } from './features/instructor/InstructorNotificationsPage';
-import { CourseManagementPage } from './features/instructor/CourseManagementPage';
+import { CourseLibraryPage } from './features/instructor/CourseLibraryPage';
+import { CourseBuilderPage } from './features/instructor/CourseBuilderPage';
 import { StudentManagementPage } from './features/instructor/StudentManagementPage';
 import { TeachingToolsPage } from './features/instructor/TeachingToolsPage';
 import { InstructorProfilePage } from './features/instructor/InstructorProfilePage';
@@ -154,6 +156,7 @@ import './features/memberships/memberships.css';
 import './features/community/community.css';
 import './features/messaging/messaging.css';
 import './layouts/StudentLayout.css';
+import './layouts/InstructorShell.css';
 
 function App() {
   return (
@@ -293,7 +296,8 @@ function App() {
         <Route element={<ErrorBoundary><ProtectedRoute><ScholarshipsPage /></ProtectedRoute></ErrorBoundary>} path="scholarships" />
         <Route element={<InstructorLayout />}>
           <Route element={<InstructorDashboardPage />} path="instructor/dashboard" />
-          <Route element={<CourseManagementPage />} path="instructor/courses" />
+          <Route element={<CourseLibraryPage />} path="instructor/courses" />
+          <Route element={<CourseBuilderPage />} path="instructor/courses/:courseId" />
           <Route element={<StudentManagementPage />} path="instructor/students" />
           <Route element={<TeachingToolsPage />} path="instructor/tools" />
           <Route element={<InstructorProfilePage />} path="instructor/profile" />
@@ -331,6 +335,7 @@ function App() {
         <Route element={<ErrorBoundary><ProtectedRoute><EducationalResourceManager /></ProtectedRoute></ErrorBoundary>} path="course-management/:id/resources" />
         <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator","Instructor"]}><InstructorGradebookPage /></ProtectedRoute></ErrorBoundary>} path="instructor/courses/:courseId/gradebook" />
         <Route element={<ErrorBoundary><ProtectedRoute><AcademicReviewPage /></ProtectedRoute></ErrorBoundary>} path="academic/review" />
+        <Route element={<ErrorBoundary><ProtectedRoute roles={["SuperAdministrator"]}><AdminEditLockRequestsPage /></ProtectedRoute></ErrorBoundary>} path="admin/edit-lock-requests" />
         <Route element={<NotFoundPage />} path="*" />
       </Routes>
     </BrowserRouter>

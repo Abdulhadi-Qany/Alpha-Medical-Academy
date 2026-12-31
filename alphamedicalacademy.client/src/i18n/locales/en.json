@@ -1490,8 +1490,387 @@
       "collapseSidebar": "Collapse sidebar",
       "openNavigation": "Open navigation menu",
       "selectLanguage": "Select language",
+      "selectTheme": "Select theme",
       "profileMenu": "Profile menu",
       "viewProfile": "View profile"
+    }
+  },
+  "instructorCourses": {
+    "title": "Courses",
+    "description": "Create, organize and publish your medical courses.",
+    "createCourse": "Create course",
+    "loading": "Loading courses...",
+    "searchPlaceholder": "Search courses",
+    "searchLabel": "Search courses",
+    "clearSearch": "Clear search",
+    "statusLabel": "Filter by status",
+    "allStatuses": "All statuses",
+    "sortLabel": "Sort courses",
+    "sort": {
+      "edited": "Last edited",
+      "title": "Title (A–Z)",
+      "newest": "Newest"
+    },
+    "viewLabel": "Layout",
+    "viewList": "List view",
+    "viewGrid": "Grid view",
+    "tabsLabel": "Filter courses by status",
+    "all": "All",
+    "status": {
+      "Draft": "Draft",
+      "PendingReview": "Pending review",
+      "Approved": "Approved",
+      "Published": "Published",
+      "Unpublished": "Unpublished",
+      "Rejected": "Needs revision",
+      "Archived": "Archived"
+    },
+    "summary": "{{sections}} sections · {{lessons}} lessons",
+    "studentsLabel": "Students",
+    "editedLabel": "Last edited",
+    "edited": "Edited {{when}}",
+    "openActions": "Actions for {{title}}",
+    "actions": {
+      "open": "Open",
+      "preview": "Preview as student",
+      "duplicate": "Duplicate",
+      "archive": "Archive",
+      "delete": "Delete"
+    },
+    "empty": {
+      "title": "Create your first course",
+      "description": "Follow these steps to take a course from draft to published.",
+      "stepsLabel": "Steps to publish a course",
+      "steps": {
+        "course": "Create the course",
+        "sections": "Add sections",
+        "lessons": "Add lessons",
+        "resources": "Add resources",
+        "publish": "Submit it for review"
+      },
+      "action": "Create course"
+    },
+    "noResults": {
+      "title": "No courses match your search",
+      "description": "Try a different search or remove your filters.",
+      "clear": "Clear filters"
+    },
+    "error": {
+      "title": "Courses could not be loaded",
+      "retry": "Try again",
+      "forbiddenTitle": "You do not have access to the course library",
+      "forbiddenText": "Your account does not have permission to view or manage courses.",
+      "back": "Back to dashboard"
+    },
+    "draft": {
+      "progress": "{{done}} of {{total}} steps done",
+      "next": "Next: {{step}}",
+      "ready": "Ready to submit for review",
+      "continue": "Continue",
+      "steps": {
+        "details": "Add a short description",
+        "section": "Add a section",
+        "lesson": "Add a lesson",
+        "content": "Complete lesson content"
+      }
+    },
+    "pagination": {
+      "label": "Course pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "range": "Showing {{from}}–{{to}} of {{total}}",
+      "page": "Page {{page}} of {{pages}}"
+    },
+    "confirm": {
+      "archiveTitle": "Archive {{title}}?",
+      "archiveText": "Students will no longer see this course. You can find it again under Archived.",
+      "deleteTitle": "Delete {{title}}?",
+      "deleteText": "This removes the draft course, its sections and lessons. This cannot be undone. Courses with enrolments, submissions or payments cannot be deleted.",
+      "cancel": "Cancel",
+      "archive": "Archive course",
+      "delete": "Delete draft",
+      "deleting": "Deleting...",
+      "archiving": "Archiving..."
+    },
+    "toast": {
+      "created": "Course created",
+      "archived": "Course archived",
+      "deleted": "Draft deleted",
+      "duplicated": "Course duplicated",
+      "failed": "The action could not be saved.",
+      "retry": "Retry"
+    },
+    "create": {
+      "title": "Create course",
+      "description": "Start a draft. You can add sections and lessons in the builder.",
+      "close": "Close",
+      "fields": {
+        "title": "Course title",
+        "titlePlaceholder": "e.g. Cardiac Physiology",
+        "shortDescription": "Short description",
+        "shortDescriptionPlaceholder": "One or two lines that describe the course.",
+        "department": "Department",
+        "departmentPlaceholder": "Select a department",
+        "category": "Category",
+        "categoryPlaceholder": "Select a category",
+        "difficulty": "Level"
+      },
+      "difficulty": {
+        "Beginner": "Beginner",
+        "Intermediate": "Intermediate",
+        "Advanced": "Advanced"
+      },
+      "limits": {
+        "title": "{{count}} / {{max}} characters",
+        "shortDescription": "{{count}} / {{max}} characters"
+      },
+      "validation": {
+        "titleRequired": "Enter a course title.",
+        "titleLong": "Use 180 characters or fewer.",
+        "shortDescriptionLong": "Use 500 characters or fewer.",
+        "departmentRequired": "Select a department.",
+        "categoryRequired": "Select a category."
+      },
+      "optionsError": "Departments and categories could not be loaded.",
+      "optionsRetry": "Try again",
+      "submit": "Create course",
+      "discardTitle": "Discard this course draft?",
+      "discardText": "Your changes will be lost.",
+      "discardConfirm": "Discard",
+      "discardCancel": "Keep editing"
+    },
+    "builder": {
+      "back": "Courses",
+      "title": "Course builder",
+      "tabsLabel": "Course sections",
+      "tabs": {
+        "details": "Details",
+        "curriculum": "Curriculum",
+        "settings": "Settings"
+      },
+      "readOnlyTitle": "Editing is locked",
+      "readOnlyText": "Editing is locked for this course. Its status is {{status}}. Request edit access from the administrator, or duplicate the course to make changes.",
+      "discard": {
+        "title": "Discard unsaved changes?",
+        "text": "Your changes will be lost.",
+        "confirm": "Discard",
+        "cancel": "Keep editing"
+      },
+      "saveState": {
+        "saving": "Saving...",
+        "saved": "Saved",
+        "error": "Could not save."
+      },
+      "details": {
+        "title": "Course details",
+        "description": "This information appears on the course page.",
+        "fields": {
+          "title": "Course title",
+          "shortDescription": "Short description",
+          "fullDescription": "Full description",
+          "department": "Department",
+          "category": "Category",
+          "difficulty": "Level",
+          "language": "Language"
+        },
+        "placeholders": {
+          "title": "e.g. Cardiac Physiology",
+          "shortDescription": "One or two lines that describe the course.",
+          "fullDescription": "Describe what students will learn, who the course is for and what they need to know first.",
+          "department": "Select a department",
+          "category": "Select a category"
+        },
+        "difficulty": {
+          "Beginner": "Beginner",
+          "Intermediate": "Intermediate",
+          "Advanced": "Advanced"
+        },
+        "languages": {
+          "en": "English",
+          "fa": "Dari",
+          "ps": "Pashto"
+        },
+        "limits": {
+          "title": "{{count}} / {{max}} characters",
+          "shortDescription": "{{count}} / {{max}} characters",
+          "fullDescription": "{{count}} / {{max}} characters"
+        },
+        "validation": {
+          "titleRequired": "Enter a course title.",
+          "titleLong": "Use 180 characters or fewer.",
+          "shortDescriptionLong": "Use 500 characters or fewer.",
+          "fullDescriptionLong": "Use 10,000 characters or fewer.",
+          "departmentRequired": "Select a department.",
+          "categoryRequired": "Select a category."
+        },
+        "optionsError": "Departments and categories could not be loaded.",
+        "optionsRetry": "Try again",
+        "learningOutcomes": {
+          "title": "Learning outcomes",
+          "description": "What students will be able to do after the course.",
+          "add": "Add outcome",
+          "remove": "Remove",
+          "placeholder": "e.g. Explain cardiac physiology"
+        },
+        "save": "Save changes"
+      },
+      "settings": {
+        "title": "Course settings",
+        "description": "Control how students access the course and how it is priced.",
+        "fields": {
+          "durationMinutes": "Duration (minutes)",
+          "price": "Price (USD)",
+          "visibility": "Visibility",
+          "ownership": "Ownership",
+          "certificateAvailable": "Offer a certificate when students complete the course"
+        },
+        "hints": {
+          "durationMinutes": "Use 0 if you do not know the length yet.",
+          "price": "Use 0 for a free course."
+        },
+        "visibility": {
+          "Public": "Public",
+          "Private": "Private",
+          "Unlisted": "Unlisted"
+        },
+        "ownership": {
+          "Individual": "Individual",
+          "Institutional": "Institutional",
+          "Collaborative": "Collaborative"
+        },
+        "validation": {
+          "durationInvalid": "Enter a whole number of 0 or more.",
+          "priceInvalid": "Enter a price of 0 or more with up to 2 decimal places."
+        },
+        "save": "Save changes"
+      },
+      "curriculum": {
+        "heading": "Curriculum",
+        "outlineLabel": "Course outline",
+        "sectionsOne": "{{count}} section",
+        "sectionsMany": "{{count}} sections",
+        "lessonsOne": "{{count}} lesson",
+        "lessonsMany": "{{count}} lessons",
+        "addSection": "Add section",
+        "addLesson": "Add lesson",
+        "untitledSection": "Untitled section",
+        "untitledLesson": "Untitled lesson",
+        "noSections": "No sections yet.",
+        "expand": "Show lessons in {{title}}",
+        "collapse": "Hide lessons in {{title}}",
+        "sectionActions": "Actions for section {{number}}: {{title}}",
+        "lessonActions": "Actions for lesson {{number}}: {{title}}",
+        "dragSection": "Drag to reorder section {{number}}",
+        "dragLesson": "Drag to reorder lesson {{number}}",
+        "menu": {
+          "moveUp": "Move up",
+          "moveDown": "Move down",
+          "duplicate": "Duplicate",
+          "delete": "Delete"
+        },
+        "emptyTitle": "Create your first section",
+        "emptyReadOnly": "This course has no sections yet.",
+        "emptyText": "Sections group your lessons. Add a section, then add lessons to it.",
+        "selectTitle": "Select a section or lesson",
+        "selectText": "Choose an item in the outline to edit it, or add a new section.",
+        "backToOutline": "Back to outline",
+        "loading": "Loading curriculum...",
+        "loadError": "Curriculum could not be loaded.",
+        "retry": "Try again",
+        "reorderError": "The new order could not be saved. The list was put back.",
+        "reorderRetry": "Try again",
+        "sectionAdded": "Section added.",
+        "lessonAdded": "Lesson added.",
+        "deletedSection": "Section deleted.",
+        "deletedLesson": "Lesson deleted.",
+        "duplicatedSection": "Section duplicated.",
+        "duplicatedLesson": "Lesson duplicated.",
+        "actionError": "The action could not be saved.",
+        "cancel": "Cancel",
+        "discardChanges": "Discard changes",
+        "charCount": "{{count}} / {{max}} characters",
+        "deleteSectionTitle": "Delete section “{{title}}”?",
+        "deleteSectionEmpty": "This removes the section. This cannot be undone.",
+        "deleteSectionOne": "This removes the section and its 1 lesson. This cannot be undone.",
+        "deleteSectionMany": "This removes the section and its {{count}} lessons. This cannot be undone.",
+        "deleteLessonTitle": "Delete lesson “{{title}}”?",
+        "deleteLessonText": "This removes the lesson and its saved content. This cannot be undone.",
+        "deleteSectionConfirm": "Delete section",
+        "deleteLessonConfirm": "Delete lesson",
+        "deleting": "Deleting...",
+        "section": {
+          "headingEdit": "Edit section",
+          "headingNew": "Add section",
+          "label": "Section {{number}}",
+          "newLabel": "New section",
+          "title": "Section title",
+          "titlePlaceholder": "e.g. Heart anatomy",
+          "description": "Description",
+          "descriptionPlaceholder": "What does this section cover?",
+          "objectives": "Learning objectives",
+          "objectivesHint": "Put each objective on its own line.",
+          "available": "Available to students",
+          "save": "Save section",
+          "create": "Add section",
+          "validation": {
+            "titleRequired": "Enter a section title.",
+            "titleLong": "Use 160 characters or fewer.",
+            "descriptionLong": "Use 2,000 characters or fewer."
+          }
+        },
+        "lesson": {
+          "headingEdit": "Edit lesson",
+          "headingNew": "Add lesson",
+          "label": "Lesson {{number}}",
+          "newLabel": "New lesson",
+          "section": "Section",
+          "title": "Lesson title",
+          "titlePlaceholder": "e.g. Chambers and valves",
+          "type": "Lesson type",
+          "description": "Description",
+          "descriptionPlaceholder": "One or two lines about this lesson.",
+          "content": "Content",
+          "contentPlaceholder": "Write the lesson text or notes.",
+          "duration": "Duration (minutes)",
+          "videoUrl": "Video URL",
+          "audioUrl": "Audio URL",
+          "pdfUrl": "PDF URL",
+          "presentationUrl": "Presentation URL",
+          "externalUrl": "External link",
+          "urlPlaceholder": "https://...",
+          "freePreview": "Free preview",
+          "required": "Required lesson",
+          "resources": "Resources",
+          "resourcesEmpty": "No resources yet.",
+          "resourceTitle": "Resource title",
+          "resourceUploaded": "Resource uploaded.",
+          "deleteResource": "Delete",
+          "saveFirstForResources": "Save the lesson first to add resources.",
+          "save": "Save lesson",
+          "create": "Add lesson",
+          "validation": {
+            "sectionRequired": "Select a section.",
+            "titleRequired": "Enter a lesson title.",
+            "titleLong": "Use 180 characters or fewer.",
+            "descriptionLong": "Use 2,000 characters or fewer.",
+            "durationInvalid": "Enter a whole number of 0 or more.",
+            "urlInvalid": "Enter a web address that starts with http:// or https://."
+          },
+          "types": {
+            "VideoLecture": "Video lecture",
+            "TextLesson": "Text lesson",
+            "PdfResource": "PDF resource",
+            "Presentation": "Presentation",
+            "AudioLesson": "Audio lesson",
+            "ExternalLink": "External link",
+            "Quiz": "Quiz",
+            "Assignment": "Assignment",
+            "PracticalActivity": "Practical activity"
+          }
+        }
+      },
+      "requestEditAccess": "Request edit access",
+      "editAccessRequested": "Edit access request sent to the administrator."
     }
   },
   "instructorDashboard": {

@@ -87,6 +87,13 @@ public sealed class CourseManagementController(
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
+        var courseIds = courses.Select(c => c.Id).ToList();
+        var studentCounts = await dbContext.Enrollments.AsNoTracking()
+            .Where(enrollment => courseIds.Contains(enrollment.CourseId))
+            .GroupBy(enrollment => enrollment.CourseId)
+            .Select(group => new { CourseId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(item => item.CourseId, item => item.Count, cancellationToken);
+
         var departmentIds = courses.Select(c => c.DepartmentId).Distinct().ToList();
         var categoryIds = courses.Select(c => c.CategoryId).Distinct().ToList();
         var subcategoryIds = courses
@@ -137,12 +144,13 @@ public sealed class CourseManagementController(
             c.CourseTypeEntityId.HasValue && courseTypeNames.TryGetValue(c.CourseTypeEntityId.Value, out var courseTypeName)
                 ? courseTypeName : null,
             c.Difficulty.ToString(), c.Language, c.DurationMinutes, c.Price, c.DiscountPrice,
-            c.CertificateAvailable, c.Status.ToString(), c.Ownership.ToString(),
+            c.CertificateAvailable, c.Status.ToString(), c.IsEditLocked, c.Ownership.ToString(),
             c.Instructor != null ? $"{c.Instructor.FirstName} {c.Instructor.LastName}" : null,
             c.CreatedAtUtc, c.UpdatedAtUtc, c.PublishedAtUtc,
             c.Instructors.Select(ci => new InstructorSummary(ci.InstructorUserId, $"{ci.Instructor.FirstName} {ci.Instructor.LastName}", ci.Role.ToString(), ci.IsCourseOwner)).ToList(),
             c.Sections.Count, c.Sections.SelectMany(s => s.Lessons).Count(),
             c.LearningObjectives.Count, c.Prerequisites.Count, c.Reviews.Count,
+            studentCounts.GetValueOrDefault(c.Id),
             c.Visibility.ToString(), c.EnrollmentStartUtc, c.EnrollmentEndUtc,
             CalculateContentReadiness(c))).ToList();
 
@@ -357,7 +365,7 @@ public sealed class CourseManagementController(
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
 
-        if (!isAdmin && course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+        if (!isAdmin && (course.IsEditLocked || course.Status is CourseStatus.Published or CourseStatus.Archived))
             return Conflict(new ProblemDetails { Status = 409, Title = "Courses can only be edited while in draft or revision status." });
 
         if (request.Title != null) course.Title = request.Title.Trim();
@@ -496,6 +504,8 @@ public sealed class CourseManagementController(
 
         var oldStatus = course.Status;
         course.Status = CourseStatus.PendingReview;
+        course.IsEditLocked = true;
+        course.EditLockedAtUtc = DateTimeOffset.UtcNow;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
         var versionNumber = await dbContext.CourseSubmissions
@@ -541,6 +551,8 @@ public sealed class CourseManagementController(
 
         var oldStatus = course.Status;
         course.Status = CourseStatus.Approved;
+        course.IsEditLocked = true;
+        course.EditLockedAtUtc = DateTimeOffset.UtcNow;
         course.ReviewedByUserId = userId;
         course.ReviewedAtUtc = DateTimeOffset.UtcNow;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
@@ -587,6 +599,10 @@ public sealed class CourseManagementController(
 
         var oldStatus = course.Status;
         course.Status = CourseStatus.Rejected;
+        course.IsEditLocked = false;
+        course.EditLockedAtUtc = null;
+        course.EditLockedByUserId = null;
+        course.EditLockReason = null;
         course.ReviewedByUserId = userId;
         course.ReviewedAtUtc = DateTimeOffset.UtcNow;
         course.RejectionReason = request.Reason;
@@ -620,6 +636,147 @@ public sealed class CourseManagementController(
         return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
     }
 
+    [HttpPost("{id:guid}/lock-editing")]
+    [Authorize(Roles = "SuperAdministrator")]
+    public async Task<IActionResult> LockEditing(Guid id, LockEditingRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var course = await dbContext.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
+
+        course.IsEditLocked = true;
+        course.EditLockedByUserId = userId;
+        course.EditLockedAtUtc = DateTimeOffset.UtcNow;
+        course.EditLockReason = request.Reason;
+        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
+    }
+
+    [HttpPost("{id:guid}/unlock-editing")]
+    [Authorize(Roles = "SuperAdministrator")]
+    public async Task<IActionResult> UnlockEditing(Guid id, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out _)) return Unauthorized();
+
+        var course = await dbContext.Courses.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
+
+        course.IsEditLocked = false;
+        course.EditLockedByUserId = null;
+        course.EditLockedAtUtc = null;
+        course.EditLockReason = null;
+        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new StatusChangeResponse(course.Id, course.Status.ToString(), course.UpdatedAtUtc));
+    }
+
+    [HttpPost("{id:guid}/request-edit-access")]
+    [Authorize(Roles = "SuperAdministrator,Instructor")]
+    public async Task<IActionResult> RequestEditAccess(Guid id, EditAccessRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var course = await dbContext.Courses.Include(c => c.Instructors).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        if (course is null) return NotFound(new ProblemDetails { Status = 404, Title = "Course not found" });
+
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        if (user is null) return Unauthorized();
+        var isAdmin = await userManager.IsInRoleAsync(user, "SuperAdministrator");
+        if (!isAdmin && course.InstructorUserId != userId && !course.Instructors.Any(ci => ci.InstructorUserId == userId && ci.IsCourseOwner))
+            return Forbid();
+
+        if (!course.IsEditLocked)
+            return Conflict(new ProblemDetails { Status = 409, Title = "Course editing is not locked." });
+
+        var pending = await dbContext.CourseEditLockRequests
+            .FirstOrDefaultAsync(r => r.CourseId == id && r.Status == "Pending", cancellationToken);
+        if (pending is not null)
+            return Conflict(new ProblemDetails { Status = 409, Title = "An edit access request is already pending." });
+
+        var req = new CourseEditLockRequest
+        {
+            Id = Guid.NewGuid(),
+            CourseId = id,
+            RequestedByUserId = userId,
+            Status = "Pending",
+            Reason = request.Reason,
+            RequestedAtUtc = DateTimeOffset.UtcNow
+        };
+        dbContext.CourseEditLockRequests.Add(req);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new EditAccessRequestResponse(req.Id, req.Status, req.RequestedAtUtc));
+    }
+
+    [HttpGet("edit-lock-requests")]
+    [Authorize(Roles = "SuperAdministrator")]
+    public async Task<IActionResult> GetEditLockRequests([FromQuery] string? status, CancellationToken cancellationToken)
+    {
+        var query = dbContext.CourseEditLockRequests.AsNoTracking()
+            .Include(r => r.Course)
+            .Include(r => r.RequestedBy)
+            .AsQueryable();
+        if (!string.IsNullOrWhiteSpace(status))
+            query = query.Where(r => r.Status == status);
+        var items = await query.OrderByDescending(r => r.RequestedAtUtc)
+            .Select(r => new EditLockRequestResponse(
+                r.Id, r.CourseId, r.Course.Title, r.RequestedByUserId,
+                r.RequestedBy.FirstName + " " + r.RequestedBy.LastName,
+                r.Status, r.Reason, r.RequestedAtUtc, r.ReviewedAtUtc, r.ReviewComment))
+            .ToListAsync(cancellationToken);
+        return Ok(items);
+    }
+
+    [HttpPost("edit-lock-requests/{requestId:guid}/approve")]
+    [Authorize(Roles = "SuperAdministrator")]
+    public async Task<IActionResult> ApproveEditLockRequest(Guid requestId, ReviewDecisionRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var req = await dbContext.CourseEditLockRequests.Include(r => r.Course)
+            .FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
+        if (req is null) return NotFound(new ProblemDetails { Status = 404, Title = "Request not found" });
+        if (req.Status != "Pending")
+            return Conflict(new ProblemDetails { Status = 409, Title = "Only pending requests can be approved." });
+
+        var course = req.Course;
+        req.Status = "Approved";
+        req.ReviewedByUserId = userId;
+        req.ReviewedAtUtc = DateTimeOffset.UtcNow;
+        req.ReviewComment = request.Reason;
+
+        course.IsEditLocked = false;
+        course.EditLockedByUserId = null;
+        course.EditLockedAtUtc = null;
+        course.EditLockReason = null;
+        if (course.Status is CourseStatus.PendingReview or CourseStatus.Approved)
+            course.Status = CourseStatus.Rejected;
+        course.UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new EditAccessRequestResponse(req.Id, req.Status, req.RequestedAtUtc));
+    }
+
+    [HttpPost("edit-lock-requests/{requestId:guid}/reject")]
+    [Authorize(Roles = "SuperAdministrator")]
+    public async Task<IActionResult> RejectEditLockRequest(Guid requestId, ReviewDecisionRequest request, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+
+        var req = await dbContext.CourseEditLockRequests.FirstOrDefaultAsync(r => r.Id == requestId, cancellationToken);
+        if (req is null) return NotFound(new ProblemDetails { Status = 404, Title = "Request not found" });
+        if (req.Status != "Pending")
+            return Conflict(new ProblemDetails { Status = 409, Title = "Only pending requests can be rejected." });
+
+        req.Status = "Rejected";
+        req.ReviewedByUserId = userId;
+        req.ReviewedAtUtc = DateTimeOffset.UtcNow;
+        req.ReviewComment = request.Reason;
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new EditAccessRequestResponse(req.Id, req.Status, req.RequestedAtUtc));
+    }
+
     [HttpPost("{id:guid}/publish")]
     [Authorize(Roles = "SuperAdministrator")]
     public async Task<IActionResult> PublishCourse(Guid id, CancellationToken cancellationToken)
@@ -634,6 +791,7 @@ public sealed class CourseManagementController(
 
         var oldStatus = course.Status;
         course.Status = CourseStatus.Published;
+        course.IsEditLocked = true;
         course.PublishedAtUtc = DateTimeOffset.UtcNow;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
@@ -677,6 +835,7 @@ public sealed class CourseManagementController(
 
         var oldStatus = course.Status;
         course.Status = CourseStatus.Archived;
+        course.IsEditLocked = true;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
         dbContext.CourseStatusHistory.Add(new CourseStatusHistory
@@ -713,6 +872,7 @@ public sealed class CourseManagementController(
 
         var oldStatus = course.Status;
         course.Status = CourseStatus.Archived;
+        course.IsEditLocked = true;
         course.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
         dbContext.CourseStatusHistory.Add(new CourseStatusHistory
@@ -978,7 +1138,7 @@ public sealed class CourseManagementController(
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
-        if (!isAdmin && course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+        if (!isAdmin && (course.IsEditLocked || course.Status is CourseStatus.Published or CourseStatus.Archived))
             return Conflict(new ProblemDetails { Status = 409, Title = "The course cover can only be changed in draft or revision status." });
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
@@ -1038,7 +1198,7 @@ public sealed class CourseManagementController(
         if (!isAdmin && course.InstructorUserId != userId &&
             !course.Instructors.Any(instructor => instructor.InstructorUserId == userId && instructor.IsCourseOwner))
             return Forbid();
-        if (!isAdmin && course.Status is not (CourseStatus.Draft or CourseStatus.Rejected))
+        if (!isAdmin && (course.IsEditLocked || course.Status is CourseStatus.Published or CourseStatus.Archived))
             return Conflict(new ProblemDetails { Status = 409, Title = "The promotional video can only be changed in draft or revision status." });
 
         var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
@@ -1092,6 +1252,13 @@ public sealed class CourseManagementController(
             await dbContext.PaymentOrderItems.AnyAsync(item => item.CourseId == id, cancellationToken))
             return Conflict(new ProblemDetails { Status = 409, Title = "This course has protected academic or financial records and cannot be deleted." });
 
+        var assignments = await dbContext.InstructorCourseAssignments
+            .Where(assignment => assignment.CourseId == id)
+            .ToListAsync(cancellationToken);
+        if (assignments.Count > 0)
+        {
+            dbContext.InstructorCourseAssignments.RemoveRange(assignments);
+        }
         dbContext.Courses.Remove(course);
         await dbContext.SaveChangesAsync(cancellationToken);
         return NoContent();
@@ -1155,6 +1322,7 @@ public sealed class CourseManagementController(
         course.Ownership, course.Difficulty.ToString(), course.Language, course.DurationMinutes,
         course.Price, course.DiscountPrice, course.CertificateAvailable, course.Status.ToString(),
         course.Visibility.ToString(),
+        course.IsEditLocked,
         course.CreatedAtUtc, course.UpdatedAtUtc, course.PublishedAtUtc,
         course.UnpublishedAtUtc,
         course.ReviewedAtUtc, course.RejectionReason, course.ReviewerComments,
@@ -1381,10 +1549,11 @@ public sealed class CourseManagementController(
         string Department, string Category, string? Subcategory, string? AcademicProgram,
         string? CourseType, string Difficulty, string Language, int DurationMinutes,
         decimal Price, decimal? DiscountPrice, bool CertificateAvailable,
-        string Status, string Ownership, string? InstructorName,
+        string Status, bool IsEditLocked, string Ownership, string? InstructorName,
         DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, DateTimeOffset? PublishedAtUtc,
         IReadOnlyCollection<InstructorSummary> Instructors,
         int SectionCount, int LessonCount, int ObjectiveCount, int PrerequisiteCount, int ReviewCount,
+        int StudentCount,
         string Visibility, DateTimeOffset? EnrollmentStartUtc, DateTimeOffset? EnrollmentEndUtc,
         double ContentReadinessPercent);
 
@@ -1403,6 +1572,7 @@ public sealed class CourseManagementController(
         CourseOwnership Ownership, string Difficulty, string Language, int DurationMinutes,
         decimal Price, decimal? DiscountPrice, bool CertificateAvailable, string Status,
         string Visibility,
+        bool IsEditLocked,
         DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, DateTimeOffset? PublishedAtUtc,
         DateTimeOffset? UnpublishedAtUtc,
         DateTimeOffset? ReviewedAtUtc, string? RejectionReason, string? ReviewerComments,
@@ -1538,4 +1708,12 @@ public sealed class CourseManagementController(
         string RequestedAction,
         DateTimeOffset CreatedAtUtc,
         DateTimeOffset? ResolvedAtUtc);
+
+    public sealed record LockEditingRequest(string? Reason);
+
+    public sealed record EditAccessRequest(string? Reason);
+
+    public sealed record EditAccessRequestResponse(Guid Id, string Status, DateTimeOffset RequestedAtUtc);
+
+    public sealed record EditLockRequestResponse(Guid Id, Guid CourseId, string CourseTitle, Guid RequestedByUserId, string RequestedByName, string Status, string? Reason, DateTimeOffset RequestedAtUtc, DateTimeOffset? ReviewedAtUtc, string? ReviewComment);
 }

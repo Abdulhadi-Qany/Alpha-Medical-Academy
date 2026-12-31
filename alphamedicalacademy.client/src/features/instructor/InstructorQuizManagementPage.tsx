@@ -1,61 +1,48 @@
 import { useCallback, useEffect, useState } from 'react';
+import { BookOpen, AlertCircle } from 'lucide-react';
+import { PageHeader } from '../../components/ui';
 import './instructor.css';
+import './settings/pages/SettingsOverview.css';
+import './settings/pages/AccountManagementPage.css';
+import './settings/pages/WorkspacePreferencesPage.css';
 import {
+  getMyCourses,
   getInstructorQuizzes,
   getInstructorQuiz,
+  getCourseWithDetails,
   createInstructorQuiz,
   updateInstructorQuiz,
   deleteInstructorQuiz,
+  duplicateInstructorQuiz,
+  getQuizAnalytics,
   addQuizQuestion,
   removeQuizQuestion,
+  reorderQuizQuestion,
   updateQuizQuestionMarks,
   getQuestionBankQuestions,
 } from './instructorApi';
 import type { InstructorQuiz, InstructorQuizDetail, InstructorQuizQuestion } from './instructorApi';
+import type { QuizFormData, QuestionFormData, CourseSection, MarksDraft } from './quiz/types';
+import { validateQuizForm } from './quiz/quizValidation';
+import { QuizList } from './quiz/QuizList';
+import { QuizForm } from './quiz/QuizForm';
+import { QuizDetail } from './quiz/QuizDetail';
+import { QuestionBankPanel } from './quiz/QuestionBankPanel';
 
 type Tab = 'list' | 'detail' | 'form' | 'questions';
-
-interface QuizFormData {
-  title: string;
-  description: string;
-  instructions: string;
-  sectionId: string;
-  lessonId: string;
-  passingScorePercent: string;
-  maximumAttempts: string;
-  timeLimitMinutes: string;
-  randomizeQuestions: boolean;
-  randomizeAnswers: boolean;
-  availableFromUtc: string;
-  availableUntilUtc: string;
-  resultVisibility: string;
-  gradingMode: string;
-  allowPartialMarks: boolean;
-  allowNegativeMarking: boolean;
-  negativeMarkPenaltyPercent: string;
-  requireAllQuestions: boolean;
-  showCorrectAnswers: boolean;
-  showExplanations: boolean;
-}
-
-interface QuestionFormData {
-  questionBankQuestionId: string;
-  position: string;
-  marks: string;
-  negativeMarks: string;
-}
 
 export function InstructorQuizManagementPage() {
   const [tab, setTab] = useState<Tab>('list');
   const [courses, setCourses] = useState<Array<{ id: string; title: string }>>([]);
   const [selectedCourse, setSelectedCourse] = useState<string>('');
+  const [coursesLoading, setCoursesLoading] = useState(true);
   const [quizzes, setQuizzes] = useState<InstructorQuiz[]>([]);
   const [selectedQuiz, setSelectedQuiz] = useState<InstructorQuizDetail | null>(null);
+  const questions = selectedQuiz?.questions ?? [];
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [editingQuiz, setEditingQuiz] = useState<InstructorQuiz | null>(null);
-  const [, setShowQuizForm] = useState(false);
 
   const [quizForm, setQuizForm] = useState<QuizFormData>({
     title: '', description: '', instructions: '', sectionId: '', lessonId: '',
@@ -72,18 +59,29 @@ export function InstructorQuizManagementPage() {
     questionBankQuestionId: '', position: '', marks: '', negativeMarks: ''
   });
 
-  const [questions, setQuestions] = useState<InstructorQuizQuestion[]>([]);
   const [questionBank, setQuestionBank] = useState<Array<{ id: string; prompt: string; type: string; difficulty: string; marks: number }>>([]);
+  const [questionBankTotal, setQuestionBankTotal] = useState(0);
+  const [courseSections, setCourseSections] = useState<CourseSection[]>([]);
+  const [questionBankFilter, setQuestionBankFilter] = useState({ search: '', type: '', difficulty: '', page: 1, pageSize: 20 });
+  const [questionBankLoading, setQuestionBankLoading] = useState(false);
+  const [marksDraft, setMarksDraft] = useState<MarksDraft>({});
+  const [quizAnalytics, setQuizAnalytics] = useState<{ totalAttempts: number; submittedAttempts: number; averageScore: number; passRate: number } | null>(null);
 
-  const [filter, setFilter] = useState({ search: '', status: '', sectionId: '', lessonId: '', sort: 'recent', page: 1, pageSize: 20 });
+  const [filter, setFilter] = useState({ search: '', sort: 'recent', status: '', sectionId: '', page: 1, pageSize: 20 });
   const [totalCount, setTotalCount] = useState(0);
 
   const loadCourses = useCallback(async () => {
+    setCoursesLoading(true);
+    setError(null);
     try {
-      const data = await fetch('/api/v1/instructor/courses').then(r => r.json());
-      setCourses(data);
+      const data = await getMyCourses();
+      const mapped = (data || []).map((c: any) => ({ id: String(c.id), title: String(c.title) }));
+      setCourses(mapped);
+      setSelectedCourse((prev) => (prev ? prev : mapped.length > 0 ? mapped[0].id : ''));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load courses');
+    } finally {
+      setCoursesLoading(false);
     }
   }, []);
 
@@ -103,13 +101,55 @@ export function InstructorQuizManagementPage() {
   }, [selectedCourse, filter]);
 
   const loadQuestionBank = useCallback(async () => {
+    setQuestionBankLoading(true);
     try {
-      const qb = await getQuestionBankQuestions({ isApproved: true, pageSize: 200 });
+      const qb = await getQuestionBankQuestions({
+        isApproved: true,
+        page: questionBankFilter.page,
+        pageSize: questionBankFilter.pageSize,
+        search: questionBankFilter.search || undefined,
+        type: questionBankFilter.type || undefined,
+        difficulty: questionBankFilter.difficulty || undefined,
+      });
       setQuestionBank(qb.items.map((q: any) => ({ id: q.id, prompt: q.prompt, type: q.type, difficulty: q.difficulty, marks: q.marks })));
+      setQuestionBankTotal(qb.totalCount);
     } catch (err) {
       console.error('Failed to load question bank', err);
+      setQuestionBank([]);
+    } finally {
+      setQuestionBankLoading(false);
+    }
+  }, [questionBankFilter]);
+
+  const loadCourseStructure = useCallback(async (courseId: string) => {
+    if (!courseId) {
+      setCourseSections([]);
+      return;
+    }
+    try {
+      const data = await getCourseWithDetails(courseId);
+      const sections = (data?.sections || data?.Sections || []).map((s: any) => ({
+        id: String(s.id ?? s.Id),
+        title: String(s.title ?? s.Title ?? ''),
+        lessons: (s.lessons ?? s.Lessons ?? []).map((l: any) => ({
+          id: String(l.id ?? l.Id),
+          title: String(l.title ?? l.Title ?? ''),
+        })),
+      }));
+      setCourseSections(sections);
+    } catch (err) {
+      console.error('Failed to load course structure', err);
+      setCourseSections([]);
     }
   }, []);
+
+  const buildMarksDraft = (qs: InstructorQuizQuestion[] | undefined) => {
+    const draft: MarksDraft = {};
+    (qs || []).forEach((q: any) => {
+      draft[q.id] = { marks: String(q.marks ?? ''), negativeMarks: q.negativeMarks === null || q.negativeMarks === undefined ? '' : String(q.negativeMarks) };
+    });
+    return draft;
+  };
 
   const loadQuizDetail = async (quizId: string) => {
     setLoading(true);
@@ -117,7 +157,8 @@ export function InstructorQuizManagementPage() {
     try {
       const quiz = await getInstructorQuiz(selectedCourse, quizId);
       setSelectedQuiz(quiz);
-      setQuestions(quiz.questions);
+      setMarksDraft(buildMarksDraft(quiz.questions));
+      try { setQuizAnalytics(await getQuizAnalytics(selectedCourse, quizId)); } catch { setQuizAnalytics(null); }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load quiz');
     } finally {
@@ -128,21 +169,31 @@ export function InstructorQuizManagementPage() {
   useEffect(() => { void loadCourses(); }, [loadCourses]);
   useEffect(() => { void loadQuizzes(); }, [loadQuizzes]);
   useEffect(() => { void loadQuestionBank(); }, [loadQuestionBank]);
+  useEffect(() => { void loadCourseStructure(selectedCourse); }, [selectedCourse, loadCourseStructure]);
+  useEffect(() => {
+    if (questionForm.questionBankQuestionId && !questionBank.some((q) => q.id === questionForm.questionBankQuestionId)) {
+      setQuestionForm((prev) => ({ ...prev, questionBankQuestionId: '' }));
+    }
+  }, [questionBank, questionForm.questionBankQuestionId]);
 
   const handleQuizSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedCourse) return;
+    const warnings = validateQuizForm(quizForm);
+    if (warnings.length > 0) { setError(warnings.join(' ')); return; }
     setError(null);
     setSuccess(null);
     try {
       const input = {
         ...quizForm,
+        sectionId: quizForm.sectionId || null,
+        lessonId: quizForm.lessonId || null,
         passingScorePercent: parseFloat(quizForm.passingScorePercent) || 70,
         maximumAttempts: parseInt(quizForm.maximumAttempts) || 3,
         timeLimitMinutes: quizForm.timeLimitMinutes ? parseInt(quizForm.timeLimitMinutes) : null,
         negativeMarkPenaltyPercent: parseFloat(quizForm.negativeMarkPenaltyPercent) || 0,
-        availableFromUtc: quizForm.availableFromUtc || null,
-        availableUntilUtc: quizForm.availableUntilUtc || null,
+        availableFromUtc: quizForm.availableFromUtc ? new Date(quizForm.availableFromUtc).toISOString() : null,
+        availableUntilUtc: quizForm.availableUntilUtc ? new Date(quizForm.availableUntilUtc).toISOString() : null,
         allowPartialMarks: quizForm.allowPartialMarks,
         allowNegativeMarking: quizForm.allowNegativeMarking,
         requireAllQuestions: quizForm.requireAllQuestions,
@@ -158,8 +209,9 @@ export function InstructorQuizManagementPage() {
         await createInstructorQuiz(selectedCourse, input);
         setSuccess('Quiz created');
       }
-      setShowQuizForm(false);
       setEditingQuiz(null);
+      setTab('list');
+      localStorage.removeItem(editingQuiz ? `quiz-draft-${editingQuiz.id}` : 'quiz-draft-new');
       await loadQuizzes();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save quiz');
@@ -185,28 +237,19 @@ export function InstructorQuizManagementPage() {
     }
   };
 
-  const handleRemoveQuestion = async (questionId: string) => {
-    if (!window.confirm('Remove this question from the quiz?')) return;
-    try {
-      await removeQuizQuestion(selectedCourse, selectedQuiz!.id, questionId);
-      setSuccess('Question removed');
-      await loadQuizDetail(selectedQuiz!.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to remove question');
-    }
-  };
-
   const startNewQuiz = () => {
     setEditingQuiz(null);
-    setQuizForm({ title: '', description: '', instructions: '', sectionId: '', lessonId: '',
+    setQuizForm({
+      title: '', description: '', instructions: '', sectionId: '', lessonId: '',
       passingScorePercent: '70', maximumAttempts: '3', timeLimitMinutes: '60',
       randomizeQuestions: true, randomizeAnswers: true,
       availableFromUtc: new Date().toISOString().slice(0, 16), availableUntilUtc: '',
       resultVisibility: 'Immediate', gradingMode: 'Auto',
       allowPartialMarks: true, allowNegativeMarking: false,
       negativeMarkPenaltyPercent: '0', requireAllQuestions: false,
-      showCorrectAnswers: true, showExplanations: true });
-    setShowQuizForm(true);
+      showCorrectAnswers: true, showExplanations: true
+    });
+    setTab('form');
   };
 
   const editQuiz = (quiz: InstructorQuiz) => {
@@ -217,15 +260,15 @@ export function InstructorQuizManagementPage() {
       passingScorePercent: String(quiz.passingScorePercent), maximumAttempts: String(quiz.maximumAttempts),
       timeLimitMinutes: quiz.timeLimitMinutes ? String(quiz.timeLimitMinutes) : '',
       randomizeQuestions: quiz.randomizeQuestions, randomizeAnswers: quiz.randomizeAnswers,
-      availableFromUtc: quiz.availableFromUtc ? quiz.availableFromUtc.slice(0, 16) : '',
-      availableUntilUtc: quiz.availableUntilUtc ? quiz.availableUntilUtc.slice(0, 16) : '',
+      availableFromUtc: quiz.availableFromUtc ? new Date(quiz.availableFromUtc).toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T') : '',
+      availableUntilUtc: quiz.availableUntilUtc ? new Date(quiz.availableUntilUtc).toLocaleString('sv-SE').slice(0, 16).replace(' ', 'T') : '',
       resultVisibility: quiz.resultVisibility, gradingMode: quiz.gradingMode,
       allowPartialMarks: quiz.allowPartialMarks, allowNegativeMarking: quiz.allowNegativeMarking,
       negativeMarkPenaltyPercent: String(quiz.negativeMarkPenaltyPercent),
       requireAllQuestions: quiz.requireAllQuestions,
       showCorrectAnswers: quiz.showCorrectAnswers, showExplanations: quiz.showExplanations
     });
-    setShowQuizForm(true);
+    setTab('form');
   };
 
   const deleteQuiz = async (id: string) => {
@@ -239,16 +282,46 @@ export function InstructorQuizManagementPage() {
     }
   };
 
+  const duplicateQuiz = async (id: string) => {
+    try {
+      await duplicateInstructorQuiz(selectedCourse, id);
+      setSuccess('Quiz duplicated');
+      await loadQuizzes();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to duplicate quiz');
+    }
+  };
+
+  const handleRemoveQuestion = async (questionId: string) => {
+    if (!window.confirm('Remove this question from the quiz?')) return;
+    try {
+      await removeQuizQuestion(selectedCourse, selectedQuiz!.id, questionId);
+      setSuccess('Question removed');
+      await loadQuizDetail(selectedQuiz!.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to remove question');
+    }
+  };
+
+  const handleReorderQuestion = async (questionId: string, newPosition: number) => {
+    if (!selectedQuiz) return;
+    try {
+      await reorderQuizQuestion(selectedCourse, selectedQuiz.id, questionId, newPosition);
+      await loadQuizDetail(selectedQuiz.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reorder question');
+    }
+  };
+
   const handleUpdateMarks = async (questionId: string) => {
-    const q = questions.find(x => x.id === questionId);
-    if (!q) return;
-    const marks = window.prompt('New marks', String(q.marks));
-    if (marks === null) return;
-    const negMarks = window.prompt('Negative marks', String(q.negativeMarks)) ?? '0';
+    const draft = marksDraft[questionId];
+    if (!draft) return;
+    setError(null);
+    setSuccess(null);
     try {
       await updateQuizQuestionMarks(selectedCourse, selectedQuiz!.id, questionId, {
-        marks: parseFloat(marks),
-        negativeMarks: parseFloat(negMarks),
+        marks: parseFloat(draft.marks) || 0,
+        negativeMarks: draft.negativeMarks ? parseFloat(draft.negativeMarks) : null,
       });
       setSuccess('Marks updated');
       await loadQuizDetail(selectedQuiz!.id);
@@ -257,271 +330,162 @@ export function InstructorQuizManagementPage() {
     }
   };
 
-  return (
-    <main className="checkout-page">
-      <div className="eyebrow">Teaching</div>
-      <h1>Quiz Management</h1>
-      <p className="admin-lead">Create and manage quizzes for your courses. Add questions from the approved question bank.</p>
-
-      {error && <p className="catalog-error" role="alert">{error}</p>}
-      {success && <p className="promo-feedback is-success" role="status">{success}</p>}
-
-      <div className="instructor-toolbar">
-        <label className="field">Course
-          <select value={selectedCourse} onChange={e => { setSelectedCourse(e.target.value); setQuizzes([]); setSelectedQuiz(null); }}>
-            <option value="">Select a course</option>
-            {courses.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
-          </select>
-        </label>
-        <label className="field">Search
-          <input value={filter.search} onChange={e => setFilter({ ...filter, search: e.target.value, page: 1 })} placeholder="Quiz title" />
-        </label>
-        <label className="field">Sort
-          <select value={filter.sort} onChange={e => setFilter({ ...filter, sort: e.target.value })}>
-            <option value="recent">Recent</option>
-            <option value="title">Title</option>
-            <option value="oldest">Oldest</option>
-          </select>
-        </label>
-        <button className="button button-primary" type="button" onClick={startNewQuiz} disabled={!selectedCourse}>Create Quiz</button>
+  if (coursesLoading) {
+    return (
+      <div className="settings-page instructor-quiz-management-page">
+        <PageHeader title="Quiz Management" subtitle="Create and manage quizzes for your courses. Add questions from the approved question bank." />
+        <div className="settings-loading" role="status"><div className="spinner" /><p>Loading courses…</p></div>
       </div>
+    );
+  }
 
-      {loading && <div className="financial-empty">Loading…</div>}
-      {!loading && !selectedCourse && <div className="financial-empty">Select a course to manage quizzes.</div>}
+  const renderTab = () => {
+    if (!selectedCourse) return null;
+    if (tab === 'list') {
+      return (
+        <QuizList
+          quizzes={quizzes}
+          totalCount={totalCount}
+          filter={filter}
+          onFilterChange={(next) => setFilter((prev) => ({ ...prev, ...next }))}
+          onManage={(quiz) => { setTab('detail'); void loadQuizDetail(quiz.id); }}
+          onEdit={editQuiz}
+          onDelete={deleteQuiz}
+          onDuplicate={duplicateQuiz}
+        />
+      );
+    }
+    if (tab === 'detail' && selectedQuiz) {
+      return (
+        <QuizDetail
+          quiz={selectedQuiz}
+          questions={questions}
+          analytics={quizAnalytics}
+          marksDraft={marksDraft}
+          setMarksDraft={setMarksDraft}
+          onUpdateMarks={handleUpdateMarks}
+          onRemoveQuestion={handleRemoveQuestion}
+          onReorder={handleReorderQuestion}
+          onAddQuestions={() => setTab('questions')}
+          onBack={() => { setTab('list'); setSelectedQuiz(null); }}
+          onEdit={() => { setEditingQuiz(selectedQuiz); setTab('form'); }}
+        />
+      );
+    }
+    if (tab === 'form') {
+      return (
+        <QuizForm
+          editingQuiz={editingQuiz}
+          quizForm={quizForm}
+          setQuizForm={setQuizForm}
+          courseSections={courseSections}
+          onSubmit={handleQuizSubmit}
+          onCancel={() => { setEditingQuiz(null); setTab('list'); }}
+        />
+      );
+    }
+    if (tab === 'questions' && selectedQuiz) {
+      return (
+        <QuestionBankPanel
+          quizTitle={selectedQuiz.title}
+          questionBank={questionBank}
+          questionBankFilter={questionBankFilter}
+          setQuestionBankFilter={setQuestionBankFilter}
+          questionBankLoading={questionBankLoading}
+          questionBankTotal={questionBankTotal}
+          questionForm={questionForm}
+          setQuestionForm={setQuestionForm}
+          questions={questions}
+          onAddQuestion={handleAddQuestion}
+          onBack={() => setTab('detail')}
+        />
+      );
+    }
+    return null;
+  };
 
-      {tab === 'list' && (
-        <>
-          {!loading && quizzes.length === 0 && <div className="financial-empty">No quizzes yet. Click "Create Quiz" to add one.</div>}
+  return (
+    <div className="settings-page instructor-quiz-management-page">
+      <PageHeader
+        title="Quiz Management"
+        subtitle="Create and manage quizzes for your courses. Add questions from the approved question bank."
+        breadcrumbs={[
+          { label: 'Instructor', href: '/instructor/dashboard' },
+          { label: 'Quizzes' },
+        ]}
+        actions={
+          <button className="button button-outline button-sm" type="button" onClick={() => void loadCourses()}>
+            Refresh
+          </button>
+        }
+      />
 
-          {quizzes.length > 0 && (
-            <table className="instructor-table">
-              <thead><tr><th>Title</th><th>Section</th><th>Lesson</th><th>Passing</th><th>Attempts</th><th>Time</th><th>Questions</th><th>Created</th><th /></tr></thead>
-              <tbody>
-                {quizzes.map(quiz => (
-                  <tr key={quiz.id}>
-                    <td><strong>{quiz.title}</strong></td>
-                    <td>{quiz.sectionTitle || '—'}</td>
-                    <td>{quiz.lessonTitle || '—'}</td>
-                    <td>{quiz.passingScorePercent}%</td>
-                    <td>{quiz.maximumAttempts}</td>
-                    <td>{quiz.timeLimitMinutes ? `${quiz.timeLimitMinutes} min` : 'No limit'}</td>
-                    <td>{quiz.questionCount}</td>
-                    <td>{new Date(quiz.createdAtUtc).toLocaleDateString()}</td>
-                    <td>
-                      <div className="instructor-actions">
-                        <button className="button button-primary" type="button" onClick={() => { setTab('detail'); void loadQuizDetail(quiz.id); }}>Manage</button>
-                        <button className="button button-quiet" type="button" onClick={() => { editQuiz(quiz); setShowQuizForm(true); }}>Edit</button>
-                        <button className="button button-quiet" type="button" onClick={() => deleteQuiz(quiz.id)}>Delete</button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+      {error && <div className="alert alert-error" role="alert"><AlertCircle size={16} /> {error}</div>}
+      {success && <div className="alert alert-success" role="status">{success}</div>}
 
-          <div className="instructor-toolbar">
-            <span>Total: {totalCount}</span>
-            <button className="button button-outline" type="button" disabled={filter.page <= 1} onClick={() => setFilter(p => ({ ...p, page: p.page - 1 }))}>Previous</button>
-            <button className="button button-outline" type="button" disabled={filter.page * filter.pageSize >= totalCount} onClick={() => setFilter(p => ({ ...p, page: p.page + 1 }))}>Next</button>
+      <section className="form-section">
+        <div className="section-header">
+          <div>
+            <h2>Course & Filters</h2>
+            <p className="section-description">Select a course and filter quizzes.</p>
           </div>
-        </>
+        </div>
+        <div className="form-grid">
+          <label className="form-field">
+            <span>Course</span>
+            <select value={selectedCourse} onChange={(e) => { setSelectedCourse(e.target.value); setQuizzes([]); setSelectedQuiz(null); setEditingQuiz(null); setError(null); setSuccess(null); setCourseSections([]); setQuizForm((prev) => ({ ...prev, sectionId: '', lessonId: '' })); setTab('list'); }}>
+              <option value="">Select a course</option>
+              {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+            </select>
+          </label>
+          <label className="form-field">
+            <span>Search</span>
+            <input value={filter.search} onChange={(e) => setFilter({ ...filter, search: e.target.value, page: 1 })} placeholder="Quiz title" />
+          </label>
+          <label className="form-field">
+            <span>Sort</span>
+            <select value={filter.sort} onChange={(e) => setFilter({ ...filter, sort: e.target.value })}>
+              <option value="recent">Recent</option>
+              <option value="title">Title</option>
+              <option value="oldest">Oldest</option>
+            </select>
+          </label>
+          <label className="form-field">
+            <span>Status</span>
+            <select value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value, page: 1 })}>
+              <option value="">All</option>
+              <option value="Draft">Draft</option>
+              <option value="Published">Published</option>
+              <option value="Archived">Archived</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </label>
+          <label className="form-field">
+            <span>Section</span>
+            <select value={filter.sectionId} onChange={(e) => setFilter({ ...filter, sectionId: e.target.value, page: 1 })}>
+              <option value="">All</option>
+              {courseSections.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="instructor-actions">
+          <button className="button button-primary" type="button" onClick={startNewQuiz} disabled={!selectedCourse}>Create Quiz</button>
+        </div>
+      </section>
+
+      {!selectedCourse && (
+        <div className="empty-state">
+          <BookOpen size={48} />
+          <h3>No course selected</h3>
+          <p>Select a course to manage quizzes.</p>
+        </div>
       )}
 
-      {tab === 'detail' && selectedQuiz && (
-        <>
-          <div className="instructor-toolbar">
-            <button className="button button-outline" type="button" onClick={() => { setTab('list'); setSelectedQuiz(null); }}>Back to List</button>
-            <button className="button button-primary" type="button" onClick={() => { setEditingQuiz(selectedQuiz); setTab('form'); setShowQuizForm(true); }}>Edit Quiz</button>
-            <h2 style={{ marginLeft: 'auto' }}>{selectedQuiz.title}</h2>
-          </div>
-
-          <div className="instructor-grid" style={{ marginBottom: '1.5rem' }}>
-            <div className="instructor-card"><div className="label">Passing Score</div><div className="value">{selectedQuiz.passingScorePercent}%</div></div>
-            <div className="instructor-card"><div className="label">Max Attempts</div><div className="value">{selectedQuiz.maximumAttempts}</div></div>
-            <div className="instructor-card"><div className="label">Time Limit</div><div className="value">{selectedQuiz.timeLimitMinutes ? `${selectedQuiz.timeLimitMinutes} min` : 'No limit'}</div></div>
-            <div className="instructor-card"><div className="label">Questions</div><div className="value">{selectedQuiz.questionCount}</div></div>
-            <div className="instructor-card"><div className="label">Section</div><div className="value">{selectedQuiz.sectionTitle || '—'}</div></div>
-            <div className="instructor-card"><div className="label">Lesson</div><div className="value">{selectedQuiz.lessonTitle || '—'}</div></div>
-          </div>
-
-          <section style={{ marginBottom: '2rem' }}>
-            <h3>Quiz Questions ({questions.length})</h3>
-            {questions.length === 0 ? <div className="financial-empty">No questions added yet.</div> : (
-              <table className="instructor-table">
-                <thead><tr><th>#</th><th>Question</th><th>Type</th><th>Difficulty</th><th>Marks</th><th>Neg. Marks</th><th /></tr></thead>
-                <tbody>
-                  {questions.map((q, i) => (
-                    <tr key={q.id}>
-                      <td>{i + 1}</td>
-                      <td><strong>{q.prompt}</strong></td>
-                      <td>{q.type}</td>
-                      <td>{q.difficulty}</td>
-                      <td>{q.marks}</td>
-                      <td>{q.negativeMarks}</td>
-                      <td>
-                        <div className="instructor-actions">
-                          <button className="button button-quiet" type="button" onClick={() => handleUpdateMarks(q.id)}>Marks</button>
-                          <button className="button button-quiet" type="button" onClick={() => handleRemoveQuestion(q.id)}>Remove</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            <div className="instructor-actions" style={{ marginTop: '1rem' }}>
-              <button className="button button-primary" type="button" onClick={() => setTab('questions')}>Add Questions</button>
-            </div>
-          </section>
-        </>
+      {selectedCourse && loading && (
+        <div className="settings-loading" role="status"><div className="spinner" /><p>Loading…</p></div>
       )}
 
-      {tab === 'form' && (
-        <>
-          <div className="instructor-toolbar">
-            <button className="button button-outline" type="button" onClick={() => { setShowQuizForm(false); setEditingQuiz(null); setTab('list'); }}>Back to List</button>
-            <h2 style={{ marginLeft: 'auto' }}>{editingQuiz ? 'Edit Quiz' : 'Create Quiz'}</h2>
-          </div>
-
-          <form className="instructor-form" onSubmit={handleQuizSubmit}>
-            <label className="field full-width">Title
-              <input value={quizForm.title} onChange={e => setQuizForm({ ...quizForm, title: e.target.value })} required />
-            </label>
-            <label className="field full-width">Description
-              <textarea value={quizForm.description} onChange={e => setQuizForm({ ...quizForm, description: e.target.value })} rows={3} />
-            </label>
-            <label className="field full-width">Instructions
-              <textarea value={quizForm.instructions} onChange={e => setQuizForm({ ...quizForm, instructions: e.target.value })} rows={3} />
-            </label>
-            <label className="field">Section
-              <select value={quizForm.sectionId} onChange={e => setQuizForm({ ...quizForm, sectionId: e.target.value })}>
-                <option value="">None</option>
-              </select>
-            </label>
-            <label className="field">Lesson
-              <select value={quizForm.lessonId} onChange={e => setQuizForm({ ...quizForm, lessonId: e.target.value })}>
-                <option value="">None</option>
-              </select>
-            </label>
-            <label className="field">Passing Score %
-              <input type="number" min="0" max="100" value={quizForm.passingScorePercent} onChange={e => setQuizForm({ ...quizForm, passingScorePercent: e.target.value })} />
-            </label>
-            <label className="field">Max Attempts
-              <input type="number" min="1" value={quizForm.maximumAttempts} onChange={e => setQuizForm({ ...quizForm, maximumAttempts: e.target.value })} />
-            </label>
-            <label className="field">Time Limit (min)
-              <input type="number" min="1" value={quizForm.timeLimitMinutes} onChange={e => setQuizForm({ ...quizForm, timeLimitMinutes: e.target.value })} placeholder="No limit" />
-            </label>
-            <label className="field">Result Visibility
-              <select value={quizForm.resultVisibility} onChange={e => setQuizForm({ ...quizForm, resultVisibility: e.target.value })}>
-                <option value="Immediate">Immediate</option>
-                <option value="AfterSubmission">After Submission</option>
-                <option value="AfterGrading">After Grading</option>
-                <option value="Never">Never</option>
-              </select>
-            </label>
-            <label className="field">Grading Mode
-              <select value={quizForm.gradingMode} onChange={e => setQuizForm({ ...quizForm, gradingMode: e.target.value })}>
-                <option value="Auto">Auto</option>
-                <option value="Manual">Manual</option>
-                <option value="Hybrid">Hybrid</option>
-              </select>
-            </label>
-            <label className="checkbox-field">Randomize Questions
-              <input type="checkbox" checked={quizForm.randomizeQuestions} onChange={e => setQuizForm({ ...quizForm, randomizeQuestions: e.target.checked })} />
-            </label>
-            <label className="checkbox-field">Randomize Answers
-              <input type="checkbox" checked={quizForm.randomizeAnswers} onChange={e => setQuizForm({ ...quizForm, randomizeAnswers: e.target.checked })} />
-            </label>
-            <label className="checkbox-field">Allow Partial Marks
-              <input type="checkbox" checked={quizForm.allowPartialMarks} onChange={e => setQuizForm({ ...quizForm, allowPartialMarks: e.target.checked })} />
-            </label>
-            <label className="checkbox-field">Allow Negative Marking
-              <input type="checkbox" checked={quizForm.allowNegativeMarking} onChange={e => setQuizForm({ ...quizForm, allowNegativeMarking: e.target.checked })} />
-            </label>
-            <label className="checkbox-field">Require All Questions
-              <input type="checkbox" checked={quizForm.requireAllQuestions} onChange={e => setQuizForm({ ...quizForm, requireAllQuestions: e.target.checked })} />
-            </label>
-            <label className="checkbox-field">Show Correct Answers
-              <input type="checkbox" checked={quizForm.showCorrectAnswers} onChange={e => setQuizForm({ ...quizForm, showCorrectAnswers: e.target.checked })} />
-            </label>
-            <label className="checkbox-field">Show Explanations
-              <input type="checkbox" checked={quizForm.showExplanations} onChange={e => setQuizForm({ ...quizForm, showExplanations: e.target.checked })} />
-            </label>
-            <label className="field">Negative Mark Penalty %
-              <input type="number" step="0.01" min="0" max="100" value={quizForm.negativeMarkPenaltyPercent} onChange={e => setQuizForm({ ...quizForm, negativeMarkPenaltyPercent: e.target.value })} />
-            </label>
-            <label className="field">Available From
-              <input type="datetime-local" value={quizForm.availableFromUtc} onChange={e => setQuizForm({ ...quizForm, availableFromUtc: e.target.value })} />
-            </label>
-            <label className="field">Available Until
-              <input type="datetime-local" value={quizForm.availableUntilUtc} onChange={e => setQuizForm({ ...quizForm, availableUntilUtc: e.target.value })} />
-            </label>
-            <div className="instructor-actions">
-              <button className="button button-primary" type="submit">{editingQuiz ? 'Update Quiz' : 'Create Quiz'}</button>
-              <button className="button button-outline" type="button" onClick={() => { setShowQuizForm(false); setEditingQuiz(null); }}>Cancel</button>
-            </div>
-          </form>
-        </>
-      )}
-
-      {tab === 'questions' && selectedQuiz && (
-        <>
-          <div className="instructor-toolbar">
-            <button className="button button-outline" type="button" onClick={() => setTab('detail')}>Back to Quiz</button>
-            <h2 style={{ marginLeft: 'auto' }}>Add Questions to {selectedQuiz.title}</h2>
-          </div>
-
-          <div className="instructor-filters" style={{ marginBottom: '1rem' }}>
-            <label className="field">Search
-              <input type="text" placeholder="Search questions..." onChange={() => { /* local filter */ }} />
-            </label>
-            <label className="field">Type
-              <select><option value="">All</option><option value="SingleChoice">Single Choice</option><option value="MultipleChoice">Multiple Choice</option><option value="TrueFalse">True/False</option><option value="ShortAnswer">Short Answer</option><option value="Essay">Essay</option></select>
-            </label>
-            <label className="field">Difficulty
-              <select><option value="">All</option><option value="Easy">Easy</option><option value="Medium">Medium</option><option value="Hard">Hard</option></select>
-            </label>
-          </div>
-
-          {questionBank.length === 0 ? <div className="financial-empty">No approved questions available in the question bank.</div> : (
-            <table className="instructor-table">
-              <thead><tr><th><input type="checkbox" /></th><th>Question</th><th>Type</th><th>Difficulty</th><th>Marks</th><th /></tr></thead>
-              <tbody>
-                {questionBank.map(q => (
-                  <tr key={q.id}>
-                    <td><input type="checkbox" onChange={() => setQuestionForm(prev => ({ ...prev, questionBankQuestionId: q.id }))} /></td>
-                    <td><strong>{q.prompt}</strong></td>
-                    <td>{q.type}</td>
-                    <td>{q.difficulty}</td>
-                    <td>{q.marks}</td>
-                    <td>
-                      <button className="button button-primary" type="button" onClick={() => { setQuestionForm(prev => ({ ...prev, questionBankQuestionId: q.id })); }} disabled={questions.some(x => x.questionBankQuestionId === q.id)}>Add</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-
-          <form className="instructor-form" onSubmit={handleAddQuestion} style={{ marginTop: '2rem', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
-            <h3>Add Selected Question</h3>
-            <label className="field">Position
-              <input type="number" min="1" value={questionForm.position} onChange={e => setQuestionForm({ ...questionForm, position: e.target.value })} placeholder="End of quiz" />
-            </label>
-            <label className="field">Marks
-              <input type="number" step="0.01" min="0" value={questionForm.marks} onChange={e => setQuestionForm({ ...questionForm, marks: e.target.value })} placeholder="Use question default" />
-            </label>
-            <label className="field">Negative Marks
-              <input type="number" step="0.01" min="0" value={questionForm.negativeMarks} onChange={e => setQuestionForm({ ...questionForm, negativeMarks: e.target.value })} placeholder="Use question default" />
-            </label>
-            <div className="instructor-actions">
-              <button className="button button-primary" type="submit" disabled={!questionForm.questionBankQuestionId || questions.some(x => x.questionBankQuestionId === questionForm.questionBankQuestionId)}>Add to Quiz</button>
-            </div>
-          </form>
-        </>
-      )}
-    </main>
+      {selectedCourse && !loading && renderTab()}
+    </div>
   );
 }

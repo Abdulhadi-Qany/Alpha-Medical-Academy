@@ -25,6 +25,7 @@ export interface CourseListItem {
   discountPrice: number | null;
   certificateAvailable: boolean;
   status: string;
+  isEditLocked: boolean;
   ownership: string;
   instructorName: string | null;
   createdAtUtc: string;
@@ -78,6 +79,8 @@ export interface CourseDetail {
   discountPrice: number | null;
   certificateAvailable: boolean;
   status: string;
+  isEditLocked: boolean;
+  visibility: string;
   createdAtUtc: string;
   updatedAtUtc: string;
   publishedAtUtc: string | null;
@@ -143,6 +146,7 @@ export interface UpdateCourseRequest {
   price?: number;
   discountPrice?: number | null;
   certificateAvailable?: boolean;
+  visibility?: string;
   learningObjectives?: string[];
   prerequisites?: PrerequisiteRequest[];
   completionSettings?: CompletionSettingsRequest;
@@ -227,6 +231,16 @@ export async function getCourse(id: string): Promise<CourseDetail> {
   return apiRequest<CourseDetail>(`/course-management/${id}`);
 }
 
+export interface CourseReadiness {
+  percentage: number;
+  isReady: boolean;
+  missingRequirements: string[];
+}
+
+export async function getCourseReadiness(id: string): Promise<CourseReadiness> {
+  return apiRequest<CourseReadiness>(`/course-management/${id}/readiness`);
+}
+
 export async function createCourse(payload: CreateCourseRequest): Promise<CourseCreatedResponse> {
   return apiRequest<CourseCreatedResponse>('/course-management', {
     method: 'POST',
@@ -279,6 +293,59 @@ export async function duplicateCourse(id: string, payload?: DuplicateCourseReque
   return apiRequest<CourseCreatedResponse>(`/course-management/${id}/duplicate`, {
     method: 'POST',
     body: JSON.stringify(payload ?? {}),
+  });
+}
+
+export interface EditLockRequestResponse {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  requestedByUserId: string;
+  requestedByName: string;
+  status: string;
+  reason: string | null;
+  requestedAtUtc: string;
+  reviewedAtUtc: string | null;
+  reviewComment: string | null;
+}
+
+export async function lockCourseEditing(id: string, reason?: string): Promise<StatusChangeResponse> {
+  return apiRequest<StatusChangeResponse>(`/course-management/${id}/lock-editing`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function unlockCourseEditing(id: string): Promise<StatusChangeResponse> {
+  return apiRequest<StatusChangeResponse>(`/course-management/${id}/unlock-editing`, {
+    method: 'POST',
+  });
+}
+
+export async function requestEditAccess(id: string, reason?: string): Promise<{ id: string; status: string; requestedAtUtc: string }> {
+  return apiRequest<{ id: string; status: string; requestedAtUtc: string }>(`/course-management/${id}/request-edit-access`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function getEditLockRequests(status?: string): Promise<EditLockRequestResponse[]> {
+  const params = new URLSearchParams();
+  if (status) params.set('status', status);
+  return apiRequest<EditLockRequestResponse[]>(`/course-management/edit-lock-requests?${params.toString()}`);
+}
+
+export async function approveEditLockRequest(id: string, reason: string): Promise<{ id: string; status: string; requestedAtUtc: string }> {
+  return apiRequest<{ id: string; status: string; requestedAtUtc: string }>(`/course-management/edit-lock-requests/${id}/approve`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+  });
+}
+
+export async function rejectEditLockRequest(id: string, reason: string): Promise<{ id: string; status: string; requestedAtUtc: string }> {
+  return apiRequest<{ id: string; status: string; requestedAtUtc: string }>(`/course-management/edit-lock-requests/${id}/reject`, {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
   });
 }
 

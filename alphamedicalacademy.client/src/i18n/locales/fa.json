@@ -1474,8 +1474,387 @@
       "collapseSidebar": "بستن نوار کناری",
       "openNavigation": "باز کردن منوی ناوبری",
       "selectLanguage": "انتخاب زبان",
+      "selectTheme": "انتخاب پوسته",
       "profileMenu": "منوی پروفایل",
       "viewProfile": "مشاهده پروفایل"
+    }
+  },
+  "instructorCourses": {
+    "title": "کورس‌ها",
+    "description": "کورس‌های طبی خود را بسازید، تنظیم کنید و نشر کنید.",
+    "createCourse": "ایجاد کورس",
+    "loading": "در حال بارگذاری کورس‌ها...",
+    "searchPlaceholder": "جستجوی کورس‌ها",
+    "searchLabel": "جستجوی کورس‌ها",
+    "clearSearch": "پاک کردن جستجو",
+    "statusLabel": "فیلتر بر اساس وضعیت",
+    "allStatuses": "همه وضعیت‌ها",
+    "sortLabel": "ترتیب کورس‌ها",
+    "sort": {
+      "edited": "آخرین ویرایش",
+      "title": "عنوان (الف–ی)",
+      "newest": "جدیدترین"
+    },
+    "viewLabel": "نمایش",
+    "viewList": "نمای فهرست",
+    "viewGrid": "نمای شبکه",
+    "tabsLabel": "فیلتر کورس‌ها بر اساس وضعیت",
+    "all": "همه",
+    "status": {
+      "Draft": "پیش‌نویس",
+      "PendingReview": "در انتظار بررسی",
+      "Approved": "تأیید شده",
+      "Published": "منتشر شده",
+      "Unpublished": "منتشر نشده",
+      "Rejected": "نیاز به اصلاح",
+      "Archived": "بایگانی شده"
+    },
+    "summary": "{{sections}} بخش · {{lessons}} درس",
+    "studentsLabel": "شاگردان",
+    "editedLabel": "آخرین ویرایش",
+    "edited": "ویرایش {{when}}",
+    "openActions": "عملیات برای {{title}}",
+    "actions": {
+      "open": "باز کردن",
+      "preview": "پیش‌نمایش به عنوان شاگرد",
+      "duplicate": "تکثیر",
+      "archive": "بایگانی",
+      "delete": "حذف"
+    },
+    "empty": {
+      "title": "اولین کورس خود را ایجاد کنید",
+      "description": "برای نشر یک کورس این مراحل را دنبال کنید.",
+      "stepsLabel": "مراحل نشر کورس",
+      "steps": {
+        "course": "ایجاد کورس",
+        "sections": "افزودن بخش‌ها",
+        "lessons": "افزودن درس‌ها",
+        "resources": "افزودن منابع",
+        "publish": "ارسال برای بررسی"
+      },
+      "action": "ایجاد کورس"
+    },
+    "noResults": {
+      "title": "هیچ کورسی با جستجوی شما مطابقت ندارد",
+      "description": "جستجوی دیگری را امتحان کنید یا فیلترها را حذف کنید.",
+      "clear": "پاک کردن فیلترها"
+    },
+    "error": {
+      "title": "کورس‌ها بارگذاری نشدند",
+      "retry": "دوباره تلاش کنید",
+      "forbiddenTitle": "شما به کتابخانه کورس‌ها دسترسی ندارید",
+      "forbiddenText": "حساب شما اجازه مشاهده یا مدیریت کورس‌ها را ندارد.",
+      "back": "بازگشت به داشبورد"
+    },
+    "draft": {
+      "progress": "{{done}} از {{total}} مرحله انجام شد",
+      "next": "بعدی: {{step}}",
+      "ready": "آماده ارسال برای بررسی",
+      "continue": "ادامه",
+      "steps": {
+        "details": "افزودن توضیح کوتاه",
+        "section": "افزودن یک بخش",
+        "lesson": "افزودن یک درس",
+        "content": "تکمیل محتوای دروس"
+      }
+    },
+    "pagination": {
+      "label": "صفحه‌بندی کورس‌ها",
+      "previous": "صفحه قبلی",
+      "next": "صفحه بعدی",
+      "range": "نمایش {{from}}–{{to}} از {{total}}",
+      "page": "صفحه {{page}} از {{pages}}"
+    },
+    "confirm": {
+      "archiveTitle": "{{title}} بایگانی شود؟",
+      "archiveText": "شاگردان دیگر این کورس را نمی‌بینند. می‌توانید آن را در بخش بایگانی پیدا کنید.",
+      "deleteTitle": "{{title}} حذف شود؟",
+      "deleteText": "این کار پیش‌نویس کورس، بخش‌ها و درس‌های آن را حذف می‌کند. این کار برگشت‌پذیر نیست. کورس‌هایی که ثبت‌نام، تسلیمی یا پرداخت دارند حذف نمی‌شوند.",
+      "cancel": "لغو",
+      "archive": "بایگانی کورس",
+      "delete": "حذف پیش‌نویس",
+      "deleting": "در حال حذف...",
+      "archiving": "در حال بایگانی..."
+    },
+    "toast": {
+      "created": "کورس ایجاد شد",
+      "archived": "کورس بایگانی شد",
+      "deleted": "پیش‌نویس حذف شد",
+      "duplicated": "کورس تکثیر شد",
+      "failed": "این کار ذخیره نشد.",
+      "retry": "تلاش دوباره"
+    },
+    "create": {
+      "title": "ایجاد کورس",
+      "description": "یک پیش‌نویس شروع کنید. بخش‌ها و درس‌ها را در سازنده اضافه کنید.",
+      "close": "بستن",
+      "fields": {
+        "title": "عنوان کورس",
+        "titlePlaceholder": "مثال: فزیولوژی قلب",
+        "shortDescription": "توضیح کوتاه",
+        "shortDescriptionPlaceholder": "یک یا دو خط که کورس را توضیح می‌دهد.",
+        "department": "دیپارتمنت",
+        "departmentPlaceholder": "یک دیپارتمنت انتخاب کنید",
+        "category": "دسته",
+        "categoryPlaceholder": "یک دسته انتخاب کنید",
+        "difficulty": "سطح"
+      },
+      "difficulty": {
+        "Beginner": "مبتدی",
+        "Intermediate": "متوسط",
+        "Advanced": "پیشرفته"
+      },
+      "limits": {
+        "title": "{{count}} / {{max}} حرف",
+        "shortDescription": "{{count}} / {{max}} حرف"
+      },
+      "validation": {
+        "titleRequired": "عنوان کورس را وارد کنید.",
+        "titleLong": "از ۱۸۰ حرف کمتر استفاده کنید.",
+        "shortDescriptionLong": "از ۵۰۰ حرف کمتر استفاده کنید.",
+        "departmentRequired": "یک دیپارتمنت انتخاب کنید.",
+        "categoryRequired": "یک دسته انتخاب کنید."
+      },
+      "optionsError": "دیپارتمنت‌ها و دسته‌ها بارگذاری نشدند.",
+      "optionsRetry": "دوباره تلاش کنید",
+      "submit": "ایجاد کورس",
+      "discardTitle": "این پیش‌نویس کورس کنار گذاشته شود؟",
+      "discardText": "تغییرات شما از بین می‌رود.",
+      "discardConfirm": "کنار گذاشتن",
+      "discardCancel": "ادامه ویرایش"
+    },
+    "builder": {
+      "back": "کورس‌ها",
+      "title": "سازنده کورس",
+      "tabsLabel": "بخش‌های کورس",
+      "tabs": {
+        "details": "جزئیات",
+        "curriculum": "برنامه درسی",
+        "settings": "تنظیمات"
+      },
+      "readOnlyTitle": "ویرایش قفل است",
+      "readOnlyText": "ویرایش این دوره قفل شده است. وضعیت آن {{status}} است. دسترسی ویرایش را از مدیر درخواست کنید یا برای ایجاد تغییرات دوره را کپی کنید.",
+      "discard": {
+        "title": "تغییرات ذخیره‌نشده دور شوند؟",
+        "text": "تغییرات شما از بین می‌رود.",
+        "confirm": "دور کردن",
+        "cancel": "ادامه ویرایش"
+      },
+      "saveState": {
+        "saving": "در حال ذخیره...",
+        "saved": "ذخیره شد",
+        "error": "ذخیره نشد."
+      },
+      "details": {
+        "title": "جزئیات کورس",
+        "description": "این معلومات در صفحه کورس نمایش داده می‌شود.",
+        "fields": {
+          "title": "عنوان کورس",
+          "shortDescription": "توضیح کوتاه",
+          "fullDescription": "توضیح کامل",
+          "department": "دیپارتمنت",
+          "category": "کتگوری",
+          "difficulty": "سطح",
+          "language": "زبان"
+        },
+        "placeholders": {
+          "title": "مثلاً فزیولوژی قلب",
+          "shortDescription": "یک یا دو سطر که کورس را معرفی می‌کند.",
+          "fullDescription": "توضیح دهید که دانشجویان چه یاد می‌گیرند، کورس برای کیست و پیش از آن چه باید بدانند.",
+          "department": "یک دیپارتمنت انتخاب کنید",
+          "category": "یک کتگوری انتخاب کنید"
+        },
+        "difficulty": {
+          "Beginner": "مقدماتی",
+          "Intermediate": "متوسط",
+          "Advanced": "پیشرفته"
+        },
+        "languages": {
+          "en": "انگلیسی",
+          "fa": "دری",
+          "ps": "پښتو"
+        },
+        "limits": {
+          "title": "{{count}} / {{max}} کاراکتر",
+          "shortDescription": "{{count}} / {{max}} کاراکتر",
+          "fullDescription": "{{count}} / {{max}} کاراکتر"
+        },
+        "validation": {
+          "titleRequired": "عنوان کورس را وارد کنید.",
+          "titleLong": "از ۱۸۰ کاراکتر یا کمتر استفاده کنید.",
+          "shortDescriptionLong": "از ۵۰۰ کاراکتر یا کمتر استفاده کنید.",
+          "fullDescriptionLong": "از ۱۰٬۰۰۰ کاراکتر یا کمتر استفاده کنید.",
+          "departmentRequired": "یک دیپارتمنت انتخاب کنید.",
+          "categoryRequired": "یک کتگوری انتخاب کنید."
+        },
+        "optionsError": "دیپارتمنت‌ها و کتگوری‌ها بارگذاری نشدند.",
+        "optionsRetry": "دوباره تلاش کنید",
+        "learningOutcomes": {
+          "title": "نتایج یادگیری",
+          "description": "دانشجویان پس از کورس چه کارهایی را می‌توانند انجام دهند.",
+          "add": "افزودن نتیجه",
+          "remove": "حذف",
+          "placeholder": "مثلاً فزیولوژی قلب را توضیح دهد"
+        },
+        "save": "ذخیره تغییرات"
+      },
+      "settings": {
+        "title": "تنظیمات کورس",
+        "description": "کنترل کنید که دانشجویان چگونه به کورس دسترسی پیدا می‌کنند و قیمت آن چیست.",
+        "fields": {
+          "durationMinutes": "مدت زمان (دقیقه)",
+          "price": "قیمت (USD)",
+          "visibility": "نمایش",
+          "ownership": "مالکیت",
+          "certificateAvailable": "هنگام تکمیل کورس برای دانشجویان تصدیق‌نامه صادر شود"
+        },
+        "hints": {
+          "durationMinutes": "اگر هنوز مدت زمان را نمی‌دانید، ۰ را وارد کنید.",
+          "price": "برای کورس رایگان ۰ را وارد کنید."
+        },
+        "visibility": {
+          "Public": "عمومی",
+          "Private": "خصوصی",
+          "Unlisted": "غیرفهرست‌شده"
+        },
+        "ownership": {
+          "Individual": "فردی",
+          "Institutional": "نهادی",
+          "Collaborative": "مشترک"
+        },
+        "validation": {
+          "durationInvalid": "یک عدد کامل ۰ یا بیشتر وارد کنید.",
+          "priceInvalid": "قیمت ۰ یا بیشتر با حداکثر ۲ رقم اعشار وارد کنید."
+        },
+        "save": "ذخیره تغییرات"
+      },
+      "curriculum": {
+        "heading": "برنامه درسی",
+        "outlineLabel": "فهرست کورس",
+        "sectionsOne": "{{count}} بخش",
+        "sectionsMany": "{{count}} بخش",
+        "lessonsOne": "{{count}} درس",
+        "lessonsMany": "{{count}} درس",
+        "addSection": "افزودن بخش",
+        "addLesson": "افزودن درس",
+        "untitledSection": "بخش بدون عنوان",
+        "untitledLesson": "درس بدون عنوان",
+        "noSections": "هنوز بخشی وجود ندارد.",
+        "expand": "نمایش درس‌های {{title}}",
+        "collapse": "پنهان کردن درس‌های {{title}}",
+        "sectionActions": "عملیات برای بخش {{number}}: {{title}}",
+        "lessonActions": "عملیات برای درس {{number}}: {{title}}",
+        "dragSection": "برای تغییر ترتیب بخش {{number}} بکشید",
+        "dragLesson": "برای تغییر ترتیب درس {{number}} بکشید",
+        "menu": {
+          "moveUp": "بالا بردن",
+          "moveDown": "پایین آوردن",
+          "duplicate": "تکثیر",
+          "delete": "حذف"
+        },
+        "emptyTitle": "اولین بخش خود را بسازید",
+        "emptyReadOnly": "این کورس هنوز بخشی ندارد.",
+        "emptyText": "بخش‌ها درس‌های شما را گروه‌بندی می‌کنند. یک بخش اضافه کنید و سپس درس‌ها را به آن اضافه کنید.",
+        "selectTitle": "یک بخش یا درس انتخاب کنید",
+        "selectText": "برای ویرایش، یک مورد را در فهرست انتخاب کنید یا یک بخش جدید اضافه کنید.",
+        "backToOutline": "بازگشت به فهرست",
+        "loading": "در حال بارگذاری برنامه درسی...",
+        "loadError": "برنامه درسی بارگذاری نشد.",
+        "retry": "دوباره تلاش کنید",
+        "reorderError": "ترتیب جدید ذخیره نشد. فهرست به حالت قبلی برگشت.",
+        "reorderRetry": "دوباره تلاش کنید",
+        "sectionAdded": "بخش اضافه شد.",
+        "lessonAdded": "درس اضافه شد.",
+        "deletedSection": "بخش حذف شد.",
+        "deletedLesson": "درس حذف شد.",
+        "duplicatedSection": "بخش تکثیر شد.",
+        "duplicatedLesson": "درس تکثیر شد.",
+        "actionError": "عملیات ذخیره نشد.",
+        "cancel": "لغو",
+        "discardChanges": "دور کردن تغییرات",
+        "charCount": "{{count}} / {{max}} کاراکتر",
+        "deleteSectionTitle": "بخش «{{title}}» حذف شود؟",
+        "deleteSectionEmpty": "این کار بخش را حذف می‌کند. این عمل قابل برگشت نیست.",
+        "deleteSectionOne": "این کار بخش و ۱ درس آن را حذف می‌کند. این عمل قابل برگشت نیست.",
+        "deleteSectionMany": "این کار بخش و {{count}} درس آن را حذف می‌کند. این عمل قابل برگشت نیست.",
+        "deleteLessonTitle": "درس «{{title}}» حذف شود؟",
+        "deleteLessonText": "این کار درس و محتوای ذخیره‌شده آن را حذف می‌کند. این عمل قابل برگشت نیست.",
+        "deleteSectionConfirm": "حذف بخش",
+        "deleteLessonConfirm": "حذف درس",
+        "deleting": "در حال حذف...",
+        "section": {
+          "headingEdit": "ویرایش بخش",
+          "headingNew": "افزودن بخش",
+          "label": "بخش {{number}}",
+          "newLabel": "بخش جدید",
+          "title": "عنوان بخش",
+          "titlePlaceholder": "مثلاً آناتومی قلب",
+          "description": "توضیح",
+          "descriptionPlaceholder": "این بخش چه موضوعاتی را پوشش می‌دهد؟",
+          "objectives": "اهداف یادگیری",
+          "objectivesHint": "هر هدف را در یک سطر جداگانه بنویسید.",
+          "available": "در دسترس دانشجویان",
+          "save": "ذخیره بخش",
+          "create": "افزودن بخش",
+          "validation": {
+            "titleRequired": "عنوان بخش را وارد کنید.",
+            "titleLong": "از ۱۶۰ کاراکتر یا کمتر استفاده کنید.",
+            "descriptionLong": "از ۲٬۰۰۰ کاراکتر یا کمتر استفاده کنید."
+          }
+        },
+        "lesson": {
+          "headingEdit": "ویرایش درس",
+          "headingNew": "افزودن درس",
+          "label": "درس {{number}}",
+          "newLabel": "درس جدید",
+          "section": "بخش",
+          "title": "عنوان درس",
+          "titlePlaceholder": "مثلاً حجرات و دریچه‌ها",
+          "type": "نوع درس",
+          "description": "توضیح",
+          "descriptionPlaceholder": "یک یا دو سطر درباره این درس.",
+          "content": "محتوا",
+          "contentPlaceholder": "متن یا یادداشت‌های درس را بنویسید.",
+          "duration": "مدت زمان (دقیقه)",
+          "videoUrl": "URL ویدیو",
+          "audioUrl": "URL صوتی",
+          "pdfUrl": "URL فایل PDF",
+          "presentationUrl": "URL ارائه",
+          "externalUrl": "لینک خارجی",
+          "urlPlaceholder": "https://...",
+          "freePreview": "پیش‌نمایش رایگان",
+          "required": "درس الزامی",
+          "resources": "منابع",
+          "resourcesEmpty": "هنوز منبعی نیست.",
+          "resourceTitle": "عنوان منبع",
+          "resourceUploaded": "منبع بارگذاری شد.",
+          "deleteResource": "حذف",
+          "saveFirstForResources": "ابتدا درس را ذخیره کنید تا منبع اضافه شود.",
+          "save": "ذخیره درس",
+          "create": "افزودن درس",
+          "validation": {
+            "sectionRequired": "یک بخش انتخاب کنید.",
+            "titleRequired": "عنوان درس را وارد کنید.",
+            "titleLong": "از ۱۸۰ کاراکتر یا کمتر استفاده کنید.",
+            "descriptionLong": "از ۲٬۰۰۰ کاراکتر یا کمتر استفاده کنید.",
+            "durationInvalid": "یک عدد کامل ۰ یا بیشتر وارد کنید.",
+            "urlInvalid": "یک نشانی وب وارد کنید که با http:// یا https:// شروع شود."
+          },
+          "types": {
+            "VideoLecture": "ویدیو لکچر",
+            "TextLesson": "درس متنی",
+            "PdfResource": "منبع PDF",
+            "Presentation": "ارائه",
+            "AudioLesson": "درس صوتی",
+            "ExternalLink": "لینک خارجی",
+            "Quiz": "آزمون",
+            "Assignment": "تکلیف",
+            "PracticalActivity": "فعالیت عملی"
+          }
+        }
+      },
+      "requestEditAccess": "درخواست دسترسی ویرایش",
+      "editAccessRequested": "درخواست دسترسی ویرایش به مدیر ارسال شد."
     }
   },
   "instructorDashboard": {

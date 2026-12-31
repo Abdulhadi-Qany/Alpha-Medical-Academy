@@ -10,6 +10,7 @@ namespace AlphaMedicalAcademy.Server.Controllers;
 
 [ApiController]
 [Route("api/v1/instructor/courses/{courseId:guid}/students")]
+[Route("api/v1/instructor/courses/students")]
 [Authorize(Policy = "enrollments.view")]
 public sealed class InstructorStudentController(
     InstructorStudentService students,
