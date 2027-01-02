@@ -3,6 +3,7 @@ using System.Text;
 using System.Security;
 using AlphaMedicalAcademy.Server.Configuration;
 using AlphaMedicalAcademy.Server.Data;
+using AlphaMedicalAcademy.Server.Services.Instructor;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -128,12 +129,34 @@ public sealed class ContentController(
                 && instructor.SpecialtiesJson.Contains(specialization));
         page = page < 1 ? 1 : page;
         pageSize = pageSize is < 1 or > 50 ? 12 : pageSize;
-        var instructors = await query
+        var rows = await query
             .OrderBy(instructor => instructor.SortOrder)
-            .Select(instructor => new InstructorSummary(instructor.Slug, instructor.Name, instructor.Headline, instructor.Bio, instructor.AvatarUrl, instructor.Department, ParseSpecialties(instructor.SpecialtiesJson)))
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
+            .Select(instructor => new
+            {
+                instructor.Slug,
+                instructor.Name,
+                instructor.Headline,
+                instructor.Bio,
+                instructor.AvatarUrl,
+                instructor.Department,
+                instructor.SpecialtiesJson,
+                instructor.PublicVisibilityJson
+            })
             .ToListAsync(cancellationToken);
+        var instructors = rows.Select(instructor =>
+        {
+            var visibility = InstructorProfileVisibility.Parse(instructor.PublicVisibilityJson);
+            return new InstructorSummary(
+                instructor.Slug,
+                instructor.Name,
+                visibility.IsVisible("headline") ? instructor.Headline : string.Empty,
+                visibility.IsVisible("bio") ? instructor.Bio : string.Empty,
+                visibility.IsVisible("avatarUrl") ? instructor.AvatarUrl : null,
+                visibility.IsVisible("department") ? instructor.Department : string.Empty,
+                visibility.IsVisible("specialties") ? ParseSpecialties(instructor.SpecialtiesJson) : new List<string>());
+        }).ToList();
         return Ok(instructors);
     }
 
@@ -161,48 +184,70 @@ public sealed class ContentController(
         }
         analytics.ProfileViews += 1;
         await dbContext.SaveChangesAsync(cancellationToken);
+        var visibility = InstructorProfileVisibility.Parse(instructor.PublicVisibilityJson);
         var courseIds = await dbContext.InstructorCourseAssignments.AsNoTracking()
             .Where(assignment => assignment.InstructorProfileId == instructor.Id)
             .Select(assignment => assignment.CourseId)
             .ToListAsync(cancellationToken);
-        var courses = await dbContext.Courses.AsNoTracking()
-            .Where(course => course.Status == CourseStatus.Published)
-            .Where(course => courseIds.Contains(course.Id))
-            .OrderByDescending(course => course.CreatedAtUtc)
-            .Select(course => new CatalogController.CatalogCourseSummaryResponse(
-                course.Id, course.Title, course.Slug, course.ShortDescription, course.ThumbnailUrl,
-                course.DepartmentId, course.Department.Name, course.Department.Slug, course.Category.Name,
-                course.Difficulty.ToString(), course.Language, course.DurationMinutes, course.Price,
-                course.DiscountPrice, course.CertificateAvailable,
-                course.Instructor == null ? null : course.Instructor.FirstName + " " + course.Instructor.LastName,
-                dbContext.Enrollments.Count(enrollment => enrollment.CourseId == course.Id),
-                dbContext.CourseReviews.Where(r => r.CourseId == course.Id).Average(r => (double?)r.Rating) ?? 0,
-                dbContext.CourseReviews.Count(r => r.CourseId == course.Id)))
-            .ToListAsync(cancellationToken);
-        var publications = await dbContext.InstructorPublications.AsNoTracking()
-            .Where(publication => publication.InstructorProfileId == instructor.Id &&
-                publication.IsPublic && publication.Status == InstructorPortfolioModerationStatus.Approved)
-            .Select(publication => new PublicPublicationResponse(publication.Id, publication.Title, publication.PublicationType,
-                publication.AuthorList, publication.PublicationDateUtc, publication.JournalOrPublisher, publication.Doi,
-                publication.Pmid, publication.ExternalUrl))
-            .ToListAsync(cancellationToken);
-        var achievements = await dbContext.InstructorAchievements.AsNoTracking()
-            .Where(achievement => achievement.InstructorProfileId == instructor.Id &&
-                achievement.IsPublic && achievement.Status == InstructorPortfolioModerationStatus.Approved)
-            .Select(achievement => new PublicAchievementResponse(achievement.Id, achievement.Title, achievement.Category,
-                achievement.IssuingOrganization, achievement.AchievementDateUtc, achievement.Description, achievement.IsAcademyIssued))
-            .ToListAsync(cancellationToken);
-        var languages = await dbContext.InstructorLanguages.AsNoTracking()
-            .Where(language => language.InstructorProfileId == instructor.Id && language.IsPublic)
-            .Select(language => new PublicLanguageResponse(language.LanguageName, language.Proficiency,
-                language.IsTeachingLanguage, language.IsVerified))
-            .ToListAsync(cancellationToken);
+        var courses = visibility.IsVisible("courses")
+            ? await dbContext.Courses.AsNoTracking()
+                .Where(course => course.Status == CourseStatus.Published)
+                .Where(course => courseIds.Contains(course.Id))
+                .OrderByDescending(course => course.CreatedAtUtc)
+                .Select(course => new CatalogController.CatalogCourseSummaryResponse(
+                    course.Id, course.Title, course.Slug, course.ShortDescription, course.ThumbnailUrl,
+                    course.DepartmentId, course.Department.Name, course.Department.Slug, course.Category.Name,
+                    course.Difficulty.ToString(), course.Language, course.DurationMinutes, course.Price,
+                    course.DiscountPrice, course.CertificateAvailable,
+                    course.Instructor == null ? null : course.Instructor.FirstName + " " + course.Instructor.LastName,
+                    dbContext.Enrollments.Count(enrollment => enrollment.CourseId == course.Id),
+                    dbContext.CourseReviews.Where(r => r.CourseId == course.Id).Average(r => (double?)r.Rating) ?? 0,
+                    dbContext.CourseReviews.Count(r => r.CourseId == course.Id)))
+                .ToListAsync(cancellationToken)
+            : new List<CatalogController.CatalogCourseSummaryResponse>();
+        var publications = visibility.IsVisible("publications")
+            ? await dbContext.InstructorPublications.AsNoTracking()
+                .Where(publication => publication.InstructorProfileId == instructor.Id &&
+                    publication.IsPublic && publication.Status == InstructorPortfolioModerationStatus.Approved)
+                .Select(publication => new PublicPublicationResponse(publication.Id, publication.Title, publication.PublicationType,
+                    publication.AuthorList, publication.PublicationDateUtc, publication.JournalOrPublisher, publication.Doi,
+                    publication.Pmid, publication.ExternalUrl))
+                .ToListAsync(cancellationToken)
+            : new List<PublicPublicationResponse>();
+        var achievements = visibility.IsVisible("achievements")
+            ? await dbContext.InstructorAchievements.AsNoTracking()
+                .Where(achievement => achievement.InstructorProfileId == instructor.Id &&
+                    achievement.IsPublic && achievement.Status == InstructorPortfolioModerationStatus.Approved)
+                .Select(achievement => new PublicAchievementResponse(achievement.Id, achievement.Title, achievement.Category,
+                    achievement.IssuingOrganization, achievement.AchievementDateUtc, achievement.Description, achievement.IsAcademyIssued))
+                .ToListAsync(cancellationToken)
+            : new List<PublicAchievementResponse>();
+        var languages = visibility.IsVisible("languages")
+            ? await dbContext.InstructorLanguages.AsNoTracking()
+                .Where(language => language.InstructorProfileId == instructor.Id && language.IsPublic)
+                .Select(language => new PublicLanguageResponse(language.LanguageName, language.Proficiency,
+                    language.IsTeachingLanguage, language.IsVerified))
+                .ToListAsync(cancellationToken)
+            : new List<PublicLanguageResponse>();
         return Ok(new InstructorProfileResponse(
-            instructor.Slug, instructor.Name, instructor.Headline, instructor.Bio, instructor.AvatarUrl, instructor.CoverImageUrl,
-            instructor.Department, ParseSpecialties(instructor.SpecialtiesJson), courses,
-            instructor.ProfessionalDesignation, instructor.PrimarySpecialization,
-            instructor.ProfessionalMission, instructor.CareerOverview, instructor.TeachingPhilosophy,
-            instructor.IsVerified, instructor.VerifiedAtUtc, instructor.EducationJson, instructor.ExperienceJson,
+            instructor.Slug,
+            instructor.Name,
+            visibility.IsVisible("headline") ? instructor.Headline : string.Empty,
+            visibility.IsVisible("bio") ? instructor.Bio : string.Empty,
+            visibility.IsVisible("avatarUrl") ? instructor.AvatarUrl : null,
+            visibility.IsVisible("coverImageUrl") ? instructor.CoverImageUrl : null,
+            visibility.IsVisible("department") ? instructor.Department : string.Empty,
+            visibility.IsVisible("specialties") ? ParseSpecialties(instructor.SpecialtiesJson) : new List<string>(),
+            courses,
+            visibility.IsVisible("professionalTitle") ? instructor.ProfessionalDesignation : null,
+            visibility.IsVisible("department") ? instructor.PrimarySpecialization : null,
+            visibility.IsVisible("professionalMission") ? instructor.ProfessionalMission : null,
+            visibility.IsVisible("careerOverview") ? instructor.CareerOverview : null,
+            visibility.IsVisible("teachingPhilosophy") ? instructor.TeachingPhilosophy : null,
+            instructor.IsVerified,
+            instructor.VerifiedAtUtc,
+            visibility.IsVisible("education") ? instructor.EducationJson : null,
+            visibility.IsVisible("experience") ? instructor.ExperienceJson : null,
             languages, publications, achievements));
     }
 

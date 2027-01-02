@@ -39,7 +39,9 @@ export function PublicProfileView({ profile }: { profile: PublicInstructorProfil
   return (
     <div className="profile-page">
       <div className="profile-hero-card">
-        <div className="profile-cover" style={{ backgroundImage: profile.coverImageUrl ? `url(${profile.coverImageUrl})` : undefined }} />
+        {profile.coverImageUrl && (
+          <div className="profile-cover" style={{ backgroundImage: `url(${profile.coverImageUrl})` }} />
+        )}
         <div className="profile-hero-body">
           <div className="profile-avatar-wrap">
             {profile.avatarUrl ? (
@@ -50,8 +52,12 @@ export function PublicProfileView({ profile }: { profile: PublicInstructorProfil
           </div>
           <div className="profile-hero-text">
             <h1>{profile.name}</h1>
-            <p className="profile-professional-title">{profile.professionalDesignation || profile.headline}</p>
-            <p className="profile-meta">{profile.department} · {profile.primarySpecialization}</p>
+            {(profile.professionalDesignation || profile.headline) && (
+              <p className="profile-professional-title">{profile.professionalDesignation || profile.headline}</p>
+            )}
+            {[profile.department, profile.primarySpecialization].filter(Boolean).length > 0 && (
+              <p className="profile-meta">{[profile.department, profile.primarySpecialization].filter(Boolean).join(' · ')}</p>
+            )}
             <div className="profile-badges">
               {profile.isVerified && <span className="badge badge-verified">Verified</span>}
             </div>
@@ -63,7 +69,9 @@ export function PublicProfileView({ profile }: { profile: PublicInstructorProfil
         <section className="profile-card"><h2>Introduction</h2><p>{profile.shortIntroduction}</p></section>
       )}
 
-      <section className="profile-card"><h2>About</h2><p>{profile.bio}</p></section>
+      {profile.bio && (
+        <section className="profile-card"><h2>About</h2><p>{profile.bio}</p></section>
+      )}
 
       {profile.professionalMission && (
         <section className="profile-card"><h2>Professional mission</h2><p>{profile.professionalMission}</p></section>

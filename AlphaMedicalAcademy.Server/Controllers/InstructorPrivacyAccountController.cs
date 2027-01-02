@@ -66,6 +66,8 @@ public sealed class InstructorPrivacyAccountController(
         // Also update instructor profile visibility if provided
         if (!string.IsNullOrWhiteSpace(request.InstructorProfileVisibilityJson))
         {
+            if (!Services.Instructor.InstructorProfileVisibility.Parse(request.InstructorProfileVisibilityJson).IsValid)
+                return BadRequest(new ProblemDetails { Status = 400, Title = "Visibility must be a JSON object." });
             var profile = await dbContext.InstructorProfiles
                 .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
             if (profile is not null)
