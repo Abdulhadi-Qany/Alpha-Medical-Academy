@@ -289,39 +289,6 @@ export function InstructorDashboardPage() {
           </div>
         </section>
 
-        <section className="dashboard-section" aria-labelledby="needs-attention-title">
-          <div className="dashboard-section-head">
-            <h2 id="needs-attention-title">{t('instructorDashboard.attention.title')}</h2>
-            <span className="dashboard-section-count">{needsAttention.length}</span>
-          </div>
-          {needsAttention.length === 0 ? (
-            <div className="alert-empty">
-              <span className="alert-empty-icon"><Sparkles size={18} aria-hidden="true" /></span>
-              <p>{t('instructorDashboard.attention.empty')}</p>
-            </div>
-          ) : (
-            <ul className="learning-alert-list">
-                             {needsAttention.slice(0, 8).map((item) => (
-                <li key={item.key} className={`learning-alert priority-${item.priority}`}>
-                  <span className="learning-alert-icon">
-                    {item.priority === 'high' ? <ClipboardList size={16} aria-hidden="true" /> : <BookOpen size={16} aria-hidden="true" />}
-                  </span>
-                  <div className="learning-alert-body">
-                    <div className="learning-alert-head">
-                      <strong>{item.title}</strong>
-                      <span className={`learning-alert-priority priority-${item.priority}`}>{item.priority}</span>
-                    </div>
-                    <p>{item.detail}</p>
-                    <div className="learning-alert-foot">
-                      <Link className="text-link" to={item.to}>{t('instructorDashboard.common.open')} <ArrowRight size={12} aria-hidden="true" /></Link>
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
         <section className="dashboard-section" aria-labelledby="courses-title">
           <div className="dashboard-section-head">
             <h2 id="courses-title">{t('instructorDashboard.courses.title')}</h2>
@@ -357,31 +324,6 @@ export function InstructorDashboardPage() {
                 </article>
               ))}
             </div>
-          )}
-        </section>
-
-        <section className="dashboard-section" aria-labelledby="students-title">
-          <div className="dashboard-section-head">
-            <h2 id="students-title">{t('instructorDashboard.students.title')}</h2>
-            <Link className="dashboard-side-link" to="/instructor/students">{t('instructorDashboard.common.viewAll')} <ArrowRight size={12} aria-hidden="true" /></Link>
-          </div>
-          {studentSummary.length === 0 ? (
-            <div className="dashboard-empty-inline">
-              <h3>{t('instructorDashboard.students.emptyTitle')}</h3>
-              <p>{t('instructorDashboard.students.emptyBody')}</p>
-            </div>
-          ) : (
-            <ul className="dashboard-simple-list">
-              {studentSummary.slice(0, 6).map((summary) => (
-                <li key={summary.courseId}>
-                  <div>
-                    <strong>{summary.courseTitle}</strong>
-                    <small>{summary.totalStudents} {t('instructorDashboard.students.students')} · {summary.averageProgress}% {t('instructorDashboard.students.progress')}</small>
-                  </div>
-                  <Link className="text-link" to="/instructor/students">{t('instructorDashboard.common.open')}</Link>
-                </li>
-              ))}
-            </ul>
           )}
         </section>
 
@@ -534,42 +476,6 @@ export function InstructorDashboardPage() {
           </div>
         </section>
 
-        <section className="dashboard-section" aria-labelledby="live-title">
-          <div className="dashboard-section-head">
-            <h2 id="live-title">{t('instructorDashboard.live.title')}</h2>
-          </div>
-          {liveClasses.length === 0 ? (
-            <div className="schedule-empty">
-              <span className="schedule-empty-icon"><PlayCircle size={16} aria-hidden="true" /></span>
-              <p>{t('instructorDashboard.live.empty')}</p>
-            </div>
-          ) : (
-            <ul className="schedule-list">
-              {liveClasses.slice(0, 6).map((liveClass) => (
-                <li key={liveClass.id} className="schedule-item">
-                  <div className="schedule-item-time">
-                    <strong>{formatDateTime(liveClass.scheduledAtUtc)}</strong>
-                    <small>{liveClass.durationMinutes} {t('instructorDashboard.live.minutes')}</small>
-                  </div>
-                  <div className="schedule-item-body">
-                    <div className="schedule-item-head">
-                      <strong>{liveClass.title}</strong>
-                    </div>
-                    <div className="schedule-item-meta">
-                      <span className="schedule-badge">{liveClass.status}</span>
-                      <span className="schedule-instructor">{liveClass.provider}</span>
-                    </div>
-                    {liveClass.meetingUrl && (
-                      <a className="schedule-join" href={liveClass.meetingUrl} target="_blank" rel="noreferrer">
-                        {t('instructorDashboard.live.join')} <ArrowRight size={12} aria-hidden="true" />
-                      </a>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
 
       <aside className="student-dashboard-side" aria-label={t('instructorDashboard.asideAria')}>

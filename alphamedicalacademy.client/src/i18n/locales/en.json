@@ -1919,8 +1919,6 @@
       "sendAnnouncement": "Send announcement"
     },
     "attention": {
-      "title": "Needs your attention",
-      "empty": "No urgent tasks right now.",
       "gradingTitle": "Submissions to review",
       "gradingDetail": "{{count}} submissions are waiting for grading.",
       "rejectedTitle": "Course needs changes",
@@ -1935,13 +1933,6 @@
       "emptyBody": "Create your first course to start teaching.",
       "lessons": "lessons",
       "submitForReview": "Submit for review"
-    },
-    "students": {
-      "title": "My students",
-      "emptyTitle": "No student data yet",
-      "emptyBody": "Student summaries will appear after enrollments.",
-      "students": "students",
-      "progress": "average progress"
     },
     "grading": {
       "title": "Submissions and grading",
@@ -1970,12 +1961,6 @@
       "discussionsSummary": "{{total}} active discussions, {{unanswered}} unanswered.",
       "answered": "Answered",
       "unanswered": "Unanswered"
-    },
-    "live": {
-      "title": "Upcoming live classes",
-      "empty": "No upcoming live classes.",
-      "minutes": "minutes",
-      "join": "Join"
     },
     "calendar": {
       "title": "Teaching calendar",
