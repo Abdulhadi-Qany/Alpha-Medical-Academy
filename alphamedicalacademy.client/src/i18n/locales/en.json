@@ -1932,7 +1932,12 @@
       "emptyTitle": "No courses yet",
       "emptyBody": "Create your first course to start teaching.",
       "lessons": "lessons",
-      "submitForReview": "Submit for review"
+      "submitForReview": "Submit for review",
+      "changesRequested": "Changes requested",
+      "changesRequestedFallback": "Please review the feedback and resubmit.",
+      "submitting": "Submitting...",
+      "submitSuccess": "{{title}} submitted for review",
+      "submitFailed": "Could not submit course. Try again."
     },
     "grading": {
       "title": "Submissions and grading",
@@ -2092,5 +2097,239 @@
   "instructorProfile": {
     "loading": "Loading…",
     "title": "Instructor Profile"
+  },
+  "home": {
+    "announcement": {
+      "text": "New learning pathways are now open for clinical practice.",
+      "link": "Explore pathways"
+    },
+    "chrome": {
+      "accountSettings": "Account settings",
+      "admissions": "Admissions",
+      "allCategories": "All categories",
+      "allDepartments": "All departments",
+      "browseAllCourses": "Browse all courses",
+      "courseStudio": "Course studio",
+      "getStarted": "Get started",
+      "homeLabel": "Home",
+      "instructorSettings": "Instructor settings",
+      "journal": "Journal",
+      "learningPathways": "Learning pathways",
+      "logIn": "Log in",
+      "mainNav": "Main navigation",
+      "manageUsers": "Manage users",
+      "mobileAbout": "About",
+      "mobileBrowse": "Browse courses",
+      "mobileCategories": "Categories",
+      "mobileDepartments": "Departments",
+      "mobileNav": "Mobile navigation",
+      "more": "More",
+      "myLearning": "My learning",
+      "noMatches": "No matches found",
+      "reviewCourses": "Review courses",
+      "rolesPermissions": "Roles and permissions",
+      "searchCourses": "Search courses",
+      "searchUnavailable": "Search is unavailable right now.",
+      "searching": "Searching...",
+      "seeAllResults": "See all results",
+      "selectLanguage": "Select language",
+      "signOut": "Sign out",
+      "signOutError": "Could not sign out. Try again.",
+      "skip": "Skip to main content",
+      "startHere": "Start here",
+      "theme": "Theme",
+      "themeDark": "Dark",
+      "themeLight": "Light",
+      "themePreference": "Theme preference",
+      "themeSystem": "System",
+      "toggleMenu": "Toggle menu",
+      "workspace": "Workspace"
+    },
+    "closing": {
+      "admissions": "Admissions information",
+      "createAccount": "Create account",
+      "myLearning": "Go to my learning",
+      "text": "Join a community of medical learners and start building verifiable skills today.",
+      "title": "Start your medical learning journey"
+    },
+    "courses": {
+      "empty": "No courses to show yet.",
+      "error": "Courses could not be loaded.",
+      "eyebrow": "Courses",
+      "loading": "Loading courses",
+      "tablistLabel": "Course collections",
+      "title": "Find your next course",
+      "viewAll": "View all courses",
+      "tabFeatured": "Featured",
+      "tabPopular": "Popular",
+      "tabNewest": "Newest"
+    },
+    "educators": {
+      "empty": "Educator profiles will appear here soon.",
+      "error": "Educators could not be loaded.",
+      "eyebrow": "Educators",
+      "loading": "Loading educators",
+      "title": "Learn from practitioners.",
+      "viewAll": "Meet all educators"
+    },
+    "faq": {
+      "contact": "Contact us",
+      "empty": "No questions available yet.",
+      "error": "Questions could not be loaded.",
+      "eyebrow": "Questions",
+      "lead": "Answers to common questions about studying with us.",
+      "loading": "Loading questions",
+      "title": "Frequently asked questions",
+      "viewAll": "View all FAQs"
+    },
+    "footer": {
+      "academy": "Academy",
+      "admissions": "Admissions",
+      "copyright": "© {{year}} Alpha Medical Academy. All rights reserved.",
+      "explore": "Explore",
+      "journal": "Journal",
+      "learningPathways": "Learning pathways",
+      "legal": "Legal",
+      "newsletter": "Newsletter",
+      "newsletterText": "Get updates on new courses and events.",
+      "privacy": "Privacy Policy",
+      "refund": "Refund Policy",
+      "support": "Support",
+      "tagline": "Learn medicine. Advance knowledge. Transform healthcare.",
+      "terms": "Terms of Service"
+    },
+    "hero": {
+      "allDepartments": "All departments",
+      "certBadge": "Verifiable certificates",
+      "certBadgeNote": "Earn credentials you can share.",
+      "courseCountOne": "{{count}} course",
+      "courseCountOther": "{{count}} courses",
+      "departmentsEmpty": "Departments will appear here soon.",
+      "departmentsError": "Departments could not be loaded.",
+      "departmentsLoading": "Loading departments",
+      "departmentsTitle": "Departments",
+      "exploreCourses": "Explore courses",
+      "eyebrow": "Alpha Medical Academy",
+      "imageAlt": "A student learning medicine",
+      "searchButton": "Search",
+      "searchLabel": "Search courses",
+      "searchPlaceholder": "Search courses, topics, or departments",
+      "subtitleFallback": "Evidence-based medical education for learners worldwide.",
+      "titleLine1": "Learn medicine.",
+      "titleLine2": "Advance knowledge.",
+      "titleLine3": "Transform healthcare.",
+      "viewPathways": "View learning pathways",
+      "titleLine3B": "Transform healthcare delivery.",
+      "exploreCoursesB": "Start learning today"
+    },
+    "journal": {
+      "all": "All articles",
+      "error": "Articles could not be loaded.",
+      "eyebrow": "Journal",
+      "loading": "Loading articles",
+      "minRead": "{{count}} min read",
+      "read": "Read article",
+      "title": "From the journal"
+    },
+    "membership": {
+      "badge": "Featured",
+      "compare": "Compare plans",
+      "error": "Plans could not be loaded.",
+      "eyebrow": "Membership",
+      "loading": "Loading plans",
+      "perMonth": "per month",
+      "title": "Choose your plan",
+      "yearly": "billed yearly",
+      "compareTitle": "Compare membership plans",
+      "compareClose": "Close"
+    },
+    "newsletter": {
+      "emailLabel": "Email for newsletter updates",
+      "error": "Subscription failed. Try again.",
+      "placeholder": "you@example.com",
+      "subscribe": "Subscribe",
+      "subscribing": "Subscribing..."
+    },
+    "preview": {
+      "comingUp": "Coming up",
+      "example": "Example",
+      "exampleNote": "Illustration only. No real user data is shown.",
+      "eyebrow": "Learner dashboard",
+      "panelTitle": "Your progress",
+      "title": "Your learning, in one place",
+      "checkProgress": "Track your progress",
+      "checkDeadlines": "Stay ahead of deadlines",
+      "checkScores": "Review your scores",
+      "checkCertificates": "Earn certificates",
+      "course1": "Clinical Anatomy",
+      "module1": "Module 3 of 8",
+      "course2": "Pharmacology Basics",
+      "module2": "Module 2 of 6",
+      "course3": "Patient Communication",
+      "module3": "Module 5 of 7",
+      "upcoming1": "Anatomy quiz",
+      "upcoming1When": "Due tomorrow",
+      "upcoming2": "Pharmacology assignment",
+      "upcoming2When": "Due in 3 days",
+      "upcoming3": "Live case review",
+      "upcoming3When": "Friday, 10:00"
+    },
+    "seo": {
+      "description": "Evidence-based medical education for learners worldwide.",
+      "title": "Alpha Medical Academy"
+    },
+    "stats": {
+      "error": "Statistics could not be loaded.",
+      "label": "Academy at a glance",
+      "loading": "Loading statistics"
+    },
+    "steps": {
+      "empty": "Learning steps will appear here soon.",
+      "error": "Steps could not be loaded.",
+      "eyebrow": "How it works",
+      "loading": "Loading steps",
+      "title": "How learning works"
+    },
+    "stories": {
+      "error": "Stories could not be loaded.",
+      "eyebrow": "Learner stories",
+      "loading": "Loading stories",
+      "title": "What learners say",
+      "playVideo": "Play story video"
+    },
+    "ticker": {
+      "label": "Departments",
+      "pause": "Pause ticker",
+      "play": "Play ticker"
+    },
+    "why": {
+      "benefitsEmpty": "Benefits will appear here soon.",
+      "benefitsError": "Benefits could not be loaded.",
+      "benefitsLoading": "Loading benefits",
+      "certButton": "Verify",
+      "certLabel": "Certificate number",
+      "certPlaceholder": "Enter certificate number",
+      "certText": "Verify any certificate issued by the academy.",
+      "certTitle": "Verify a certificate",
+      "eyebrow": "Why study here",
+      "pathwayBand": "Follow a learning pathway",
+      "pathwayLink": "View pathways",
+      "title": "Why study here"
+    },
+    "liveClasses": {
+      "eyebrow": "Live this week",
+      "title": "Live classes this week",
+      "empty": "No live classes scheduled this week.",
+      "error": "Live classes could not be loaded.",
+      "loading": "Loading live classes",
+      "join": "Join",
+      "viewAll": "View all live classes"
+    },
+    "pwa": {
+      "title": "Install the academy app",
+      "text": "Add Alpha Medical Academy to your home screen for faster access.",
+      "install": "Install",
+      "dismiss": "Not now"
+    }
   }
 }

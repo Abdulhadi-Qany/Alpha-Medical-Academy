@@ -41,6 +41,7 @@ export interface Testimonial {
   quote: string;
   rating: number;
   avatarUrl: string | null;
+  videoUrl?: string | null;
 }
 
 export interface MembershipPlan {

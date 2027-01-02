@@ -1,0 +1,17 @@
+{
+  "name": "Alpha Medical Academy",
+  "short_name": "AlphaMed",
+  "description": "Evidence-based medical education for learners worldwide.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#041E20",
+  "theme_color": "#041E20",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

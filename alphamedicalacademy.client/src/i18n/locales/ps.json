@@ -1916,7 +1916,12 @@
       "emptyTitle": "تر اوسه کورس نشته",
       "emptyBody": "د تدریس پیل لپاره خپل لومړی کورس جوړ کړئ.",
       "lessons": "درسونه",
-      "submitForReview": "د بیاکتنې لپاره واستوئ"
+      "submitForReview": "د بیاکتنې لپاره واستوئ",
+      "changesRequested": "بدلونونه غوښتل شوي",
+      "changesRequestedFallback": "مهرباني وکړئ نظرونه وګورئ او بیا یې واستوئ.",
+      "submitting": "استول کیږي...",
+      "submitSuccess": "{{title}} د بیاکتنې لپاره واستول شو",
+      "submitFailed": "کورس واستول نشو. بیا هڅه وکړئ."
     },
     "grading": {
       "title": "تحویلي او بیاکتنه",
@@ -2076,5 +2081,223 @@
   "instructorProfile": {
     "loading": "Loading…",
     "title": "Instructor Profile"
+  },
+  "home": {
+    "announcement": {
+      "text": "د زده کړې نوي لارې اوس د بالیني تمرین لپاره خلاصې دي.",
+      "link": "لارې وګورئ"
+    },
+    "chrome": {
+      "accountSettings": "د حساب تنظیمات",
+      "admissions": "منل",
+      "allCategories": "ټولې کټګورۍ",
+      "allDepartments": "ټول څانګې",
+      "browseAllCourses": "ټول کورسونه وګورئ",
+      "courseStudio": "د کورس سټوډیو",
+      "getStarted": "پیل کړئ",
+      "homeLabel": "کور",
+      "instructorSettings": "د استاد تنظیمات",
+      "journal": "مجله",
+      "learningPathways": "د زده کړې لارې",
+      "logIn": "ننوتل",
+      "mainNav": "اصلي نیویګیشن",
+      "manageUsers": "کاروونکي مدیریت کړئ",
+      "mobileAbout": "په اړه",
+      "mobileBrowse": "کورسونه وګورئ",
+      "mobileCategories": "کټګورۍ",
+      "mobileDepartments": "څانګې",
+      "mobileNav": "موبایل نیویګیشن",
+      "more": "نور",
+      "myLearning": "زما زده کړه",
+      "noMatches": "هیڅ پایله ونه موندل شوه",
+      "reviewCourses": "کورسونه بیاکتنه",
+      "rolesPermissions": "رولونه او اجازې",
+      "searchCourses": "کورسونه لټون",
+      "searchUnavailable": "لټون اوس نه دی شته.",
+      "searching": "لټون کې...",
+      "seeAllResults": "ټولې پایلې وګورئ",
+      "selectLanguage": "ژبه وټاکئ",
+      "signOut": "وتل",
+      "signOutError": "وتل ونه شول. بیا هڅه وکړئ.",
+      "skip": "اصلي مینځپانګې ته لاړ شئ",
+      "startHere": "دلته پیل کړئ",
+      "theme": "تم",
+      "themeDark": "تیاره",
+      "themeLight": "روښانه",
+      "themePreference": "د تم غوره توب",
+      "themeSystem": "سیسټم",
+      "toggleMenu": "منو خلاص/بند",
+      "workspace": "کاري ساحه"
+    },
+    "closing": {
+      "admissions": "د منلو معلومات",
+      "createAccount": "حساب جوړ کړئ",
+      "myLearning": "زما زده کړې ته لاړ شئ",
+      "text": "د طبي زده کوونکو ټولنې سره یوځای شئ او نن تایید وړ مهارتونه جوړ کړئ.",
+      "title": "د طبي زده کړې سفر پیل کړئ"
+    },
+    "courses": {
+      "empty": "تر اوسه د ښودلو لپاره کورس نشته.",
+      "error": "کورسونه بار نه شول.",
+      "eyebrow": "کورسونه",
+      "loading": "کورسونه باریږي",
+      "tablistLabel": "د کورسونو ټولګې",
+      "title": "خپل راتلونکی کورس ومومئ",
+      "viewAll": "ټول کورسونه وګورئ",
+      "tabFeatured": "ویژه",
+      "tabPopular": "محبوب",
+      "tabNewest": "تر ټولو نوی",
+      "tabRecent": "په دې وروستیو کې خپور شوی"
+    },
+    "educators": {
+      "empty": "د استادانو پروفایلونه به ژر دلته وښودل شي.",
+      "error": "استادان بار نه شول.",
+      "eyebrow": "استادان",
+      "loading": "استادان باریږي",
+      "title": "له بالیني متخصصینو څخه زده کړه وکړئ.",
+      "viewAll": "ټول استادان وګورئ"
+    },
+    "faq": {
+      "contact": "موږ سره اړیکه",
+      "empty": "تر اوسه پوښتنې نشته.",
+      "error": "پوښتنې بار نه شوې.",
+      "eyebrow": "پوښتنې",
+      "lead": "د زموږ سره د زده کړې په اړه عامې پوښتنې.",
+      "loading": "پوښتنې باریږي",
+      "title": "پوښتنې او ځوابونه",
+      "viewAll": "ټولې پوښتنې وګورئ"
+    },
+    "footer": {
+      "academy": "اکاډمي",
+      "admissions": "منل",
+      "copyright": "© {{year}} آلفا طبي اکاډمي. ټول حقوق خوندي دي.",
+      "explore": "کاوش",
+      "journal": "مجله",
+      "learningPathways": "د زده کړې لارې",
+      "legal": "قانوني",
+      "newsletter": "خبرپاڼه",
+      "newsletterText": "د نویو کورسونو او پیښو په اړه خبر شئ.",
+      "privacy": "د محرمیت تګلاره",
+      "refund": "د بیرته ورکولو تګلاره",
+      "support": "ملاتړ",
+      "tagline": "طب زده کړئ. پوهه وده ورکړئ. روغتیايي پاملرنه بدل کړئ.",
+      "terms": "د استفادې شرایط"
+    },
+    "hero": {
+      "allDepartments": "ټول څانګې",
+      "certBadge": "تایید وړ گواهینامې",
+      "certBadgeNote": "گواهینامې ترلاسه کړئ چې شریکولی شئ.",
+      "courseCountOne": "{{count}} کورس",
+      "courseCountOther": "{{count}} کورسونه",
+      "departmentsEmpty": "څانګې به ژر دلته وښودل شي.",
+      "departmentsError": "څانګې بار نه شوې.",
+      "departmentsLoading": "څانګې باریږي",
+      "departmentsTitle": "څانګې",
+      "exploreCourses": "کورسونه کاوش",
+      "eyebrow": "آلفا طبي اکاډمي",
+      "imageAlt": "یو زده کوونکی طب زده کوي",
+      "searchButton": "لټون",
+      "searchLabel": "کورسونه لټون",
+      "searchPlaceholder": "کورسونه، موضوعات یا څانګې لټون کړئ",
+      "subtitleFallback": "د شواهدو پر بنسټ طبي زده کړه د نړۍ لپاره.",
+      "titleLine1": "طب زده کړئ.",
+      "titleLine2": "پوهه وده ورکړئ.",
+      "titleLine3": "روغتیايي پاملرنه بدل کړئ.",
+      "viewPathways": "د زده کړې لارې وګورئ",
+      "continueLearning": "زده کړه دوام ورکړئ"
+    },
+    "journal": {
+      "all": "ټولې مقالې",
+      "error": "مقالې بار نه شوې.",
+      "eyebrow": "مجله",
+      "loading": "مقالې باریږي",
+      "minRead": "{{count}} دقیقې مطالعه",
+      "read": "مقاله ولولئ",
+      "title": "له مجلې څخه"
+    },
+    "membership": {
+      "badge": "ویژه",
+      "compare": "پلانونه پرتله کړئ",
+      "error": "پلانونه بار نه شول.",
+      "eyebrow": "غړیتوب",
+      "loading": "پلانونه باریږي",
+      "perMonth": "په میاشت کې",
+      "title": "خپل پلان وټاکئ",
+      "yearly": "کلنی پرداخت",
+      "scholarships": "بورسیې او مالي مرستې شته.",
+      "scholarshipsLink": "د منلو معلومات"
+    },
+    "newsletter": {
+      "emailLabel": "د خبرپاڼې لپاره ایمیل",
+      "error": "غړیتوب ونه شو. بیا هڅه وکړئ.",
+      "placeholder": "you@example.com",
+      "subscribe": "غړیتوب",
+      "subscribing": "غړیتوب کې..."
+    },
+    "preview": {
+      "comingUp": "راتلونکی",
+      "example": "نمونه",
+      "exampleNote": "یوازې تصویر. هیڅ ریښتینی کاروونکي ډاټا نه ښودل کیږي.",
+      "eyebrow": "د زده کوونکي ډشبورډ",
+      "panelTitle": "ستاسو پرمختګ",
+      "title": "ستاسو زده کړه، په یوه ځای کې",
+      "checkProgress": "پرمختګ څارئ",
+      "checkDeadlines": "مهلتونو څخه مخکې پاتې شئ",
+      "checkScores": "نمرې بیاکتنه",
+      "checkCertificates": "گواهینامه ترلاسه کړئ",
+      "course1": "بالیني اناتومي",
+      "module1": "ماډیول ۳ له ۸ څخه",
+      "course2": "د فارماکولوژي بنسټونه",
+      "module2": "ماډیول ۲ له ۶ څخه",
+      "course3": "د ناروغ سره اړیکه",
+      "module3": "ماډیول ۵ له ۷ څخه",
+      "upcoming1": "د اناتومي ازموینه",
+      "upcoming1When": "سبا موعد",
+      "upcoming2": "د فارماکولوژي تکلیف",
+      "upcoming2When": "په ۳ ورځو کې",
+      "upcoming3": "ژوندی قضیه بیاکتنه",
+      "upcoming3When": "جمعه، ۱۰:۰۰"
+    },
+    "seo": {
+      "description": "د شواهدو پر بنسټ طبي زده کړه د نړۍ لپاره.",
+      "title": "آلفا طبي اکاډمي"
+    },
+    "stats": {
+      "error": "آمار بار نه شول.",
+      "label": "اکاډمي په یوه کتنه کې",
+      "loading": "آمار باریږي"
+    },
+    "steps": {
+      "empty": "د زده کړې مرحلې به ژر دلته وښودل شي.",
+      "error": "مرحلې بار نه شوې.",
+      "eyebrow": "چگونه کار کوي",
+      "loading": "مرحلې باریږي",
+      "title": "زده کړه چگونه کار کوي"
+    },
+    "stories": {
+      "error": "کیسې بار نه شوې.",
+      "eyebrow": "د زده کوونکو کیسې",
+      "loading": "کیسې باریږي",
+      "title": "زده کوونکي څه وايي"
+    },
+    "ticker": {
+      "label": "څانګې",
+      "pause": "تیکر بند کړئ",
+      "play": "تیکر پیل کړئ"
+    },
+    "why": {
+      "benefitsEmpty": "مزایا به ژر دلته وښودل شي.",
+      "benefitsError": "مزایا بار نه شول.",
+      "benefitsLoading": "مزایا باریږي",
+      "certButton": "تایید",
+      "certLabel": "د گواهینامې شمیره",
+      "certPlaceholder": "د گواهینامې شمیره ورکړئ",
+      "certText": "د اکاډمۍ لخوا صادر شوې هره گواهینامه تایید کړئ.",
+      "certTitle": "گواهینامه تایید",
+      "eyebrow": "ولې دلته زده کړه وکړئ",
+      "pathwayBand": "د زده کړې لاره تعقیب کړئ",
+      "pathwayLink": "لارې وګورئ",
+      "title": "ولې دلته زده کړه وکړئ"
+    }
   }
 }

@@ -770,6 +770,9 @@ if (!app.Environment.IsDevelopment())
 // Output Caching (modern replacement for ResponseCaching)
 app.UseOutputCache();
 
+// Legacy Response Caching (required by [ResponseCache] VaryByQueryKeys)
+app.UseResponseCaching();
+
 // Content-Security-Policy and related hardening headers. In production, terminate TLS at the
 // reverse proxy and keep these headers aligned with the proxy configuration.
 app.Use(async (context, next) =>

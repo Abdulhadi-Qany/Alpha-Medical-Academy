@@ -84,8 +84,70 @@ export interface InstructorProfile {
   createdAtUtc: string;
   updatedAtUtc: string;
   courseAssignments: InstructorCourseAssignment[];
+  teachingExperiences?: InstructorTeachingExperience[];
+  publications?: InstructorPublication[];
   earnings: InstructorEarnings[];
   payouts: InstructorPayout[];
+}
+
+export interface InstructorPublication {
+  id: string;
+  title: string;
+  publicationType: string;
+  authorList: string | null;
+  publicationDateUtc: string | null;
+  journalOrPublisher: string | null;
+  volume: string | null;
+  issue: string | null;
+  pageRange: string | null;
+  doi: string | null;
+  pmid: string | null;
+  abstract: string | null;
+  externalUrl: string | null;
+  status: string;
+  isPublic: boolean;
+}
+
+export interface InstructorPublicationInput {
+  title: string;
+  publicationType: string;
+  authorList?: string | null;
+  publicationDateUtc?: string | null;
+  journalOrPublisher?: string | null;
+  volume?: string | null;
+  issue?: string | null;
+  pageRange?: string | null;
+  doi?: string | null;
+  pmid?: string | null;
+  abstract?: string | null;
+  externalUrl?: string | null;
+}
+
+export interface InstructorTeachingExperience {
+  id: string;
+  institution: string;
+  subject: string | null;
+  position: string | null;
+  teachingLevel: string | null;
+  format: string | null;
+  startDateUtc: string | null;
+  endDateUtc: string | null;
+  courseOrProgram: string | null;
+  description: string | null;
+  status: string;
+  isPublic: boolean;
+}
+
+export interface InstructorTeachingExperienceInput {
+  institution: string;
+  subject?: string | null;
+  position?: string | null;
+  teachingLevel?: string | null;
+  format?: string | null;
+  startDateUtc?: string | null;
+  endDateUtc?: string | null;
+  courseOrProgram?: string | null;
+  description?: string | null;
 }
 
 export interface InstructorProfileUpdateRequest {
@@ -884,9 +946,10 @@ export async function getInstructorProfile() {
 export interface PublicInstructorLanguage { name: string; proficiency: string; isTeachingLanguage: boolean; isVerified: boolean; }
 export interface PublicInstructorPublication { id: string; title: string; publicationType: string; authorList: string | null; publicationDateUtc: string | null; journalOrPublisher: string | null; volume: string | null; issue: string | null; pageRange: string | null; doi: string | null; pmid: string | null; abstract: string | null; externalUrl: string | null; }
 export interface PublicInstructorAchievement { id: string; title: string; category: string | null; issuingOrganization: string | null; achievementDateUtc: string | null; description: string | null; isAcademyIssued: boolean; }
+export interface PublicInstructorTeachingExperience { id: string; institution: string; subject: string | null; position: string | null; teachingLevel: string | null; format: string | null; startDateUtc: string | null; endDateUtc: string | null; courseOrProgram: string | null; description: string | null; }
 export interface PublicInstructorCourse { id: string; title: string; slug: string; shortDescription: string | null; thumbnailUrl: string | null; department: string; difficulty: string; language: string; durationMinutes: number; price: number; discountPrice: number | null; enrollmentCount: number; averageRating: number | null; }
 export interface PublicInstructorProfile {
-  slug: string; name: string; professionalDesignation: string | null; headline: string; shortIntroduction: string | null; bio: string; avatarUrl: string | null; coverImageUrl: string | null; department: string; primarySpecialization: string | null; professionalMission: string | null; careerOverview: string | null; teachingPhilosophy: string | null; isVerified: boolean; verifiedAtUtc: string | null; specialtiesJson: string | null; educationJson: string | null; experienceJson: string | null; languages: PublicInstructorLanguage[]; publicationCount: number; publications: PublicInstructorPublication[]; achievements: PublicInstructorAchievement[]; courses: PublicInstructorCourse[];
+  slug: string; name: string; professionalDesignation: string | null; headline: string; shortIntroduction: string | null; bio: string; avatarUrl: string | null; coverImageUrl: string | null; department: string; primarySpecialization: string | null; professionalMission: string | null; careerOverview: string | null; teachingPhilosophy: string | null; isVerified: boolean; verifiedAtUtc: string | null; specialtiesJson: string | null; educationJson: string | null; experienceJson: string | null; languages: PublicInstructorLanguage[]; publicationCount: number; publications: PublicInstructorPublication[]; achievements: PublicInstructorAchievement[]; teachingExperiences: PublicInstructorTeachingExperience[]; courses: PublicInstructorCourse[];
 }
 
 export async function getPublicInstructorProfile(slug: string) {
@@ -895,6 +958,30 @@ export async function getPublicInstructorProfile(slug: string) {
 
 export async function updateInstructorProfile(input: InstructorProfileUpdateRequest) {
   return apiRequest<InstructorProfile>(`${base}/profile`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export async function addInstructorPublication(input: InstructorPublicationInput) {
+  return apiRequest<InstructorPublication>(`${base}/profile/publications`, { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateInstructorPublication(id: string, input: InstructorPublicationInput) {
+  return apiRequest<InstructorPublication>(`${base}/profile/publications/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export async function deleteInstructorPublication(id: string) {
+  return apiRequest<void>(`${base}/profile/publications/${id}`, { method: 'DELETE' });
+}
+
+export async function addInstructorTeachingExperience(input: InstructorTeachingExperienceInput) {
+  return apiRequest<InstructorTeachingExperience>(`${base}/profile/teaching-experience`, { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateInstructorTeachingExperience(id: string, input: InstructorTeachingExperienceInput) {
+  return apiRequest<InstructorTeachingExperience>(`${base}/profile/teaching-experience/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+}
+
+export async function deleteInstructorTeachingExperience(id: string) {
+  return apiRequest<void>(`${base}/profile/teaching-experience/${id}`, { method: 'DELETE' });
 }
 
 export async function uploadInstructorProfileImage(file: File) {
@@ -1399,6 +1486,19 @@ export interface InstructorProfileRevisionSummary {
   revisionNumber: number;
   createdAtUtc: string;
   changeSummary: string;
+  createdByUserId?: string | null;
+  createdByName?: string | null;
+}
+
+export interface InstructorProfileAnalytics {
+  profileViews: number;
+  courseClicks: number;
+  enrollmentConversions: number;
+  daily: { date: string; profileViews: number; courseClicks: number; enrollmentConversions: number }[];
+}
+
+export async function getInstructorProfileAnalytics() {
+  return apiRequest<InstructorProfileAnalytics>(`${base}/profile/analytics`);
 }
 
 export async function getInstructorProfileRevisions() {

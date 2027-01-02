@@ -136,6 +136,35 @@
   --color-text-muted: #526664;
   --color-danger: #B3261E;
   --color-danger-light: #FDECEA;
+
+  /* Home page design system (home-*) */
+  --home-night: #06282A;
+  --home-brand: #0B6E69;
+  --home-brand-strong: #085653;
+  --home-bright: #7FE0D4;
+  --home-gold: #F2B84B;
+  --home-gold-strong: #D9A02B;
+  --home-ink: #102A2B;
+  --home-muted: #4C6261;
+  --home-border: #DCE8E7;
+  --home-pale: #E6F4F2;
+  --home-page: #F6FAF9;
+  --home-surface: #FFFFFF;
+  --home-on-night: #FFFFFF;
+  --home-on-night-muted: rgba(255, 255, 255, 0.76);
+  --home-on-gold: #06282A;
+  --home-on-brand: #FFFFFF;
+  --home-shadow: 0 12px 32px #0b6e690f;
+  --home-shadow-lift: 0 22px 48px rgba(11, 110, 105, 0.18);
+  --home-radius-card: 20px;
+  --home-radius-panel: 28px;
+  --home-radius-pill: 9999px;
+  --home-container: 1180px;
+  --home-gutter: 24px;
+  --home-section-pad: 96px;
+  --home-font: 'Plus Jakarta Sans', 'Segoe UI', Inter, system-ui, sans-serif;
+  --home-font-rtl: 'Vazirmatn', 'Noto Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --home-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 :root[data-theme='dark'] {
@@ -197,6 +226,21 @@
   --color-danger: #FF8A80;
   --color-danger-light: #3A1F1D;
 
+  /* Home page design system - dark theme */
+  --home-ink: #E6F0EF;
+  --home-muted: #9DB3B1;
+  --home-border: #2C4142;
+  --home-pale: #123335;
+  --home-page: #0F1C1D;
+  --home-surface: #172728;
+  --home-brand: #0E7C76;
+  --home-brand-strong: #0B6E69;
+  --home-bright: #7FE0D4;
+  --home-gold: #F2B84B;
+  --home-gold-strong: #F2B84B;
+  --home-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --home-shadow-lift: 0 22px 48px rgba(0, 0, 0, 0.5);
+
   color-scheme: dark;
 }
 
@@ -220,18 +264,18 @@ html[dir='ltr'] {
 @font-face {
   font-family: 'Plus Jakarta Sans';
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 400 800;
   font-display: swap;
-  src: url('https://fonts.gstatic.com/s/plusjakartasans/v9/4y9r6uYIa1hY7OcFFbNfSFw.woff2') format('woff2');
+  src: url('https://fonts.gstatic.com/s/plusjakartasans/v12/LDIoaomQNQcsA88c7O9yZ4KMCoOg4Ko20yw.woff2') format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
   font-family: 'Vazirmatn';
   font-style: normal;
-  font-weight: 300 700;
+  font-weight: 300 800;
   font-display: swap;
-  src: url('https://fonts.gstatic.com/s/vazirmatn/v14/7Au5p_BqyFQZ7V2ZVJxI9g.woff2') format('woff2');
+  src: url('https://fonts.gstatic.com/s/vazirmatn/v16/Dxxo8j6PP2D_kU2muijlGMWWMmk.woff2') format('woff2');
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
 }
 

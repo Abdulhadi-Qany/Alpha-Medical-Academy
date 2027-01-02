@@ -20,9 +20,17 @@ import {
   type PublicInstructorProfile,
   getInstructorProfileRevisions,
   restoreInstructorProfileRevision,
+  getInstructorProfileAnalytics,
+  addInstructorPublication,
+  updateInstructorPublication,
+  deleteInstructorPublication,
+  addInstructorTeachingExperience,
+  updateInstructorTeachingExperience,
+  deleteInstructorTeachingExperience,
   type InstructorProfileRevisionSummary,
+  type InstructorProfileAnalytics,
 } from './instructorApi';
-import type { InstructorProfile, InstructorProfileCompletion, InstructorProfileVerification } from './instructorApi';
+import type { InstructorProfile, InstructorProfileCompletion, InstructorProfileVerification, InstructorPublication, InstructorTeachingExperience } from './instructorApi';
 import './InstructorProfilePage.css';
 
 const TABS = ['overview', 'experience', 'research', 'courses', 'verification', 'visibility', 'history'] as const;
@@ -46,6 +54,7 @@ const VISIBILITY_FIELDS: { key: string; label: string; required?: boolean }[] = 
   { key: 'languages', label: 'Languages' },
   { key: 'publications', label: 'Publications' },
   { key: 'achievements', label: 'Achievements' },
+  { key: 'teachingExperience', label: 'Teaching experience' },
   { key: 'courses', label: 'Assigned courses' },
 ];
 
@@ -211,6 +220,49 @@ function fromProfile(p: InstructorProfile): FormState {
   };
 }
 
+const REQUIRED_PROFILE_FIELDS: { key: string; label: string; section: string; tab: Tab; card: string }[] = [
+  { key: 'name', label: 'Full name', section: 'professional', tab: 'experience', card: 'Professional details' },
+  { key: 'headline', label: 'Professional headline', section: 'professional', tab: 'experience', card: 'Professional details' },
+  { key: 'department', label: 'Department', section: 'professional', tab: 'experience', card: 'Professional details' },
+  { key: 'biography', label: 'Biography', section: 'about', tab: 'overview', card: 'About' },
+];
+
+function applyVisibilityToPublicProfile(profile: PublicInstructorProfile, values: Record<string, unknown>): PublicInstructorProfile {
+  const hidden = (key: string) => values[key] === false;
+  const departmentHidden = hidden('department');
+  return {
+    ...profile,
+    // The name is always public.
+    headline: hidden('headline') ? '' : profile.headline,
+    professionalDesignation: (hidden('professionalDesignation') || hidden('professionalTitle')) ? null : profile.professionalDesignation,
+    shortIntroduction: hidden('shortIntroduction') ? null : profile.shortIntroduction,
+    bio: hidden('bio') ? '' : profile.bio,
+    avatarUrl: hidden('avatarUrl') ? null : profile.avatarUrl,
+    coverImageUrl: hidden('coverImageUrl') ? null : profile.coverImageUrl,
+    department: departmentHidden ? '' : profile.department,
+    primarySpecialization: (departmentHidden || hidden('primarySpecialization')) ? null : profile.primarySpecialization,
+    professionalMission: hidden('professionalMission') ? null : profile.professionalMission,
+    careerOverview: hidden('careerOverview') ? null : profile.careerOverview,
+    teachingPhilosophy: hidden('teachingPhilosophy') ? null : profile.teachingPhilosophy,
+    specialtiesJson: hidden('specialties') ? '[]' : profile.specialtiesJson,
+    educationJson: hidden('education') ? '[]' : profile.educationJson,
+    experienceJson: hidden('experience') ? '[]' : profile.experienceJson,
+    languages: hidden('languages') ? [] : profile.languages,
+    publications: hidden('publications') ? [] : profile.publications,
+    publicationCount: hidden('publications') ? 0 : profile.publicationCount,
+    achievements: hidden('achievements') ? [] : profile.achievements,
+    teachingExperiences: hidden('teachingExperience') ? [] : profile.teachingExperiences,
+    courses: hidden('courses') ? [] : profile.courses,
+  };
+}
+
+function validateUploadFile(file: File, label: string, maxMb: number): string | null {
+  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+  if (!allowed.includes(file.type)) return `${label} must be a JPEG, PNG or WebP image.`;
+  if (file.size > maxMb * 1024 * 1024) return `${label} must be ${maxMb} MB or less.`;
+  return null;
+}
+
 function formToPublicProfile(form: FormState, profile: InstructorProfile): PublicInstructorProfile {
   return {
     slug: profile.slug,
@@ -232,10 +284,76 @@ function formToPublicProfile(form: FormState, profile: InstructorProfile): Publi
     educationJson: JSON.stringify(form.education),
     experienceJson: JSON.stringify(form.experience),
     languages: form.languages.map((l) => ({ name: l, proficiency: 'Native', isTeachingLanguage: false, isVerified: false })),
-    publicationCount: 0,
-    publications: [],
+    publicationCount: profile.publications?.length ?? 0,
+    publications: profile.publications ?? [],
     achievements: [],
+    teachingExperiences: profile.teachingExperiences ?? [],
     courses: [],
+  };
+}
+
+interface TeachingExperienceDraft {
+  institution: string; position: string; subject: string; teachingLevel: string; format: string;
+  startDate: string; endDate: string; courseOrProgram: string; description: string;
+}
+
+function emptyTeachingDraft(): TeachingExperienceDraft {
+  return { institution: '', position: '', subject: '', teachingLevel: '', format: '', startDate: '', endDate: '', courseOrProgram: '', description: '' };
+}
+
+const PUBLICATION_TYPES = ['Journal article', 'Conference paper', 'Book', 'Book chapter', 'Preprint', 'Other'];
+
+interface PublicationDraft {
+  title: string; publicationType: string; authorList: string; publicationDate: string; journalOrPublisher: string;
+  volume: string; issue: string; pageRange: string; doi: string; pmid: string; abstract: string; externalUrl: string;
+}
+
+function emptyPublicationDraft(): PublicationDraft {
+  return { title: '', publicationType: PUBLICATION_TYPES[0], authorList: '', publicationDate: '', journalOrPublisher: '', volume: '', issue: '', pageRange: '', doi: '', pmid: '', abstract: '', externalUrl: '' };
+}
+
+function dateInputToIso(value: string): string | null {
+  return value ? `${value}T00:00:00Z` : null;
+}
+
+const formatRecordDate = (value: string) => new Date(value).toLocaleDateString(undefined, { timeZone: 'UTC' });
+
+function formatDateRange(start: string | null, end: string | null): string {
+  if (!start && !end) return '';
+  if (start && end) return `${formatRecordDate(start)} – ${formatRecordDate(end)}`;
+  return start ? `${formatRecordDate(start)} – Present` : `Until ${formatRecordDate(end!)}`;
+}
+
+const trimmedOrNull = (value: string) => value.trim() || null;
+
+function teachingDraftFrom(item: InstructorTeachingExperience): TeachingExperienceDraft {
+  return {
+    institution: item.institution,
+    position: item.position || '',
+    subject: item.subject || '',
+    teachingLevel: item.teachingLevel || '',
+    format: item.format || '',
+    startDate: item.startDateUtc ? item.startDateUtc.slice(0, 10) : '',
+    endDate: item.endDateUtc ? item.endDateUtc.slice(0, 10) : '',
+    courseOrProgram: item.courseOrProgram || '',
+    description: item.description || '',
+  };
+}
+
+function publicationDraftFrom(item: InstructorPublication): PublicationDraft {
+  return {
+    title: item.title,
+    publicationType: item.publicationType || PUBLICATION_TYPES[0],
+    authorList: item.authorList || '',
+    publicationDate: item.publicationDateUtc ? item.publicationDateUtc.slice(0, 10) : '',
+    journalOrPublisher: item.journalOrPublisher || '',
+    volume: item.volume || '',
+    issue: item.issue || '',
+    pageRange: item.pageRange || '',
+    doi: item.doi || '',
+    pmid: item.pmid || '',
+    abstract: item.abstract || '',
+    externalUrl: item.externalUrl || '',
   };
 }
 
@@ -288,6 +406,20 @@ export function InstructorProfilePage() {
   const [visibilityJson, setVisibilityJson] = useState<string>('');
   const [courseTitleById, setCourseTitleById] = useState<Record<string, string>>({});
   const [revisions, setRevisions] = useState<InstructorProfileRevisionSummary[]>([]);
+  const [analytics, setAnalytics] = useState<InstructorProfileAnalytics | null>(null);
+  const [confirmRestoreId, setConfirmRestoreId] = useState<string | null>(null);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  const [teachingDraft, setTeachingDraft] = useState<TeachingExperienceDraft>(emptyTeachingDraft());
+  const [publicationDraft, setPublicationDraft] = useState<PublicationDraft>(emptyPublicationDraft());
+  const [savingTeaching, setSavingTeaching] = useState(false);
+  const [savingPublication, setSavingPublication] = useState(false);
+  const [removingRecordId, setRemovingRecordId] = useState<string | null>(null);
+  const [editingTeachingId, setEditingTeachingId] = useState<string | null>(null);
+  const [editingPublicationId, setEditingPublicationId] = useState<string | null>(null);
+  const [teachingFormOpen, setTeachingFormOpen] = useState(false);
+  const [publicationFormOpen, setPublicationFormOpen] = useState(false);
   const [draftAvailable, setDraftAvailable] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const drawerRef = useRef<HTMLElement | null>(null);
@@ -299,15 +431,17 @@ export function InstructorProfilePage() {
     setLoading(true);
     setError(null);
     try {
-      const [p, c, v, vis, courses, revs] = await Promise.all([
+      const [p, c, v, vis, courses, revs, stats] = await Promise.all([
         getInstructorProfile(),
         getInstructorProfileCompletion().catch(() => null),
         getInstructorProfileVerifications().catch(() => []),
         getInstructorProfileVisibility().catch(() => null),
         getMyCourses().catch(() => []),
         getInstructorProfileRevisions().catch(() => []),
+        getInstructorProfileAnalytics().catch(() => null),
       ]);
       setProfile(p);
+      setAnalytics(stats);
       setForm(fromProfile(p));
       setCompletion(c);
       setVerifications(v);
@@ -332,6 +466,10 @@ export function InstructorProfilePage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const refreshCompletion = useCallback(async () => {
+    try { setCompletion(await getInstructorProfileCompletion()); } catch { /* keep the last value */ }
+  }, []);
+
   const visibility = useMemo(() => parseVisibilityJson(visibilityJson), [visibilityJson]);
 
   const toggleVisibility = (key: string, checked: boolean) => {
@@ -341,13 +479,25 @@ export function InstructorProfilePage() {
 
   const missingForSubmit = useMemo(() => {
     if (!profile) return [];
-    const m: string[] = [];
-    if (!form.name.trim()) m.push('name');
-    if (!form.headline.trim()) m.push('headline');
-    if (!form.department.trim()) m.push('department');
-    if (!form.bio.trim()) m.push('biography');
-    return m;
+    return REQUIRED_PROFILE_FIELDS.filter((field) => {
+      if (field.key === 'name') return !form.name.trim();
+      if (field.key === 'headline') return !form.headline.trim();
+      if (field.key === 'department') return !form.department.trim();
+      return !form.bio.trim();
+    });
   }, [form, profile]);
+
+  const missingInSection = (section: string) => missingForSubmit.filter((field) => field.section === section);
+
+  const fixMissingField = (field: typeof REQUIRED_PROFILE_FIELDS[number]) => {
+    setTab(field.tab);
+    openDrawer(field.section);
+  };
+
+  const revisionAuthor = (revision: InstructorProfileRevisionSummary) => {
+    if (revision.createdByUserId && profile && revision.createdByUserId === profile.userId) return 'You';
+    return revision.createdByName || 'Administrator';
+  };
 
   const handleSave = async () => {
     if (!profile) return;
@@ -397,6 +547,7 @@ export function InstructorProfilePage() {
       setEditingSection(null);
       localStorage.removeItem('instructorProfileDraft');
       setDraftAvailable(false);
+      void refreshCompletion();
       toast.success('Profile updated');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to update profile');
@@ -417,37 +568,220 @@ export function InstructorProfilePage() {
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) { toast.error('Image must be 10 MB or less'); return; }
+    const validationError = validateUploadFile(file, 'Profile photo', 10);
+    if (validationError) { toast.error(validationError); return; }
+    setUploadingImage(true);
     try {
       const resized = await resizeImageFile(file, 512, 512);
       const res = await uploadInstructorProfileImage(resized);
+      if (!res?.avatarUrl) throw new Error('Upload response missing image URL');
       setForm((f) => ({ ...f, avatarUrl: res.avatarUrl }));
       if (profile) setProfile({ ...profile, avatarUrl: res.avatarUrl });
-      toast.success('Image uploaded');
+      void refreshCompletion();
+      toast.success('Profile photo updated');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setUploadingImage(false);
     }
   };
 
   const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    if (file.size > 15 * 1024 * 1024) { toast.error('Cover must be 15 MB or less'); return; }
+    const validationError = validateUploadFile(file, 'Cover image', 15);
+    if (validationError) { toast.error(validationError); return; }
+    setUploadingCover(true);
     try {
       const resized = await resizeImageFile(file, 1600, 600);
       const res = await uploadInstructorProfileCover(resized);
       if (!res?.coverImageUrl) throw new Error('Upload response missing cover URL');
       if (profile) setProfile({ ...profile, coverImageUrl: res.coverImageUrl });
-      toast.success('Cover uploaded');
+      toast.success('Cover image updated');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed');
+    } finally {
+      setUploadingCover(false);
+    }
+  };
+
+  const handleRemoveImage = async () => {
+    try {
+      await removeInstructorProfileImage();
+      setForm((f) => ({ ...f, avatarUrl: '' }));
+      if (profile) setProfile({ ...profile, avatarUrl: null });
+      void refreshCompletion();
+      toast.success('Profile photo removed');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not remove photo');
+    }
+  };
+
+  const handleRemoveCover = async () => {
+    try {
+      await removeInstructorProfileCover();
+      if (profile) setProfile({ ...profile, coverImageUrl: null });
+      toast.success('Cover image removed');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not remove cover');
+    }
+  };
+
+  const handleRestoreRevision = async (revisionId: string) => {
+    setRestoringId(revisionId);
+    try {
+      const updated = await restoreInstructorProfileRevision(revisionId);
+      setProfile(updated);
+      setForm(fromProfile(updated));
+      const latest = await getInstructorProfileRevisions();
+      setRevisions(latest);
+      setConfirmRestoreId(null);
+      void refreshCompletion();
+      toast.success('Revision restored');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Restore failed');
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
+  const resetTeachingForm = () => {
+    setTeachingDraft(emptyTeachingDraft());
+    setEditingTeachingId(null);
+    setTeachingFormOpen(false);
+  };
+
+  const startEditTeachingExperience = (item: InstructorTeachingExperience) => {
+    setTeachingDraft(teachingDraftFrom(item));
+    setEditingTeachingId(item.id);
+    setTeachingFormOpen(true);
+  };
+
+  const handleSaveTeachingExperience = async () => {
+    if (!teachingDraft.institution.trim()) { toast.error('Institution is required.'); return; }
+    if (teachingDraft.startDate && teachingDraft.endDate && teachingDraft.endDate < teachingDraft.startDate) {
+      toast.error('End date must be on or after the start date.');
+      return;
+    }
+    const payload = {
+      institution: teachingDraft.institution.trim(),
+      position: trimmedOrNull(teachingDraft.position),
+      subject: trimmedOrNull(teachingDraft.subject),
+      teachingLevel: trimmedOrNull(teachingDraft.teachingLevel),
+      format: trimmedOrNull(teachingDraft.format),
+      startDateUtc: dateInputToIso(teachingDraft.startDate),
+      endDateUtc: dateInputToIso(teachingDraft.endDate),
+      courseOrProgram: trimmedOrNull(teachingDraft.courseOrProgram),
+      description: trimmedOrNull(teachingDraft.description),
+    };
+    setSavingTeaching(true);
+    try {
+      const item = editingTeachingId
+        ? await updateInstructorTeachingExperience(editingTeachingId, payload)
+        : await addInstructorTeachingExperience(payload);
+      setProfile((p) => p ? {
+        ...p,
+        teachingExperiences: editingTeachingId
+          ? (p.teachingExperiences || []).map((x) => x.id === item.id ? item : x)
+          : [item, ...(p.teachingExperiences || [])],
+      } : p);
+      resetTeachingForm();
+      void refreshCompletion();
+      toast.success(editingTeachingId ? 'Teaching experience updated' : 'Teaching experience added');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save teaching experience');
+    } finally {
+      setSavingTeaching(false);
+    }
+  };
+
+  const handleRemoveTeachingExperience = async (id: string) => {
+    setRemovingRecordId(id);
+    try {
+      await deleteInstructorTeachingExperience(id);
+      setProfile((p) => p ? { ...p, teachingExperiences: (p.teachingExperiences || []).filter((item) => item.id !== id) } : p);
+      void refreshCompletion();
+      toast.success('Teaching experience removed');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not remove teaching experience');
+    } finally {
+      setRemovingRecordId(null);
+    }
+  };
+
+  const resetPublicationForm = () => {
+    setPublicationDraft(emptyPublicationDraft());
+    setEditingPublicationId(null);
+    setPublicationFormOpen(false);
+  };
+
+  const startEditPublication = (item: InstructorPublication) => {
+    setPublicationDraft(publicationDraftFrom(item));
+    setEditingPublicationId(item.id);
+    setPublicationFormOpen(true);
+  };
+
+  const handleSavePublication = async () => {
+    if (!publicationDraft.title.trim()) { toast.error('Title is required.'); return; }
+    const url = publicationDraft.externalUrl.trim();
+    if (url && !/^https?:\/\//i.test(url)) { toast.error('Publication URL must start with http:// or https://'); return; }
+    const payload = {
+      title: publicationDraft.title.trim(),
+      publicationType: publicationDraft.publicationType.trim(),
+      authorList: trimmedOrNull(publicationDraft.authorList),
+      publicationDateUtc: dateInputToIso(publicationDraft.publicationDate),
+      journalOrPublisher: trimmedOrNull(publicationDraft.journalOrPublisher),
+      volume: trimmedOrNull(publicationDraft.volume),
+      issue: trimmedOrNull(publicationDraft.issue),
+      pageRange: trimmedOrNull(publicationDraft.pageRange),
+      doi: trimmedOrNull(publicationDraft.doi),
+      pmid: trimmedOrNull(publicationDraft.pmid),
+      abstract: trimmedOrNull(publicationDraft.abstract),
+      externalUrl: trimmedOrNull(publicationDraft.externalUrl),
+    };
+    setSavingPublication(true);
+    try {
+      const item = editingPublicationId
+        ? await updateInstructorPublication(editingPublicationId, payload)
+        : await addInstructorPublication(payload);
+      setProfile((p) => p ? {
+        ...p,
+        publications: editingPublicationId
+          ? (p.publications || []).map((x) => x.id === item.id ? item : x)
+          : [item, ...(p.publications || [])],
+      } : p);
+      resetPublicationForm();
+      void refreshCompletion();
+      toast.success(editingPublicationId ? 'Publication updated' : 'Publication added');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save publication');
+    } finally {
+      setSavingPublication(false);
+    }
+  };
+
+  const handleRemovePublication = async (id: string) => {
+    setRemovingRecordId(id);
+    try {
+      await deleteInstructorPublication(id);
+      setProfile((p) => p ? { ...p, publications: (p.publications || []).filter((item) => item.id !== id) } : p);
+      void refreshCompletion();
+      toast.success('Publication removed');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not remove publication');
+    } finally {
+      setRemovingRecordId(null);
     }
   };
 
   const handleSubmitForReview = async () => {
     if (missingForSubmit.length > 0) {
-      toast.warning(`Missing: ${missingForSubmit.join(', ')}`);
+      const labels = missingForSubmit.map((field) => field.label).join(', ');
+      toast.warning(`Complete these fields before submitting: ${labels}`);
+      if (missingForSubmit[0]?.tab !== tab) setTab(missingForSubmit[0].tab);
       return;
     }
     try {
@@ -612,6 +946,7 @@ export function InstructorProfilePage() {
           <>
             <div className="field-grid">
               <label className="field"><span>Name</span><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} disabled={disabled} /></label>
+              <label className="field"><span>Professional headline</span><input value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} disabled={disabled} /></label>
               <label className="field"><span>Professional title</span><input value={form.professionalTitle} onChange={(e) => setForm({ ...form, professionalTitle: e.target.value })} disabled={disabled} /></label>
               <label className="field"><span>Department</span><input value={form.department} onChange={(e) => setForm({ ...form, department: e.target.value })} disabled={disabled} /></label>
               <label className="field"><span>Current institution</span><input value={form.currentInstitution} onChange={(e) => setForm({ ...form, currentInstitution: e.target.value })} disabled={disabled} /></label>
@@ -669,7 +1004,7 @@ export function InstructorProfilePage() {
       case 'research':
         return (
           <>
-            <p className="muted">Research interests, publications and achievements are managed through their own records.</p>
+            <p className="muted">Research interests are saved with your profile. Add publications in the Publications card.</p>
             <ChipEditor label="Research interests" values={form.researchInterests} onAdd={(v) => addChip('researchInterests', v)} onRemove={(v) => removeChip('researchInterests', v)} disabled={disabled} />
           </>
         );
@@ -725,13 +1060,14 @@ export function InstructorProfilePage() {
         <div className="profile-cover" style={{ backgroundImage: profile.coverImageUrl ? `url(${profile.coverImageUrl})` : undefined }}>
           {editingSection === 'hero' && (
             <div className="profile-cover-actions">
-              <label className="button button-outline button-sm">
-                Upload cover
-                <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={handleCoverUpload} />
+              <label className={`button button-outline button-sm ${uploadingCover ? 'is-disabled' : ''}`} aria-disabled={uploadingCover}>
+                {uploadingCover ? 'Uploading…' : profile.coverImageUrl ? 'Change cover' : 'Upload cover'}
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={uploadingCover} onChange={handleCoverUpload} />
               </label>
               {profile.coverImageUrl && (
-                <button className="button button-quiet button-sm" type="button" onClick={() => removeInstructorProfileCover().then(() => setProfile({ ...profile, coverImageUrl: null })).catch(() => {})}>Remove</button>
+                <button className="button button-quiet button-sm" type="button" disabled={uploadingCover} onClick={() => void handleRemoveCover()}>Remove cover</button>
               )}
+              <span className="profile-upload-hint">JPEG, PNG or WebP. Max 15 MB. Current cover is shown behind this panel.</span>
             </div>
           )}
         </div>
@@ -744,19 +1080,20 @@ export function InstructorProfilePage() {
             )}
             {editingSection === 'hero' && (
               <div className="profile-avatar-actions">
-                <label className="button button-outline button-sm">
-                  Upload image
-                  <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={handleImageUpload} />
+                <label className={`button button-outline button-sm ${uploadingImage ? 'is-disabled' : ''}`} aria-disabled={uploadingImage}>
+                  {uploadingImage ? 'Uploading…' : form.avatarUrl ? 'Change photo' : 'Upload photo'}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={uploadingImage} onChange={handleImageUpload} />
                 </label>
                 {form.avatarUrl && (
-                  <button className="button button-quiet button-sm" type="button" onClick={() => { removeInstructorProfileImage().then(() => { setForm((f) => ({ ...f, avatarUrl: '' })); if (profile) setProfile({ ...profile, avatarUrl: null }); }).catch(() => {}); }}>Remove</button>
+                  <button className="button button-quiet button-sm" type="button" disabled={uploadingImage} onClick={() => void handleRemoveImage()}>Remove photo</button>
                 )}
+                <span className="profile-upload-hint">JPEG, PNG or WebP. Max 10 MB.</span>
               </div>
             )}
           </div>
           <div className="profile-hero-text">
             <h1>{profile.name}</h1>
-            <p className="profile-professional-title">{profile.professionalTitle || profile.headline}</p>
+            <p className="profile-professional-title">{profile.headline || profile.professionalTitle}</p>
             <p className="profile-meta">{profile.currentInstitution || profile.department} · {profile.countryOfPractice}</p>
             <div className="profile-badges">
               {profile.isVerified && <span className="badge badge-verified">Verified</span>}
@@ -784,7 +1121,17 @@ export function InstructorProfilePage() {
         </div>
         {suspended && <p className="profile-warning">This profile is suspended and cannot be edited.</p>}
         {missingForSubmit.length > 0 && !editing && (
-          <p className="profile-hint">Before submitting, complete: {missingForSubmit.join(', ')}.</p>
+          <div className="profile-hint profile-missing-summary" role="status">
+            <strong>Complete these fields before you submit for review:</strong>
+            <ul className="profile-missing-list">
+              {missingForSubmit.map((field) => (
+                <li key={field.key}>
+                  <span>{field.label} <small>({field.card})</small></span>
+                  <button type="button" className="button button-outline button-sm" onClick={() => fixMissingField(field)}>Fix</button>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </header>
 
@@ -817,8 +1164,53 @@ export function InstructorProfilePage() {
         <main className="profile-main">
           {tab === 'overview' && (
             <>
+              <section className="profile-card profile-status-card">
+                <h2>Public profile status</h2>
+                <div className="profile-status-grid">
+                  <div className="profile-status-item">
+                    <span className="profile-status-label">Profile link</span>
+                    {profile.isPublished ? (
+                      <a href={`/instructors/${profile.slug}`} target="_blank" rel="noreferrer">{window.location.origin}/instructors/{profile.slug}</a>
+                    ) : (
+                      <span className="muted">Available after the profile is published</span>
+                    )}
+                  </div>
+                  <div className="profile-status-item">
+                    <span className="profile-status-label">State</span>
+                    <span className={`badge ${profile.isPublished && profile.publicationState === 'Published' ? 'badge-state' : 'badge-warning'}`}>
+                      {profile.isPublished ? profile.publicationState : 'Not published'}
+                    </span>
+                  </div>
+                  <div className="profile-status-item">
+                    <span className="profile-status-label">Last updated</span>
+                    <span>{profile.updatedAtUtc ? new Date(profile.updatedAtUtc).toLocaleString() : '—'}</span>
+                  </div>
+                  <div className="profile-status-item">
+                    <span className="profile-status-label">Profile views (last 30 days)</span>
+                    <strong>{analytics ? analytics.profileViews : '—'}</strong>
+                  </div>
+                </div>
+                {!profile.isPublished && (
+                  <p className="profile-hidden-note" role="note">This profile is hidden from the public directory and search. Publish it so students can find you.</p>
+                )}
+                {profile.isPublished && profile.status !== 'Active' && (
+                  <p className="profile-hidden-note" role="note">This profile is hidden from search because the account status is {profile.status}.</p>
+                )}
+                {profile.isPublished && (
+                  <div className="profile-status-actions">
+                    <a className="button button-outline button-sm" href={`/instructors/${profile.slug}`} target="_blank" rel="noreferrer">View public profile</a>
+                    <button type="button" className="button button-quiet button-sm" onClick={() => { navigator.clipboard?.writeText(`${window.location.origin}/instructors/${profile.slug}`); toast.success('Link copied'); }}>Copy link</button>
+                  </div>
+                )}
+              </section>
               <section className="profile-card">
                 <h2>About <button type="button" className="button button-quiet button-sm" onClick={(e) => openDrawer('about', e.currentTarget)}>Edit</button></h2>
+                {missingInSection('about').map((field) => (
+                  <p key={field.key} className="profile-missing-line" role="note">
+                    Missing: {field.label}
+                    <button type="button" className="button button-outline button-sm" onClick={() => fixMissingField(field)}>Fix</button>
+                  </p>
+                ))}
                 {renderSectionFields('about', true)}
               </section>
               <section className="profile-card">
@@ -829,6 +1221,24 @@ export function InstructorProfilePage() {
                 <h2>Interests <button type="button" className="button button-quiet button-sm" onClick={(e) => openDrawer('interests', e.currentTarget)}>Edit</button></h2>
                 {renderSectionFields('interests', true)}
               </section>
+              <section className="profile-card profile-activity-card">
+                <h2>Recent activity <button type="button" className="button button-quiet button-sm" onClick={() => setTab('history')}>View history</button></h2>
+                {revisions.length === 0 ? (
+                  <p className="muted">No changes recorded yet.</p>
+                ) : (
+                  <ul className="profile-activity-list">
+                    {revisions.slice(0, 5).map((r) => (
+                      <li key={r.id} className="profile-activity-item">
+                        <div className="profile-activity-main">
+                          <strong>{r.changeSummary || `Revision ${r.revisionNumber}`}</strong>
+                          <span className="muted">By {revisionAuthor(r)} · {new Date(r.createdAtUtc).toLocaleString()}</span>
+                        </div>
+                        <span className="profile-activity-number">#{r.revisionNumber}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </>
           )}
 
@@ -836,6 +1246,12 @@ export function InstructorProfilePage() {
             <>
               <section className="profile-card">
                 <h2>Professional details <button type="button" className="button button-quiet button-sm" onClick={(e) => openDrawer('professional', e.currentTarget)}>Edit</button></h2>
+                {missingInSection('professional').map((field) => (
+                  <p key={field.key} className="profile-missing-line" role="note">
+                    Missing: {field.label}
+                    <button type="button" className="button button-outline button-sm" onClick={() => fixMissingField(field)}>Fix</button>
+                  </p>
+                ))}
                 {renderSectionFields('professional', true)}
               </section>
               <section className="profile-card">
@@ -845,6 +1261,49 @@ export function InstructorProfilePage() {
               <section className="profile-card">
                 <h2>Experience <button type="button" className="button button-quiet button-sm" onClick={(e) => openDrawer('experience', e.currentTarget)}>Edit</button></h2>
                 {renderSectionFields('experience', true)}
+              </section>
+              <section className="profile-card">
+                <h2>Teaching experience</h2>
+                {profile.teachingExperiences?.length ? (
+                  <ul className="record-list">
+                    {profile.teachingExperiences.map((item) => {
+                      const range = formatDateRange(item.startDateUtc, item.endDateUtc);
+                      return (
+                        <RecordItem key={item.id} busy={removingRecordId === item.id} disabled={suspended} editing={editingTeachingId === item.id} onEdit={() => startEditTeachingExperience(item)} onRemove={() => void handleRemoveTeachingExperience(item.id)}>
+                          <strong>{item.position || item.institution}</strong>
+                          <span>{[item.position ? item.institution : '', item.subject, item.courseOrProgram, item.teachingLevel, item.format].filter(Boolean).join(' · ')}</span>
+                          {range && <span className="muted">{range}</span>}
+                          {item.description && <span className="muted">{item.description}</span>}
+                          <span className="muted">{item.isPublic ? 'Public' : 'Not public yet'}</span>
+                        </RecordItem>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="muted">No teaching experience added yet.</p>
+                )}
+                <details className="record-add" open={teachingFormOpen} onToggle={(e) => setTeachingFormOpen(e.currentTarget.open)}>
+                  <summary>{editingTeachingId ? 'Edit teaching experience' : 'Add teaching experience'}</summary>
+                  <div className="field-grid">
+                    <label className="field"><span>Institution</span><input value={teachingDraft.institution} onChange={(e) => setTeachingDraft({ ...teachingDraft, institution: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Position</span><input value={teachingDraft.position} onChange={(e) => setTeachingDraft({ ...teachingDraft, position: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Subject</span><input value={teachingDraft.subject} onChange={(e) => setTeachingDraft({ ...teachingDraft, subject: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Course or program</span><input value={teachingDraft.courseOrProgram} onChange={(e) => setTeachingDraft({ ...teachingDraft, courseOrProgram: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Teaching level</span><input value={teachingDraft.teachingLevel} onChange={(e) => setTeachingDraft({ ...teachingDraft, teachingLevel: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Format</span><input value={teachingDraft.format} onChange={(e) => setTeachingDraft({ ...teachingDraft, format: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Start date</span><input type="date" value={teachingDraft.startDate} onChange={(e) => setTeachingDraft({ ...teachingDraft, startDate: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>End date</span><input type="date" value={teachingDraft.endDate} onChange={(e) => setTeachingDraft({ ...teachingDraft, endDate: e.target.value })} disabled={suspended} /></label>
+                  </div>
+                  <label className="field"><span>Description</span><textarea rows={3} value={teachingDraft.description} onChange={(e) => setTeachingDraft({ ...teachingDraft, description: e.target.value })} disabled={suspended} /></label>
+                  <div className="record-form-actions">
+                    <button type="button" className="button button-primary" disabled={suspended || savingTeaching} onClick={() => void handleSaveTeachingExperience()}>
+                      {savingTeaching ? 'Saving…' : editingTeachingId ? 'Update teaching experience' : 'Add teaching experience'}
+                    </button>
+                    {editingTeachingId && (
+                      <button type="button" className="button button-outline" disabled={savingTeaching} onClick={resetTeachingForm}>Cancel</button>
+                    )}
+                  </div>
+                </details>
               </section>
               <section className="profile-card">
                 <h2>Certifications <button type="button" className="button button-quiet button-sm" onClick={(e) => openDrawer('credentials', e.currentTarget)}>Edit</button></h2>
@@ -862,10 +1321,55 @@ export function InstructorProfilePage() {
           )}
 
           {tab === 'research' && (
-            <section className="profile-card">
-              <h2>Research and publications <button type="button" className="button button-quiet button-sm" onClick={(e) => openDrawer('research', e.currentTarget)}>Edit</button></h2>
-              {renderSectionFields('research', true)}
-            </section>
+            <>
+              <section className="profile-card">
+                <h2>Research interests <button type="button" className="button button-quiet button-sm" onClick={(e) => openDrawer('research', e.currentTarget)}>Edit</button></h2>
+                {renderSectionFields('research', true)}
+              </section>
+              <section className="profile-card">
+                <h2>Publications</h2>
+                {profile.publications?.length ? (
+                  <ul className="record-list">
+                    {profile.publications.map((item) => (
+                      <RecordItem key={item.id} busy={removingRecordId === item.id} disabled={suspended} editing={editingPublicationId === item.id} onEdit={() => startEditPublication(item)} onRemove={() => void handleRemovePublication(item.id)}>
+                        <strong>{item.title}</strong>
+                        <span>{[item.publicationType, item.journalOrPublisher, item.publicationDateUtc ? formatRecordDate(item.publicationDateUtc) : ''].filter(Boolean).join(' · ')}</span>
+                        {item.authorList && <span className="muted">{item.authorList}</span>}
+                        {item.externalUrl && <a href={item.externalUrl} target="_blank" rel="noreferrer">{item.externalUrl}</a>}
+                        <span className="muted">{item.isPublic ? 'Public' : 'Not public yet'}</span>
+                      </RecordItem>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted">No publications added yet.</p>
+                )}
+                <details className="record-add" open={publicationFormOpen} onToggle={(e) => setPublicationFormOpen(e.currentTarget.open)}>
+                  <summary>{editingPublicationId ? 'Edit publication' : 'Add publication'}</summary>
+                  <div className="field-grid">
+                    <label className="field"><span>Title</span><input value={publicationDraft.title} onChange={(e) => setPublicationDraft({ ...publicationDraft, title: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Publication type</span>
+                      <select value={publicationDraft.publicationType} onChange={(e) => setPublicationDraft({ ...publicationDraft, publicationType: e.target.value })} disabled={suspended}>
+                        {PUBLICATION_TYPES.map((type) => <option key={type}>{type}</option>)}
+                      </select>
+                    </label>
+                    <label className="field"><span>Authors</span><input value={publicationDraft.authorList} onChange={(e) => setPublicationDraft({ ...publicationDraft, authorList: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Journal or publisher</span><input value={publicationDraft.journalOrPublisher} onChange={(e) => setPublicationDraft({ ...publicationDraft, journalOrPublisher: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Publication date</span><input type="date" value={publicationDraft.publicationDate} onChange={(e) => setPublicationDraft({ ...publicationDraft, publicationDate: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>DOI</span><input value={publicationDraft.doi} onChange={(e) => setPublicationDraft({ ...publicationDraft, doi: e.target.value })} disabled={suspended} /></label>
+                    <label className="field"><span>Link (URL)</span><input type="url" value={publicationDraft.externalUrl} onChange={(e) => setPublicationDraft({ ...publicationDraft, externalUrl: e.target.value })} disabled={suspended} /></label>
+                  </div>
+                  <label className="field"><span>Abstract</span><textarea rows={3} value={publicationDraft.abstract} onChange={(e) => setPublicationDraft({ ...publicationDraft, abstract: e.target.value })} disabled={suspended} /></label>
+                  <div className="record-form-actions">
+                    <button type="button" className="button button-primary" disabled={suspended || savingPublication} onClick={() => void handleSavePublication()}>
+                      {savingPublication ? 'Saving…' : editingPublicationId ? 'Update publication' : 'Add publication'}
+                    </button>
+                    {editingPublicationId && (
+                      <button type="button" className="button button-outline" disabled={savingPublication} onClick={resetPublicationForm}>Cancel</button>
+                    )}
+                  </div>
+                </details>
+              </section>
+            </>
           )}
 
           {tab === 'courses' && (
@@ -951,20 +1455,21 @@ export function InstructorProfilePage() {
                 {revisions.map((r) => (
                   <li key={r.id}>
                     <strong>Revision {r.revisionNumber}</strong>
-                    <span className="muted"> · {new Date(r.createdAtUtc).toLocaleString()}</span>
+                    <span className="muted"> · {new Date(r.createdAtUtc).toLocaleString()} · By {revisionAuthor(r)}</span>
                     <div className="muted">{r.changeSummary}</div>
-                    <button type="button" className="button button-outline button-sm" onClick={async () => {
-                      try {
-                        const updated = await restoreInstructorProfileRevision(r.id);
-                        setProfile(updated);
-                        setForm(fromProfile(updated));
-                        const latest = await getInstructorProfileRevisions();
-                        setRevisions(latest);
-                        toast.success('Revision restored');
-                      } catch (err) {
-                        toast.error(err instanceof Error ? err.message : 'Restore failed');
-                      }
-                    }}>Restore</button>
+                    {confirmRestoreId === r.id ? (
+                      <div className="profile-confirm-restore" role="alertdialog" aria-label="Confirm restore">
+                        <p><strong>Restore this version?</strong> Your current profile text will be replaced with revision {r.revisionNumber}.</p>
+                        <div className="profile-confirm-actions">
+                          <button type="button" className="button button-primary button-sm" disabled={restoringId === r.id} onClick={() => void handleRestoreRevision(r.id)}>
+                            {restoringId === r.id ? 'Restoring…' : 'Yes, restore'}
+                          </button>
+                          <button type="button" className="button button-outline button-sm" disabled={restoringId === r.id} onClick={() => setConfirmRestoreId(null)}>Cancel</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button type="button" className="button button-outline button-sm" onClick={() => setConfirmRestoreId(r.id)}>Restore</button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -993,13 +1498,27 @@ export function InstructorProfilePage() {
         <div className="profile-modal-backdrop" onClick={() => setPreviewOpen(false)}>
           <div className="profile-modal" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="button button-quiet button-sm" onClick={() => setPreviewOpen(false)}>Close preview</button>
-            <PublicProfileView profile={formToPublicProfile(form, profile)} />
+            <PublicProfileView profile={applyVisibilityToPublicProfile(formToPublicProfile(form, profile), visibility.values)} />
           </div>
         </div>
       )}
       {error && <div className="profile-error" role="alert">{error}</div>}
       </div>
     </div>
+  );
+}
+
+function RecordItem({ busy, disabled, editing, onEdit, onRemove, children }: { busy: boolean; disabled?: boolean; editing?: boolean; onEdit: () => void; onRemove: () => void; children: React.ReactNode }) {
+  return (
+    <li className={`record-item${editing ? ' is-editing' : ''}`}>
+      <div className="record-main">{children}</div>
+      <div className="record-actions">
+        <button type="button" className="button button-outline button-sm" disabled={disabled || busy} onClick={onEdit}>Edit</button>
+        <button type="button" className="button button-outline button-sm" disabled={disabled || busy} onClick={onRemove}>
+          {busy ? 'Removing…' : 'Remove'}
+        </button>
+      </div>
+    </li>
   );
 }
 

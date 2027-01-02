@@ -6,7 +6,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../auth/authContext';
 import { useTranslation } from '../../i18n/LanguageContext';
-import { getCourses, type CourseListItem } from '../course-management/courseManagementApi';
+import { useToastHelpers } from '../../components/ui/ToastProvider';
+import { ApiError } from '../../services/api';
+import { getCourses, submitForReview, type CourseListItem } from '../course-management/courseManagementApi';
 import {
   getAllCoursesStudentSummary,
   getInstructorAssignmentDashboard,
@@ -22,6 +24,7 @@ import {
   type LiveClass,
 } from './instructorApi';
 import { dayKey, formatDateTime, monthRange } from '../dashboard/dashboardUtils';
+import '../dashboard/dashboard.css';
 import './instructor.css';
 
 function statusTone(status: string): string {
@@ -36,12 +39,31 @@ function statusTone(status: string): string {
 }
 
 function formatMoney(amount: number): string {
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(amount);
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', maximumFractionDigits: 0 }).format(amount);
+}
+
+function formatPercent(value: number): string {
+  if (!Number.isFinite(value)) return '0%';
+  const rounded = Math.round(value * 10) / 10;
+  return `${rounded.toLocaleString('en-US')}%`;
+}
+
+function displayFirstName(profileName: string | undefined, firstName: string | undefined, lastName: string | undefined): string {
+  const source = (profileName || `${firstName ?? ''} ${lastName ?? ''}`).trim();
+  const titles = new Set(['dr', 'prof', 'professor', 'mr', 'mrs', 'ms', 'md']);
+  const parts = source
+    .split(/\s+/)
+    .map((part) => part.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, ''))
+    .filter(Boolean);
+  const name = parts.find((part) => !titles.has(part.toLowerCase())) ?? parts[0];
+  return name || 'there';
 }
 
 export function InstructorDashboardPage() {
   const { user } = useAuth();
   const { t } = useTranslation();
+  const toast = useToastHelpers();
+  const [submittingCourseId, setSubmittingCourseId] = useState<string | null>(null);
   const [dashboard, setDashboard] = useState<InstructorDashboardData | null>(null);
   const [courses, setCourses] = useState<CourseListItem[]>([]);
   const [profile, setProfile] = useState<InstructorProfile | null>(null);
@@ -104,7 +126,7 @@ export function InstructorDashboardPage() {
       items.push({
         key: `rejected-${course.id}`,
         title: t('instructorDashboard.attention.rejectedTitle'),
-        detail: course.title,
+        detail: course.rejectionReason ? `${course.title} — ${course.rejectionReason}` : course.title,
         to: `/course-management/${course.id}`,
         priority: 'high',
       });
@@ -172,6 +194,23 @@ export function InstructorDashboardPage() {
 
   const todayEvents = liveClasses.filter((liveClass) => dayKey(new Date(liveClass.scheduledAtUtc)) === dayKey(new Date()));
 
+  const handleSubmitCourse = async (course: CourseListItem) => {
+    setSubmittingCourseId(course.id);
+    try {
+      const result = await submitForReview(course.id);
+      setCourses((current) => current.map((item) => item.id === course.id
+        ? { ...item, status: result.status || 'PendingReview', rejectionReason: null }
+        : item));
+      toast.success(t('instructorDashboard.courses.submitSuccess', { title: course.title }));
+    } catch (err) {
+      const detail = err instanceof ApiError ? err.response?.detail : undefined;
+      const message = err instanceof Error ? err.message : t('instructorDashboard.courses.submitFailed');
+      toast.error(detail ? `${message}: ${detail}` : message);
+    } finally {
+      setSubmittingCourseId(null);
+    }
+  };
+
   const quickActions = [
     { label: t('instructorDashboard.quick.createCourse'), to: '/course-management/create', icon: <BookOpen size={16} aria-hidden="true" /> },
     { label: t('instructorDashboard.quick.manageCourses'), to: '/instructor/courses', icon: <ClipboardList size={16} aria-hidden="true" /> },
@@ -209,7 +248,7 @@ export function InstructorDashboardPage() {
     );
   }
 
-  const firstName = user?.firstName ?? profile?.name?.split(' ')[0] ?? t('instructorDashboard.common.guestName');
+  const firstName = displayFirstName(profile?.name, user?.firstName, user?.lastName) || t('instructorDashboard.common.guestName');
   const pendingGrading = assignmentDashboard?.pendingGrading ?? dashboard?.pendingGrading ?? 0;
   const courseRating = dashboard?.averageRating ?? 0;
 
@@ -314,10 +353,25 @@ export function InstructorDashboardPage() {
                       <span>{course.lessonCount} {t('instructorDashboard.courses.lessons')}</span>
                       <span className={`status-badge ${statusTone(course.status)}`}>{course.status}</span>
                     </div>
-                    <div className="continue-card-cta">
+                    {course.status === 'Rejected' && (
+                      <div className="course-card-reason" role="note">
+                        <strong>{t('instructorDashboard.courses.changesRequested')}</strong>
+                        <span>{course.rejectionReason || t('instructorDashboard.courses.changesRequestedFallback')}</span>
+                      </div>
+                    )}
+                    <div className="continue-card-cta course-card-actions">
                       <Link className="text-link" to={`/course-management/${course.id}`}>{t('instructorDashboard.common.manage')} <ArrowRight size={12} aria-hidden="true" /></Link>
-                      {course.status === 'Draft' && (
-                        <Link className="text-link" to={`/course-management/${course.id}`}>{t('instructorDashboard.courses.submitForReview')}</Link>
+                      {(course.status === 'Draft' || course.status === 'Rejected') && (
+                        <button
+                          type="button"
+                          className="button button-primary button-small course-card-submit"
+                          disabled={submittingCourseId === course.id}
+                          onClick={() => void handleSubmitCourse(course)}
+                        >
+                          {submittingCourseId === course.id
+                            ? t('instructorDashboard.courses.submitting')
+                            : t('instructorDashboard.courses.submitForReview')}
+                        </button>
                       )}
                     </div>
                   </div>
@@ -416,7 +470,7 @@ export function InstructorDashboardPage() {
                   <tr key={course.courseId.toString()}>
                     <td>{course.courseTitle}</td>
                     <td>{course.enrolledStudents}</td>
-                    <td>{course.completionRate.toFixed(1)}%</td>
+                    <td>{formatPercent(course.completionRate)}</td>
                     <td>{course.averageRating.toFixed(1)}</td>
                     <td>{formatMoney(course.earnings)}</td>
                   </tr>

@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, BookOpen, Check, Clock, Sparkles, Star, User } from 'lucide-react';
+import { useTranslation } from '../../i18n/LanguageContext';
 import { subscribeToNewsletter } from './api';
 import { errorMessage, formatPlanPrice } from './utils';
 import type { BlogPostSummary, MembershipPlan } from './types';
@@ -78,6 +79,7 @@ export function Stars({ rating }: { rating: number }) {
 }
 
 export function NewsletterForm() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState<string | null>(null);
@@ -95,14 +97,14 @@ export function NewsletterForm() {
       setEmail('');
     } catch (error) {
       setStatus('error');
-      setMessage(errorMessage(error, 'Subscription could not be completed.'));
+      setMessage(errorMessage(error, t('home.newsletter.error')));
     }
   }
 
   return (
     <form className="pub-newsletter-form" onSubmit={handleSubmit}>
       <label className="sr-only" htmlFor="newsletter-email">
-        Email address
+        {t('home.newsletter.emailLabel')}
       </label>
       <div className="pub-newsletter-row">
         <input
@@ -110,13 +112,13 @@ export function NewsletterForm() {
           name="email"
           type="email"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder={t('home.newsletter.placeholder')}
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
         <button className="button button-primary" disabled={status === 'loading'} type="submit">
-          {status === 'loading' ? 'Subscribing…' : 'Subscribe'}
+          {status === 'loading' ? t('home.newsletter.subscribing') : t('home.newsletter.subscribe')}
         </button>
       </div>
       {message && (

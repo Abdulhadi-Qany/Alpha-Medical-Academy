@@ -8,12 +8,12 @@ public static class PublicContentSeeder
     {
         await SeedPagesAsync(context, cancellationToken);
         await SeedBlogAsync(context, cancellationToken);
-        await SeedTestimonialsAsync(context, cancellationToken);
+        // Sample testimonials, instructors and stats are intentionally not seeded.
+        // Remove any previously seeded sample rows so the sections stay hidden until real content is added.
+        await RemoveSampleContentAsync(context, cancellationToken);
         await SeedPlansAsync(context, cancellationToken);
         await SeedPromotionsAsync(context, cancellationToken);
-        await SeedInstructorsAsync(context, cancellationToken);
         await SeedFaqAsync(context, cancellationToken);
-        await SeedStatsAsync(context, cancellationToken);
         await SeedBenefitsAsync(context, cancellationToken);
         await SeedStepsAsync(context, cancellationToken);
     }
@@ -131,6 +131,31 @@ public static class PublicContentSeeder
         }
 
         await context.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task RemoveSampleContentAsync(ApplicationDbContext context, CancellationToken cancellationToken)
+    {
+        var sampleTestimonialNames = new[] { "Grace Okoro", "Dr. Ibrahim Suleiman", "Mei Lin Chen", "Fatima Al-Hassan" };
+        var sampleInstructorSlugs = new[] { "amina-farouk", "daniel-mensah", "grace-okoro", "sofia-alvarez" };
+        var sampleStatLabels = new[] { "Active learners", "Expert educators", "Published courses", "Countries reached" };
+
+        var testimonials = await context.Testimonials
+            .Where(t => sampleTestimonialNames.Contains(t.StudentName))
+            .ToListAsync(cancellationToken);
+        if (testimonials.Count > 0) context.Testimonials.RemoveRange(testimonials);
+
+        var instructors = await context.InstructorProfiles
+            .Where(i => sampleInstructorSlugs.Contains(i.Slug))
+            .ToListAsync(cancellationToken);
+        if (instructors.Count > 0) context.InstructorProfiles.RemoveRange(instructors);
+
+        var stats = await context.SiteStats
+            .Where(s => sampleStatLabels.Contains(s.Label))
+            .ToListAsync(cancellationToken);
+        if (stats.Count > 0) context.SiteStats.RemoveRange(stats);
+
+        if (testimonials.Count > 0 || instructors.Count > 0 || stats.Count > 0)
+            await context.SaveChangesAsync(cancellationToken);
     }
 
     private static async Task SeedPagesAsync(ApplicationDbContext context, CancellationToken cancellationToken)

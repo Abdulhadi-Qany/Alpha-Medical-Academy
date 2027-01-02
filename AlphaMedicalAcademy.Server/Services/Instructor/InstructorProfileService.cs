@@ -238,6 +238,36 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
         return profile;
     }
 
+    private static bool HasJsonContent(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return false;
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in root.EnumerateArray())
+                {
+                    if (item.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(item.GetString())) return true;
+                    if (item.ValueKind == JsonValueKind.Object && item.EnumerateObject().Any(property =>
+                        property.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(property.Value.GetString()))) return true;
+                    if (item.ValueKind is JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False) return true;
+                }
+                return false;
+            }
+            if (root.ValueKind == JsonValueKind.String) return !string.IsNullOrWhiteSpace(root.GetString());
+            if (root.ValueKind == JsonValueKind.Object)
+                return root.EnumerateObject().Any(property =>
+                    property.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(property.Value.GetString()));
+            return true;
+        }
+        catch (JsonException)
+        {
+            return true;
+        }
+    }
+
     public async Task<InstructorProfileCompletion> GetCompletionAsync(Guid userId, CancellationToken cancellationToken)
     {
         var profile = await dbContext.InstructorProfiles
@@ -250,19 +280,24 @@ public sealed class InstructorProfileService(ApplicationDbContext dbContext)
             .FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken)
             ?? throw new InvalidOperationException("Instructor profile not found.");
 
+        var hasLinks = !string.IsNullOrWhiteSpace(profile.PortfolioUrl) ||
+            !string.IsNullOrWhiteSpace(profile.LinkedInUrl) ||
+            !string.IsNullOrWhiteSpace(profile.ResearchGateUrl) ||
+            !string.IsNullOrWhiteSpace(profile.GoogleScholarUrl) ||
+            !string.IsNullOrWhiteSpace(profile.WebsiteUrl);
         var checks = new[]
         {
             new CompletionCheck("Profile image", !string.IsNullOrWhiteSpace(profile.AvatarUrl)),
             new CompletionCheck("Professional identity", !string.IsNullOrWhiteSpace(profile.Name) && !string.IsNullOrWhiteSpace(profile.Headline)),
             new CompletionCheck("Biography", !string.IsNullOrWhiteSpace(profile.Bio)),
-            new CompletionCheck("Academic qualifications", !string.IsNullOrWhiteSpace(profile.EducationJson)),
-            new CompletionCheck("Professional experience", !string.IsNullOrWhiteSpace(profile.ExperienceJson)),
-            new CompletionCheck("Specializations", !string.IsNullOrWhiteSpace(profile.SpecialtiesJson) || !string.IsNullOrWhiteSpace(profile.PrimarySpecialization)),
+            new CompletionCheck("Academic qualifications", HasJsonContent(profile.EducationJson)),
+            new CompletionCheck("Professional experience", HasJsonContent(profile.ExperienceJson)),
+            new CompletionCheck("Specializations", HasJsonContent(profile.SpecialtiesJson) || HasJsonContent(profile.SecondarySpecializationsJson) || !string.IsNullOrWhiteSpace(profile.PrimarySpecialization)),
             new CompletionCheck("Teaching experience", profile.TeachingExperiences.Count > 0),
-            new CompletionCheck("Research interests", profile.ResearchInterests.Count > 0),
+            new CompletionCheck("Research interests", HasJsonContent(profile.ResearchInterestsJson) || profile.ResearchInterests.Count > 0),
             new CompletionCheck("Publications", profile.Publications.Count > 0),
-            new CompletionCheck("Languages", profile.Languages.Count > 0),
-            new CompletionCheck("Professional links", profile.ExternalLinks.Count > 0)
+            new CompletionCheck("Languages", HasJsonContent(profile.LanguagesJson) || profile.Languages.Count > 0),
+            new CompletionCheck("Professional links", hasLinks || profile.ExternalLinks.Count > 0)
         };
         var percentage = checks.Length == 0 ? 0 : (int)Math.Round(checks.Count(check => check.Complete) * 100d / checks.Length);
         var missing = checks.Where(check => !check.Complete).Select(check => check.Name).ToArray();

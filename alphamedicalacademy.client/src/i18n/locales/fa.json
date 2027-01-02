@@ -1916,7 +1916,12 @@
       "emptyTitle": "هنوز دوره‌ای نیست",
       "emptyBody": "برای شروع تدریس، اولین دوره خود را ایجاد کنید.",
       "lessons": "درس",
-      "submitForReview": "ارسال برای بررسی"
+      "submitForReview": "ارسال برای بررسی",
+      "changesRequested": "تغییرات خواسته شد",
+      "changesRequestedFallback": "لطفاً بازخورد را بررسی کنید و دوباره ارسال کنید.",
+      "submitting": "در حال ارسال...",
+      "submitSuccess": "{{title}} برای بررسی ارسال شد",
+      "submitFailed": "ارسال دوره ممکن نشد. دوباره تلاش کنید."
     },
     "grading": {
       "title": "تحویل‌ها و بررسی",
@@ -2076,5 +2081,223 @@
   "instructorProfile": {
     "loading": "Loading…",
     "title": "Instructor Profile"
+  },
+  "home": {
+    "announcement": {
+      "text": "مسیرهای یادگیری جدید برای تمرین بالینی اکنون باز است.",
+      "link": "مسیرها را ببینید"
+    },
+    "chrome": {
+      "accountSettings": "تنظیمات حساب",
+      "admissions": "پذیرش",
+      "allCategories": "همه دسته‌ها",
+      "allDepartments": "همه دپارتمان‌ها",
+      "browseAllCourses": "مرور همه دوره‌ها",
+      "courseStudio": "استودیوی دوره",
+      "getStarted": "شروع کنید",
+      "homeLabel": "خانه",
+      "instructorSettings": "تنظیمات استاد",
+      "journal": "مجله",
+      "learningPathways": "مسیرهای یادگیری",
+      "logIn": "ورود",
+      "mainNav": "ناوبری اصلی",
+      "manageUsers": "مدیریت کاربران",
+      "mobileAbout": "درباره ما",
+      "mobileBrowse": "مرور دوره‌ها",
+      "mobileCategories": "دسته‌ها",
+      "mobileDepartments": "دپارتمان‌ها",
+      "mobileNav": "ناوبری موبایل",
+      "more": "بیشتر",
+      "myLearning": "یادگیری من",
+      "noMatches": "نتیجه‌ای یافت نشد",
+      "reviewCourses": "بررسی دوره‌ها",
+      "rolesPermissions": "نقش‌ها و دسترسی‌ها",
+      "searchCourses": "جستجوی دوره‌ها",
+      "searchUnavailable": "جستجو در حال حاضر در دسترس نیست.",
+      "searching": "در حال جستجو...",
+      "seeAllResults": "دیدن همه نتایج",
+      "selectLanguage": "انتخاب زبان",
+      "signOut": "خروج",
+      "signOutError": "خروج انجام نشد. دوباره تلاش کنید.",
+      "skip": "پرش به محتوای اصلی",
+      "startHere": "از اینجا شروع کنید",
+      "theme": "پوسته",
+      "themeDark": "تاریک",
+      "themeLight": "روشن",
+      "themePreference": "ترجیح پوسته",
+      "themeSystem": "سیستم",
+      "toggleMenu": "باز/بستن منو",
+      "workspace": "فضای کاری"
+    },
+    "closing": {
+      "admissions": "اطلاعات پذیرش",
+      "createAccount": "ایجاد حساب",
+      "myLearning": "رفتن به یادگیری من",
+      "text": "به جامعه فراگیران پزشکی بپیوندید و امروز مهارت‌های قابل تأیید بسازید.",
+      "title": "سفر یادگیری پزشکی خود را آغاز کنید"
+    },
+    "courses": {
+      "empty": "هنوز دوره‌ای برای نمایش نیست.",
+      "error": "دوره‌ها بارگذاری نشدند.",
+      "eyebrow": "دوره‌ها",
+      "loading": "در حال بارگذاری دوره‌ها",
+      "tablistLabel": "مجموعه دوره‌ها",
+      "title": "دوره بعدی خود را بیابید",
+      "viewAll": "دیدن همه دوره‌ها",
+      "tabFeatured": "ویژه",
+      "tabPopular": "محبوب",
+      "tabNewest": "جدیدترین",
+      "tabRecent": "اخیرا منتشر شده"
+    },
+    "educators": {
+      "empty": "پروفایل استادان به‌زودی اینجا نمایش داده می‌شود.",
+      "error": "استادان بارگذاری نشدند.",
+      "eyebrow": "استادان",
+      "loading": "در حال بارگذاری استادان",
+      "title": "از متخصصان بالینی یاد بگیرید.",
+      "viewAll": "همه استادان را ببینید"
+    },
+    "faq": {
+      "contact": "تماس با ما",
+      "empty": "هنوز پرسشی موجود نیست.",
+      "error": "پرسش‌ها بارگذاری نشدند.",
+      "eyebrow": "پرسش‌ها",
+      "lead": "پاسخ پرسش‌های رایج درباره تحصیل با ما.",
+      "loading": "در حال بارگذاری پرسش‌ها",
+      "title": "پرسش‌های متداول",
+      "viewAll": "دیدن همه پرسش‌ها"
+    },
+    "footer": {
+      "academy": "آکادمی",
+      "admissions": "پذیرش",
+      "copyright": "© {{year}} آکادمی پزشکی آلفا. همه حقوق محفوظ است.",
+      "explore": "کاوش",
+      "journal": "مجله",
+      "learningPathways": "مسیرهای یادگیری",
+      "legal": "قانونی",
+      "newsletter": "خبرنامه",
+      "newsletterText": "از دوره‌ها و رویدادهای جدید باخبر شوید.",
+      "privacy": "حریم خصوصی",
+      "refund": "سیاست بازپرداخت",
+      "support": "پشتیبانی",
+      "tagline": "پزشکی را بیاموزید. دانش را پیش ببرید. مراقبت سلامت را متحول کنید.",
+      "terms": "شرایط استفاده"
+    },
+    "hero": {
+      "allDepartments": "همه دپارتمان‌ها",
+      "certBadge": "گواهینامه‌های قابل تأیید",
+      "certBadgeNote": "مدارکی کسب کنید که می‌توانید به اشتراک بگذارید.",
+      "courseCountOne": "{{count}} دوره",
+      "courseCountOther": "{{count}} دوره",
+      "departmentsEmpty": "دپارتمان‌ها به‌زودی اینجا نمایش داده می‌شوند.",
+      "departmentsError": "دپارتمان‌ها بارگذاری نشدند.",
+      "departmentsLoading": "در حال بارگذاری دپارتمان‌ها",
+      "departmentsTitle": "دپارتمان‌ها",
+      "exploreCourses": "کاوش دوره‌ها",
+      "eyebrow": "آکادمی پزشکی آلفا",
+      "imageAlt": "یک دانشجو در حال یادگیری پزشکی",
+      "searchButton": "جستجو",
+      "searchLabel": "جستجوی دوره‌ها",
+      "searchPlaceholder": "دوره‌ها، موضوعات یا دپارتمان‌ها را جستجو کنید",
+      "subtitleFallback": "آموزش پزشکی مبتنی بر شواهد برای فراگیران در سراسر جهان.",
+      "titleLine1": "پزشکی را بیاموزید.",
+      "titleLine2": "دانش را پیش ببرید.",
+      "titleLine3": "مراقبت سلامت را متحول کنید.",
+      "viewPathways": "دیدن مسیرهای یادگیری",
+      "continueLearning": "ادامه یادگیری"
+    },
+    "journal": {
+      "all": "همه مقالات",
+      "error": "مقالات بارگذاری نشدند.",
+      "eyebrow": "مجله",
+      "loading": "در حال بارگذاری مقالات",
+      "minRead": "{{count}} دقیقه مطالعه",
+      "read": "خواندن مقاله",
+      "title": "از مجله"
+    },
+    "membership": {
+      "badge": "ویژه",
+      "compare": "مقایسه طرح‌ها",
+      "error": "طرح‌ها بارگذاری نشدند.",
+      "eyebrow": "عضویت",
+      "loading": "در حال بارگذاری طرح‌ها",
+      "perMonth": "در ماه",
+      "title": "طرح خود را انتخاب کنید",
+      "yearly": "پرداخت سالانه",
+      "scholarships": "بورسیه‌ها و کمک‌های مالی در دسترس است.",
+      "scholarshipsLink": "اطلاعات پذیرش"
+    },
+    "newsletter": {
+      "emailLabel": "ایمیل برای به‌روزرسانی خبرنامه",
+      "error": "اشتراک ناموفق بود. دوباره تلاش کنید.",
+      "placeholder": "you@example.com",
+      "subscribe": "اشتراک",
+      "subscribing": "در حال اشتراک..."
+    },
+    "preview": {
+      "comingUp": "در پیش رو",
+      "example": "نمونه",
+      "exampleNote": "فقط تصویرسازی. هیچ داده کاربری واقعی نمایش داده نمی‌شود.",
+      "eyebrow": "داشبورد فراگیر",
+      "panelTitle": "پیشرفت شما",
+      "title": "یادگیری شما، در یک جا",
+      "checkProgress": "پیشرفت خود را پیگیری کنید",
+      "checkDeadlines": "از مهلت‌ها جلوتر بمانید",
+      "checkScores": "نمرات خود را بررسی کنید",
+      "checkCertificates": "گواهینامه کسب کنید",
+      "course1": "آناتومی بالینی",
+      "module1": "ماژول ۳ از ۸",
+      "course2": "مبانی فارماکولوژی",
+      "module2": "ماژول ۲ از ۶",
+      "course3": "ارتباط با بیمار",
+      "module3": "ماژول ۵ از ۷",
+      "upcoming1": "آزمون آناتومی",
+      "upcoming1When": "فردا موعد است",
+      "upcoming2": "تکلیف فارماکولوژی",
+      "upcoming2When": "در ۳ روز",
+      "upcoming3": "بررسی مورد زنده",
+      "upcoming3When": "جمعه، ۱۰:۰۰"
+    },
+    "seo": {
+      "description": "آموزش پزشکی مبتنی بر شواهد برای فراگیران در سراسر جهان.",
+      "title": "آکادمی پزشکی آلفا"
+    },
+    "stats": {
+      "error": "آمار بارگذاری نشدند.",
+      "label": "آکادمی در یک نگاه",
+      "loading": "در حال بارگذاری آمار"
+    },
+    "steps": {
+      "empty": "مراحل یادگیری به‌زودی اینجا نمایش داده می‌شوند.",
+      "error": "مراحل بارگذاری نشدند.",
+      "eyebrow": "چگونه کار می‌کند",
+      "loading": "در حال بارگذاری مراحل",
+      "title": "چگونه یادگیری انجام می‌شود"
+    },
+    "stories": {
+      "error": "داستان‌ها بارگذاری نشدند.",
+      "eyebrow": "داستان‌های فراگیران",
+      "loading": "در حال بارگذاری داستان‌ها",
+      "title": "فراگیران چه می‌گویند"
+    },
+    "ticker": {
+      "label": "دپارتمان‌ها",
+      "pause": "توقف تیکر",
+      "play": "پخش تیکر"
+    },
+    "why": {
+      "benefitsEmpty": "مزایا به‌زودی اینجا نمایش داده می‌شوند.",
+      "benefitsError": "مزایا بارگذاری نشدند.",
+      "benefitsLoading": "در حال بارگذاری مزایا",
+      "certButton": "تأیید",
+      "certLabel": "شماره گواهینامه",
+      "certPlaceholder": "شماره گواهینامه را وارد کنید",
+      "certText": "هر گواهینامه صادرشده توسط آکادمی را تأیید کنید.",
+      "certTitle": "تأیید گواهینامه",
+      "eyebrow": "چرا اینجا تحصیل کنیم",
+      "pathwayBand": "یک مسیر یادگیری را دنبال کنید",
+      "pathwayLink": "دیدن مسیرها",
+      "title": "چرا اینجا تحصیل کنیم"
+    }
   }
 }

@@ -140,6 +140,14 @@ return Ok(profile);
                     achievement.IssuingOrganization, achievement.AchievementDateUtc, achievement.Description, achievement.IsAcademyIssued))
                 .ToList()
             : new List<PublicInstructorAchievement>();
+        var teachingExperiences = visibility.IsVisible("teachingExperience")
+            ? profile.TeachingExperiences
+                .Where(item => item.IsPublic && item.Status == InstructorPortfolioModerationStatus.Approved)
+                .OrderByDescending(item => item.StartDateUtc)
+                .Select(item => new PublicInstructorTeachingExperience(item.Id, item.Institution, item.Subject, item.Position,
+                    item.TeachingLevel, item.Format, item.StartDateUtc, item.EndDateUtc, item.CourseOrProgram, item.Description))
+                .ToList()
+            : new List<PublicInstructorTeachingExperience>();
 
         return Ok(new PublicInstructorProfile(
             profile.Slug,
@@ -164,6 +172,7 @@ return Ok(profile);
             publications.Count,
             publications,
             achievements,
+            teachingExperiences,
             courses));
     }
 
@@ -177,7 +186,7 @@ return Ok(profile);
         try
         {
             var profile = await profiles.UpdateProfileAsync(userId, input, cancellationToken);
-            return Ok(profile);
+            return Ok(await profiles.GetByUserIdAsync(userId, cancellationToken) ?? profile);
         }
         catch (InvalidOperationException exception)
         {
@@ -422,34 +431,62 @@ return Ok(profile);
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var profile = await dbContext.InstructorProfiles.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
         if (profile is null) return NotFound();
-        if (!string.IsNullOrWhiteSpace(input.ExternalUrl))
-        {
-            if (!Uri.TryCreate(input.ExternalUrl, UriKind.Absolute, out var uri) ||
-                uri.Scheme is not ("http" or "https"))
-                return BadRequest(new ProblemDetails { Status = 400, Title = "A valid HTTP or HTTPS publication URL is required." });
-        }
+        var validationError = ValidatePublication(input);
+        if (validationError is not null) return BadRequest(new ProblemDetails { Status = 400, Title = validationError });
         var item = new InstructorPublication
         {
             Id = Guid.NewGuid(),
-            InstructorProfileId = profile.Id,
-            Title = input.Title.Trim(),
-            PublicationType = input.PublicationType.Trim(),
-            AuthorList = input.AuthorList?.Trim(),
-            PublicationDateUtc = input.PublicationDateUtc,
-            JournalOrPublisher = input.JournalOrPublisher?.Trim(),
-            Volume = input.Volume?.Trim(),
-            Issue = input.Issue?.Trim(),
-            PageRange = input.PageRange?.Trim(),
-            Doi = input.Doi?.Trim(),
-            Pmid = input.Pmid?.Trim(),
-            Abstract = input.Abstract?.Trim(),
-            ExternalUrl = input.ExternalUrl?.Trim(),
-            Status = InstructorPortfolioModerationStatus.Draft,
-            IsPublic = false
+            InstructorProfileId = profile.Id
         };
+        ApplyPublication(item, input);
         dbContext.InstructorPublications.Add(item);
         await dbContext.SaveChangesAsync(cancellationToken);
         return Ok(item);
+    }
+
+    [HttpPut("publications/{id:guid}")]
+    [Authorize(Policy = "instructors.manage")]
+    public async Task<IActionResult> UpdatePublication(Guid id, [FromBody] InstructorPublicationInput input, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var profile = await dbContext.InstructorProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+        if (profile is null) return NotFound();
+        var item = await dbContext.InstructorPublications.FirstOrDefaultAsync(i => i.Id == id && i.InstructorProfileId == profile.Id, cancellationToken);
+        if (item is null) return NotFound();
+        var validationError = ValidatePublication(input);
+        if (validationError is not null) return BadRequest(new ProblemDetails { Status = 400, Title = validationError });
+        ApplyPublication(item, input);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(item);
+    }
+
+    private static string? ValidatePublication(InstructorPublicationInput input)
+    {
+        if (string.IsNullOrWhiteSpace(input.Title)) return "Publication title is required.";
+        if (string.IsNullOrWhiteSpace(input.PublicationType)) return "Publication type is required.";
+        if (!string.IsNullOrWhiteSpace(input.ExternalUrl) &&
+            (!Uri.TryCreate(input.ExternalUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https")))
+            return "A valid HTTP or HTTPS publication URL is required.";
+        return null;
+    }
+
+    private static void ApplyPublication(InstructorPublication item, InstructorPublicationInput input)
+    {
+        item.Title = input.Title.Trim();
+        item.PublicationType = input.PublicationType.Trim();
+        item.AuthorList = input.AuthorList?.Trim();
+        item.PublicationDateUtc = input.PublicationDateUtc;
+        item.JournalOrPublisher = input.JournalOrPublisher?.Trim();
+        item.Volume = input.Volume?.Trim();
+        item.Issue = input.Issue?.Trim();
+        item.PageRange = input.PageRange?.Trim();
+        item.Doi = input.Doi?.Trim();
+        item.Pmid = input.Pmid?.Trim();
+        item.Abstract = input.Abstract?.Trim();
+        item.ExternalUrl = input.ExternalUrl?.Trim();
+        item.Status = InstructorPortfolioModerationStatus.Approved;
+        item.IsPublic = true;
+        item.UpdatedAtUtc = DateTimeOffset.UtcNow;
     }
 
     [HttpPost("achievements")]
@@ -487,25 +524,57 @@ return Ok(profile);
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var profile = await dbContext.InstructorProfiles.FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
         if (profile is null) return NotFound();
+        var validationError = ValidateTeachingExperience(input);
+        if (validationError is not null) return BadRequest(new ProblemDetails { Status = 400, Title = validationError });
         var item = new InstructorTeachingExperience
         {
             Id = Guid.NewGuid(),
-            InstructorProfileId = profile.Id,
-            Institution = input.Institution.Trim(),
-            Subject = input.Subject?.Trim(),
-            Position = input.Position?.Trim(),
-            TeachingLevel = input.TeachingLevel?.Trim(),
-            Format = input.Format?.Trim(),
-            StartDateUtc = input.StartDateUtc,
-            EndDateUtc = input.EndDateUtc,
-            CourseOrProgram = input.CourseOrProgram?.Trim(),
-            Description = input.Description?.Trim(),
-            Status = InstructorPortfolioModerationStatus.Draft,
-            IsPublic = false
+            InstructorProfileId = profile.Id
         };
+        ApplyTeachingExperience(item, input);
         dbContext.InstructorTeachingExperiences.Add(item);
         await dbContext.SaveChangesAsync(cancellationToken);
         return Ok(item);
+    }
+
+    [HttpPut("teaching-experience/{id:guid}")]
+    [Authorize(Policy = "instructors.manage")]
+    public async Task<IActionResult> UpdateTeachingExperience(Guid id, [FromBody] InstructorTeachingExperienceInput input, CancellationToken cancellationToken)
+    {
+        if (!TryGetUserId(out var userId)) return Unauthorized();
+        var profile = await dbContext.InstructorProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == userId, cancellationToken);
+        if (profile is null) return NotFound();
+        var item = await dbContext.InstructorTeachingExperiences.FirstOrDefaultAsync(i => i.Id == id && i.InstructorProfileId == profile.Id, cancellationToken);
+        if (item is null) return NotFound();
+        var validationError = ValidateTeachingExperience(input);
+        if (validationError is not null) return BadRequest(new ProblemDetails { Status = 400, Title = validationError });
+        ApplyTeachingExperience(item, input);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(item);
+    }
+
+    private static string? ValidateTeachingExperience(InstructorTeachingExperienceInput input)
+    {
+        if (string.IsNullOrWhiteSpace(input.Institution)) return "Institution is required.";
+        if (input.StartDateUtc.HasValue && input.EndDateUtc.HasValue && input.EndDateUtc < input.StartDateUtc)
+            return "End date must be on or after the start date.";
+        return null;
+    }
+
+    private static void ApplyTeachingExperience(InstructorTeachingExperience item, InstructorTeachingExperienceInput input)
+    {
+        item.Institution = input.Institution.Trim();
+        item.Subject = input.Subject?.Trim();
+        item.Position = input.Position?.Trim();
+        item.TeachingLevel = input.TeachingLevel?.Trim();
+        item.Format = input.Format?.Trim();
+        item.StartDateUtc = input.StartDateUtc;
+        item.EndDateUtc = input.EndDateUtc;
+        item.CourseOrProgram = input.CourseOrProgram?.Trim();
+        item.Description = input.Description?.Trim();
+        item.Status = InstructorPortfolioModerationStatus.Approved;
+        item.IsPublic = true;
+        item.UpdatedAtUtc = DateTimeOffset.UtcNow;
     }
 
     [HttpPost("languages")]
@@ -1065,7 +1134,31 @@ return Ok(profile);
     {
         if (!TryGetUserId(out var userId)) return Unauthorized();
         var revisions = await profiles.GetRevisionsAsync(userId, cancellationToken);
-        return Ok(revisions.Select(r => new { r.Id, r.RevisionNumber, r.CreatedAtUtc, r.ChangeSummary }));
+        var creatorIds = revisions
+            .Where(r => r.CreatedByUserId.HasValue)
+            .Select(r => r.CreatedByUserId!.Value)
+            .Distinct()
+            .ToList();
+        var creators = await dbContext.Users.AsNoTracking()
+            .Where(u => creatorIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.FirstName, u.LastName, u.PreferredDisplayName })
+            .ToListAsync(cancellationToken);
+        var creatorNames = creators.ToDictionary(
+            u => u.Id,
+            u => string.IsNullOrWhiteSpace(u.PreferredDisplayName)
+                ? $"{u.FirstName} {u.LastName}".Trim()
+                : u.PreferredDisplayName);
+        return Ok(revisions.Select(r => new
+        {
+            r.Id,
+            r.RevisionNumber,
+            r.CreatedAtUtc,
+            r.ChangeSummary,
+            r.CreatedByUserId,
+            CreatedByName = r.CreatedByUserId.HasValue && creatorNames.TryGetValue(r.CreatedByUserId.Value, out var creatorName)
+                ? creatorName
+                : null
+        }));
     }
 
     [HttpPost("revisions/{revisionId:guid}/restore")]
@@ -1076,7 +1169,7 @@ return Ok(profile);
         try
         {
             var profile = await profiles.RestoreRevisionAsync(userId, revisionId, cancellationToken);
-            return Ok(profile);
+            return Ok(await profiles.GetByUserIdAsync(userId, cancellationToken) ?? profile);
         }
         catch (InvalidOperationException exception)
         {
@@ -1092,7 +1185,7 @@ return Ok(profile);
         try
         {
             var profile = await profiles.SubmitForPublicationAsync(userId, cancellationToken);
-            return Ok(profile);
+            return Ok(await profiles.GetByUserIdAsync(userId, cancellationToken) ?? profile);
         }
         catch (InvalidOperationException exception)
         {
@@ -1236,6 +1329,9 @@ public sealed record PublicInstructorPublication(Guid Id, string Title, string P
     string? Doi, string? Pmid, string? Abstract, string? ExternalUrl);
 public sealed record PublicInstructorAchievement(Guid Id, string Title, string? Category, string? IssuingOrganization,
     DateTimeOffset? AchievementDateUtc, string? Description, bool IsAcademyIssued);
+public sealed record PublicInstructorTeachingExperience(Guid Id, string Institution, string? Subject, string? Position,
+    string? TeachingLevel, string? Format, DateTimeOffset? StartDateUtc, DateTimeOffset? EndDateUtc,
+    string? CourseOrProgram, string? Description);
 public sealed record PublicInstructorCourse(Guid Id, string Title, string Slug, string? ShortDescription,
     string? ThumbnailUrl, string Department, string Difficulty, string Language, int DurationMinutes, decimal Price,
     decimal? DiscountPrice, int EnrollmentCount, double? AverageRating);
@@ -1262,6 +1358,7 @@ public sealed record PublicInstructorProfile(
     int PublicationCount,
     IReadOnlyCollection<PublicInstructorPublication> Publications,
     IReadOnlyCollection<PublicInstructorAchievement> Achievements,
+    IReadOnlyCollection<PublicInstructorTeachingExperience> TeachingExperiences,
     IReadOnlyCollection<PublicInstructorCourse> Courses);
 
 public sealed record InstructorEducationInput(

@@ -31,6 +31,7 @@ export interface CourseListItem {
   createdAtUtc: string;
   updatedAtUtc: string;
   publishedAtUtc: string | null;
+  rejectionReason: string | null;
   instructors: CourseInstructor[];
   sectionCount: number;
   lessonCount: number;

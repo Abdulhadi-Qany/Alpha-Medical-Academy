@@ -9,6 +9,14 @@ function safeParse(value: string | null): any[] {
   try { const p = JSON.parse(value); return Array.isArray(p) ? p : []; } catch { return []; }
 }
 
+const formatPublicDate = (value: string) => new Date(value).toLocaleDateString(undefined, { timeZone: 'UTC' });
+
+function formatPublicDateRange(start: string | null, end: string | null): string {
+  if (!start && !end) return '';
+  if (start && end) return `${formatPublicDate(start)} – ${formatPublicDate(end)}`;
+  return start ? `${formatPublicDate(start)} – Present` : `Until ${formatPublicDate(end!)}`;
+}
+
 export function PublicProfileView({ profile }: { profile: PublicInstructorProfile }) {
   const specialties = safeParse(profile.specialtiesJson);
   const education = safeParse(profile.educationJson);
@@ -114,7 +122,37 @@ export function PublicProfileView({ profile }: { profile: PublicInstructorProfil
       {profile.publications?.length > 0 && (
         <section className="profile-card">
           <h2>Publications</h2>
-          <ul>{profile.publications.map((p) => <li key={p.id}>{p.title} {p.journalOrPublisher && `— ${p.journalOrPublisher}`}</li>)}</ul>
+          <ul>
+            {profile.publications.map((p) => (
+              <li key={p.id}>
+                <strong>{p.title}</strong>
+                <span> — {[p.publicationType, p.journalOrPublisher, p.publicationDateUtc ? formatPublicDate(p.publicationDateUtc) : ''].filter(Boolean).join(' · ')}</span>
+                {p.authorList && <div className="muted">{p.authorList}</div>}
+                {p.externalUrl && (
+                  <div><a href={p.externalUrl} target="_blank" rel="noreferrer">{p.doi || p.externalUrl}</a></div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {profile.teachingExperiences?.length > 0 && (
+        <section className="profile-card">
+          <h2>Teaching experience</h2>
+          <ul>
+            {profile.teachingExperiences.map((t) => {
+              const range = formatPublicDateRange(t.startDateUtc, t.endDateUtc);
+              return (
+                <li key={t.id}>
+                  <strong>{t.position || t.institution}</strong>
+                  <span> — {[t.position ? t.institution : '', t.subject, t.courseOrProgram, t.teachingLevel, t.format].filter(Boolean).join(' · ')}</span>
+                  {range && <span className="muted"> · {range}</span>}
+                  {t.description && <div className="muted">{t.description}</div>}
+                </li>
+              );
+            })}
+          </ul>
         </section>
       )}
 

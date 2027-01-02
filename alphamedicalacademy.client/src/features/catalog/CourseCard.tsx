@@ -1,18 +1,23 @@
 import { Link } from 'react-router-dom';
-import { Star } from 'lucide-react';
+import { BookOpen, Star } from 'lucide-react';
 import { formatDuration, formatPrice } from './formatters';
 import type { CourseSummary } from './types';
 
-export function CourseCard({ course, to }: { course: CourseSummary; to?: string }) {
+export function CourseCard({ course, to, variant = 'default' }: { course: CourseSummary; to?: string; variant?: 'default' | 'home' }) {
   const coursePath = to ?? `/courses/${encodeURIComponent(course.slug)}`;
   const price = course.discountPrice ?? course.price;
   const averageRating = course.averageRating ?? 0;
   const reviewCount = course.reviewCount ?? 0;
   const hasRating = averageRating > 0 && reviewCount > 0;
+  const isHome = variant === 'home';
   return (
-    <article className="course-card">
+    <article className={isHome ? 'course-card home-course-card' : 'course-card'}>
       <Link className="course-image" to={coursePath} aria-label={`View ${course.title}`}>
-        {course.thumbnailUrl ? <img src={course.thumbnailUrl} alt="" loading="lazy" /> : <span className="course-image-placeholder" aria-hidden="true">+</span>}
+        {course.thumbnailUrl ? <img src={course.thumbnailUrl} alt="" loading="lazy" /> : (
+          <span className="course-image-placeholder" aria-hidden="true">
+            {isHome ? <BookOpen size={38} /> : '+'}
+          </span>
+        )}
         <span className="course-category">{course.category}</span>
       </Link>
       <div className="course-card-body">
